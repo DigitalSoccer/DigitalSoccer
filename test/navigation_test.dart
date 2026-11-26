@@ -1,4 +1,8 @@
+import 'package:anfa_chiguayante/core/theme.dart';
+import 'package:anfa_chiguayante/features/shell/main_shell.dart';
+import 'package:anfa_chiguayante/shared/app_bottom_nav.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -182,4 +186,72 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+  group('barra inferior con letra grande', () {
+    Future<void> pumpBar(WidgetTester tester, double width, double scale) async {
+      phone(tester, Size(width, 844));
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpWidget(MaterialApp(
+        theme: buildAppTheme(),
+        home: Scaffold(
+          bottomNavigationBar: AppBottomNav(
+            items: MainShell.items,
+            selectedIndex: 2,
+            onSelected: (_) {},
+          ),
+        ),
+      ));
+    }
+
+    testWidgets('mide 72 de alto con la letra normal', (tester) async {
+      await pumpBar(tester, 390, 1);
+      expect(tester.getSize(find.byType(AppBottomNav)).height, AppSizes.navBar);
+    });
+
+    for (final width in const [320.0, 390.0]) {
+      for (final scale in const [1.5, 2.0]) {
+        testWidgets('sin desbordes a ${width.toInt()} px y letra $scale',
+            (tester) async {
+          await pumpBar(tester, width, scale);
+          expect(tester.takeException(), isNull);
+
+          final bar = tester.getRect(find.byType(AppBottomNav));
+          for (final item in MainShell.items) {
+            final label = find.descendant(
+              of: find.byType(AppBottomNav),
+              matching: find.text(item.label),
+            );
+            // Una sola línea, dentro de la barra.
+            final paragraph = tester.renderObject<RenderParagraph>(label);
+            expect(paragraph.didExceedMaxLines, isFalse, reason: item.label);
+            final rect = tester.getRect(label);
+            expect(rect.top, greaterThanOrEqualTo(bar.top), reason: item.label);
+            expect(rect.bottom, lessThanOrEqualTo(bar.bottom),
+                reason: item.label);
+          }
+        });
+      }
+    }
+
+    testWidgets('en la app, con letra 1,5, ninguna pestaña se desborda',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'session_kind': 'visitor',
+        'session_club': 'bo',
+      });
+      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      phone(tester, const Size(390, 844));
+      await pumpApp(tester);
+      expect(tester.takeException(), isNull);
+      for (final item in MainShell.items) {
+        await tester.tap(find.descendant(
+          of: find.byType(AppBottomNav),
+          matching: find.text(item.label),
+        ));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: item.label);
+      }
+    });
+  });
 }

@@ -150,16 +150,41 @@ class _SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
+    return _LinkRow(
+      leading: [
         Expanded(
           child: Semantics(
             header: true,
             child: Text(title, style: AppText.section(context)),
           ),
         ),
-        _TextLink(label: link, underline: true, onTap: onLink),
       ],
+      link: _TextLink(label: link, underline: true, onTap: onLink),
+    );
+  }
+}
+
+/// Fila con un enlace a la derecha. Con letra grande el enlace ocupa como
+/// mucho la mitad y pasa a dos líneas en vez de desbordar; con la letra
+/// normal no cambia nada.
+class _LinkRow extends StatelessWidget {
+  final List<Widget> leading;
+  final Widget link;
+
+  const _LinkRow({required this.leading, required this.link});
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) => Row(
+        children: [
+          ...leading,
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: constraints.maxWidth / 2),
+            child: link,
+          ),
+        ],
+      ),
     );
   }
 }
@@ -237,8 +262,16 @@ class _Header extends StatelessWidget {
           children: [
             Row(
               children: [
-                const LigaLogo(),
-                const Spacer(),
+                // Con letra grande el logo se achica en vez de desbordar.
+                const Expanded(
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: LigaLogo(),
+                    ),
+                  ),
+                ),
                 _BellButton(onTap: onBell),
               ],
             ),
@@ -496,8 +529,8 @@ class _NextMatchCard extends StatelessWidget {
             decoration: BoxDecoration(
               border: Border(top: BorderSide(color: c.border)),
             ),
-            child: Row(
-              children: [
+            child: _LinkRow(
+              leading: [
                 if (match != null) ...[
                   Icon(Icons.place_outlined, size: 16, color: c.textMuted),
                   const SizedBox(width: 6),
@@ -506,8 +539,8 @@ class _NextMatchCard extends StatelessWidget {
                   ),
                 ] else
                   const Spacer(),
-                _TextLink(label: 'Ver fixture →', onTap: onOpenMatches),
               ],
+              link: _TextLink(label: 'Ver fixture →', onTap: onOpenMatches),
             ),
           ),
         ],

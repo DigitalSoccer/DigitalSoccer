@@ -5,6 +5,7 @@ import '../../data/league_data.dart';
 import '../../data/league_scope.dart';
 import '../../shared/club_shield.dart';
 import '../../shared/date_format.dart';
+import '../../shared/fitted_name.dart';
 import '../../shared/striped_header.dart';
 import '../inicio/inicio_page.dart';
 
@@ -380,54 +381,9 @@ class _Team extends StatelessWidget {
 
   const _Team({required this.club, required this.width});
 
-  /// Tamaño del nombre en el mockup (13/700).
+  /// Tamaño del nombre en el mockup (13/700). Si una palabra no cabe se
+  /// achica como mucho al 70 % ([fittedNameSize]).
   static const double nameSize = 13;
-
-  /// Lo más que se achica el nombre: 70 % de su tamaño. Se mide con la
-  /// escala de letra del teléfono, así que con letra grande el mínimo también
-  /// crece (a 1,5 o más, nunca queda menor que el 13 del diseño).
-  static const double minNameScale = 0.7;
-
-  /// Tamaño del nombre (antes de la escala del teléfono) para que ninguna
-  /// palabra se corte a la mitad: 13 si cabe; si la palabra más larga
-  /// ("Ferrobadminton") no cabe en [width], lo justo para que quepa, sin
-  /// bajar de [minNameScale]. Si ni así cabe, la palabra se parte.
-  static double fittedNameSize(
-    String name,
-    TextStyle style,
-    TextScaler scaler,
-    double width,
-  ) {
-    double widest(double size) {
-      var max = 0.0;
-      for (final word in name.split(' ')) {
-        final painter = TextPainter(
-          text: TextSpan(
-            text: word,
-            style: style.copyWith(fontSize: size),
-          ),
-          textDirection: TextDirection.ltr,
-          textScaler: scaler,
-          maxLines: 1,
-        )..layout();
-        if (painter.width > max) max = painter.width;
-        painter.dispose();
-      }
-      return max;
-    }
-
-    final full = style.fontSize ?? nameSize;
-    final atFull = widest(full);
-    if (atFull <= width) return full;
-    // Estimación proporcional; el espaciado entre letras no se achica con
-    // la letra, así que se baja de a medio punto hasta que quepa.
-    final min = full * minNameScale;
-    var size = (full * width / atFull).floorToDouble();
-    while (size > min && widest(size) > width) {
-      size -= 0.5;
-    }
-    return size < min ? min : size;
-  }
 
   @override
   Widget build(BuildContext context) {

@@ -173,7 +173,8 @@ class LeagueData {
 
   /// Tabla de una serie calculada con los partidos finalizados.
   /// TODO(asociación): criterio de desempate. Hoy, con puntos iguales, los
-  /// clubes comparten posición y se ordenan por nombre.
+  /// clubes comparten posición y se ordenan por nombre (los que aún no han
+  /// jugado, al final de su grupo).
   List<StandingRow> standings(String serieId) =>
       _standingsCache.putIfAbsent(serieId, () => _computeStandings(serieId));
 
@@ -203,7 +204,11 @@ class LeagueData {
         (club: _clubs[e.key]!, v: e.value, pts: e.value[1] * 3 + e.value[2]),
     ]..sort((x, y) {
         final byPts = y.pts.compareTo(x.pts);
-        return byPts != 0 ? byPts : x.club.name.compareTo(y.club.name);
+        if (byPts != 0) return byPts;
+        // Con igual puntaje, los que no han jugado van después de los que
+        // sí (la posición sigue compartida) y luego por nombre.
+        final byPlayed = (x.v[0] == 0 ? 1 : 0).compareTo(y.v[0] == 0 ? 1 : 0);
+        return byPlayed != 0 ? byPlayed : x.club.name.compareTo(y.club.name);
       });
 
     return [

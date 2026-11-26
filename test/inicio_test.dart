@@ -299,4 +299,34 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
+
+  for (final scale in const [1.5, 2.0]) {
+    for (final club in const ['bo', null]) {
+      testWidgets(
+          'letra $scale a 320 px ${club == null ? 'sin club' : 'con club'}: '
+          'sin desbordes', (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        visitor(club);
+        phone(tester, const Size(320, 640));
+        await pumpApp(tester);
+        expect(tester.takeException(), isNull);
+
+        if (club != null) {
+          // "Ver fixture →" queda dentro de la tarjeta del próximo partido.
+          final link = find.text('Ver fixture →');
+          final screen = tester.getRect(find.byType(InicioPage));
+          expect(tester.getRect(link).right, lessThanOrEqualTo(screen.right));
+        }
+
+        // Toda la pantalla, de arriba abajo.
+        for (var i = 0; i < 8; i++) {
+          await tester.drag(
+              find.byType(ListView).first, const Offset(0, -300));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+        }
+      });
+    }
+  }
 }

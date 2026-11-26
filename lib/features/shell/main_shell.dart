@@ -5,6 +5,7 @@ import '../../shared/coming_soon.dart';
 import '../inicio/inicio_page.dart';
 import '../mas/mas_page.dart';
 import '../partidos/partidos_page.dart';
+import '../tabla/tabla_page.dart';
 
 /// Navegación principal: Inicio · Partidos · Tabla · Equipos · Más.
 class MainShell extends StatefulWidget {
@@ -20,6 +21,7 @@ class MainShell extends StatefulWidget {
   ];
 
   static const int partidosTab = 1;
+  static const int tablaTab = 2;
 
   @override
   State<MainShell> createState() => _MainShellState();
@@ -58,14 +60,14 @@ class _MainShellState extends State<MainShell> {
         children: [
           InicioPage(
             onOpenMatches: _openFixture,
-            onOpenTable: () => _select(2),
+            onOpenTable: () => _select(MainShell.tablaTab),
           ),
           _TabNavigator(
             navigatorKey: _partidosNavigator,
             active: _index == MainShell.partidosTab,
             child: const PartidosPage(),
           ),
-          const ComingSoon(title: 'Clasificación', stage: 3),
+          const TablaPage(),
           const ComingSoon(title: 'Equipos', stage: 3),
           const MasPage(),
         ],

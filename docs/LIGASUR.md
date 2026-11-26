@@ -20,8 +20,8 @@ Marca: amarillo `#FFC700`, negro `#111111`, Montserrat (incluida, OFL).
    y repositorio, componentes compartidos, etiqueta "Datos de ejemplo".
 2. **Navegación y perfiles** (hecha): ingreso simulado, visitante que elige
    club, barra de 5 pestañas y "Más" según el perfil.
-3. Pantallas públicas (en curso): **Inicio**, **Partidos** y **Detalle del
-   partido** hechas.
+3. Pantallas públicas (en curso): **Inicio**, **Partidos**, **Detalle del
+   partido** y **Clasificación** hechas.
 4. Turno y papeleta.
 5. Administrador.
 
@@ -139,6 +139,34 @@ Marca: amarillo `#FFC700`, negro `#111111`, Montserrat (incluida, OFL).
 - TODO(decisión), texto mínimo (lista en "Decisiones pendientes del
   equipo"). Sin papeleta no se muestran las tarjetas ni el árbitro.
 
+## Clasificación (etapa 3)
+
+- Como el mockup (aprobado sin cambios): chips de serie, tabla con #, club,
+  V, E, D y PTS (encabezado negro, "PTS" en amarillo), el líder con su
+  posición sobre amarillo, la fila del club propio en amarillo suave y el
+  pie "V ganados · E empatados · D perdidos…". Serie por defecto: la de tu
+  equipo (si no hay, Primera), igual que Inicio y Partidos.
+- Todo se **calcula** desde los resultados validados (`LeagueData.standings`)
+  y se pide al repositorio (`LeagueRepository.standings`): esqueleto
+  mientras llega, error con "Reintentar" y, sin resultados, el aviso del
+  mockup "Aún no hay tabla para esta serie".
+- Con puntos iguales los clubes comparten posición y van por nombre
+  (TODO(asociación): desempate). Honor muestra sus 10 equipos.
+- Un club sin resultados validados va atenuado y con "–", y con igual
+  puntaje queda después de los que jugaron (TODO(decisión): el mockup
+  atenúa a los de 0 puntos); uno con resultados muestra sus cifras aunque
+  tenga 0 puntos (El Tigre en Senior).
+- En pantallas más angostas que el mockup las filas se compactan y un
+  nombre con una palabra que no cabe se achica (hasta el 70 %), como en el
+  detalle del partido. Con letra grande las cifras se achican para caber.
+- Tocar un club abre el detalle del club desde un único punto
+  (`openClubDetail`); por ahora, un marcador.
+- TODO(decisión): "Buscar equipo" (solo avisa, como Partidos), error de
+  carga ("No pudimos cargar la tabla.") y dónde se abre el detalle del club
+  (el mockup "Club" tiene Equipos activa).
+- Barra inferior: con letra grande la etiqueta sigue en una línea y la barra
+  crece en alto (antes se desbordaba 9 px con letra 1,5).
+
 ## Agentes del proyecto
 
 `CLAUDE.md` tiene las reglas y `.claude/agents/` cuatro agentes por rol:
@@ -175,3 +203,17 @@ Detalle del partido (casos que el mockup no dibuja, con texto mínimo):
 - Club sin alineación: "Sin alineación registrada.".
 - Papeleta sin árbitro: "Sin registro".
 - Partido que no se encuentra: "No encontramos este partido.".
+
+Clasificación (casos que el mockup no dibuja, con opción por defecto):
+
+- "Buscar equipo" (también en Partidos): solo avisa "La búsqueda de equipos
+  estará disponible pronto.".
+- Error de carga de la tabla: "No pudimos cargar la tabla." con
+  "Reintentar".
+- Dónde se abre el detalle del club al tocarlo en la tabla: hoy sobre la
+  app (marcador temporal); el mockup "Club" tiene Equipos activa.
+- Fila atenuada con "–": el mockup atenúa a los clubes con 0 puntos; la app
+  atenúa al que no ha jugado, para que uno que jugó y perdió todo (El Tigre
+  en Senior) muestre sus cifras. Con igual puntaje, los que no han jugado
+  van al final de su grupo (la posición sigue compartida).
+- Lector de pantalla: la fila del club propio se anuncia con "Tu equipo".

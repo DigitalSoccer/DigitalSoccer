@@ -16,6 +16,11 @@ abstract interface class LeagueRepository {
   /// API oficial se pide por fecha; mientras llega, Partidos muestra el
   /// esqueleto.
   Future<List<Match>> fixture(int round, String serieId);
+
+  /// Tabla de posiciones de una serie, CALCULADA desde los resultados (ver
+  /// [LeagueData.standings]). Mientras llega, Clasificación muestra el
+  /// esqueleto.
+  Future<List<StandingRow>> standings(String serieId);
 }
 
 /// Datos de MUESTRA (DUMMY) desde `assets/data/sample_data.json`.
@@ -39,5 +44,13 @@ class SampleLeagueRepository implements LeagueRepository {
     final data = _data;
     if (data != null) return SynchronousFuture(data.fixture(round, serieId));
     return load().then((d) => d.fixture(round, serieId));
+  }
+
+  /// Desde la memoria, igual que [fixture].
+  @override
+  Future<List<StandingRow>> standings(String serieId) {
+    final data = _data;
+    if (data != null) return SynchronousFuture(data.standings(serieId));
+    return load().then((d) => d.standings(serieId));
   }
 }

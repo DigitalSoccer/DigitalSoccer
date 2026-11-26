@@ -35,11 +35,16 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color textMuted;
   final Color textFaint;
 
+  /// Cifras secundarias entre el texto y el apagado: V, E y D de la tabla
+  /// de posiciones (`#3B3A37` en el mockup).
+  final Color textSoft;
+
   /// Elemento invertido: chip elegido, botón negro, encabezado de tabla.
   final Color inverse;
   final Color onInverse;
 
-  /// Cabecera negra con franjas amarillas.
+  /// Cabecera negra con franjas amarillas y encabezado negro de la tabla de
+  /// posiciones (en oscuro sigue negro, para que "PTS" en amarillo se lea).
   final Color header;
   final Color onHeader;
   final Color onHeaderMuted;
@@ -84,6 +89,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.text,
     required this.textMuted,
     required this.textFaint,
+    required this.textSoft,
     required this.inverse,
     required this.onInverse,
     required this.header,
@@ -117,6 +123,7 @@ class AppColors extends ThemeExtension<AppColors> {
     text: Color(0xFF111111),
     textMuted: Color(0xFF5C5A53),
     textFaint: Color(0xFF7A776F),
+    textSoft: Color(0xFF3B3A37),
     inverse: Color(0xFF111111),
     onInverse: Color(0xFFFFFFFF),
     header: Color(0xFF111111),
@@ -150,6 +157,7 @@ class AppColors extends ThemeExtension<AppColors> {
     text: Color(0xFFF5F4F0),
     textMuted: Color(0xFFB4B0A5),
     textFaint: Color(0xFF8E8A80),
+    textSoft: Color(0xFFD9D6CE),
     inverse: Color(0xFFF5F4F0),
     onInverse: Color(0xFF111111),
     header: Color(0xFF050505),
@@ -193,6 +201,7 @@ class AppColors extends ThemeExtension<AppColors> {
       text: l(text, other.text),
       textMuted: l(textMuted, other.textMuted),
       textFaint: l(textFaint, other.textFaint),
+      textSoft: l(textSoft, other.textSoft),
       inverse: l(inverse, other.inverse),
       onInverse: l(onInverse, other.onInverse),
       header: l(header, other.header),
@@ -267,6 +276,15 @@ abstract final class AppSpacing {
 
   /// Margen superior de los avisos de pantalla (vacío, error).
   static const double xxxl = 32;
+
+  /// Margen superior del aviso de tabla vacía (`margin-top: 40px`).
+  static const double emptyTop = 40;
+}
+
+/// Opacidades del mockup.
+abstract final class AppOpacity {
+  /// Fila de un club sin resultados en la tabla (`opacity: 0.55`).
+  static const double dimmed = 0.55;
 }
 
 /// Tamaños fijos del mockup (alto mínimo de filas, anchos de columnas,
@@ -297,6 +315,50 @@ abstract final class AppSizes {
   /// Hueco reservado para la marca (gol o tarjeta) de un jugador en las
   /// alineaciones, aunque no tenga ninguna.
   static const double lineupMark = 10;
+
+  /// Alto de la barra inferior (con letra grande crece lo necesario).
+  static const double navBar = 72;
+
+  /// Píldora amarilla de la pestaña activa y su ícono.
+  static const double navPillWidth = 52;
+  static const double navPillHeight = 30;
+  static const double navIcon = 22;
+
+  /// Separación entre la píldora y la etiqueta de la pestaña (`gap: 3px`).
+  static const double navLabelGap = 3;
+
+  /// Tabla de posiciones: alto mínimo del encabezado y de cada fila.
+  static const double tableHead = 40;
+  static const double tableRow = 48;
+
+  /// Tabla de posiciones: columnas de posición, V/E/D y puntos, y escudo.
+  static const double tablePosition = 24;
+  static const double tableStat = 26;
+  static const double tablePoints = 36;
+  static const double tableShield = 26;
+
+  /// Columnas de V/E/D y de puntos en filas compactas (pantallas más
+  /// angostas que la del mockup): caben dos y tres cifras.
+  static const double tableStatCompact = 22;
+  static const double tablePointsCompact = 30;
+
+  /// Ancho de la tabla en el teléfono del mockup (390 − 2 × 16); en una
+  /// más angosta las filas se compactan para dejar sitio al nombre del club.
+  static const double tableCompactBelow = 358;
+
+  /// Ícono de un aviso de error de carga.
+  static const double noticeIcon = 40;
+
+  /// Borde de 1 px de las tarjetas (`border: 1px solid`).
+  static const double cardBorder = 1;
+
+  /// Círculo del ícono de un aviso vacío y el ícono.
+  static const double emptyCircle = 56;
+  static const double emptyIcon = 26;
+
+  /// Borde punteado de un aviso vacío: largo de cada trazo y separación.
+  static const double dash = 4;
+  static const double dashGap = 3;
 }
 
 /// Radios del mockup.
@@ -312,6 +374,9 @@ abstract final class AppRadius {
 
   /// Píldora amarilla de la pestaña activa (52×30).
   static const double navPill = 15;
+
+  /// Insignia amarilla del líder en la tabla de posiciones.
+  static const double badge = 8;
 
   /// Tarjeta amarilla o roja dibujada en el resumen y las alineaciones del
   /// partido (`border-radius: 2px`).
@@ -334,6 +399,11 @@ abstract final class AppShadows {
 abstract final class AppText {
   static const List<FontFeature> tabular = [FontFeature.tabularFigures()];
 
+  /// Interlineado normal de Montserrat (ascendente + descendente = 1,219),
+  /// el que usa el navegador cuando el mockup no fija `line-height`. Se
+  /// escribe explícito para que el alto no dependa de la letra disponible.
+  static const double normalLineHeight = 1.22;
+
   /// Título de pantalla (26/800).
   static TextStyle title(BuildContext context, {Color? color}) => TextStyle(
         fontFamily: AppFonts.family,
@@ -342,6 +412,11 @@ abstract final class AppText {
         height: 1.15,
         color: color ?? context.colors.text,
       );
+
+  /// Título de la cabecera blanca con chips de serie (Partidos,
+  /// Clasificación): 26/800 con el interlineado normal del `h1` del mockup.
+  static TextStyle headerTitle(BuildContext context) =>
+      title(context).copyWith(height: normalLineHeight);
 
   /// Título de sección (18/800).
   static TextStyle section(BuildContext context, {Color? color}) => TextStyle(
@@ -384,14 +459,81 @@ abstract final class AppText {
       );
 
   /// Texto de apoyo en peso medio (500), p. ej. "Descansa y anota los
-  /// resultados".
-  static TextStyle body(BuildContext context, {double size = 12, Color? color}) =>
+  /// resultados". [height] para los párrafos (`line-height: 1.5`).
+  static TextStyle body(
+    BuildContext context, {
+    double size = 12,
+    Color? color,
+    double? height,
+  }) =>
       TextStyle(
         fontFamily: AppFonts.family,
         fontSize: size,
         fontWeight: FontWeight.w500,
+        height: height,
         color: color ?? context.colors.textMuted,
       );
+
+  /// Altura de línea de los párrafos del mockup (`line-height: 1.5`).
+  static const double paragraph = 1.5;
+
+  /// Encabezado de la tabla de posiciones (11/700, espaciado 0,06em).
+  static TextStyle tableHead(BuildContext context, {Color? color}) => TextStyle(
+        fontFamily: AppFonts.family,
+        fontSize: 11,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 0.66,
+        color: color ?? context.colors.onHeader,
+      );
+
+  /// Cifras V, E y D de la tabla de posiciones (13/600, tabulares).
+  static TextStyle tableStat(BuildContext context) => TextStyle(
+        fontFamily: AppFonts.family,
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        color: context.colors.textSoft,
+        fontFeatures: tabular,
+      );
+
+  /// Posición en la tabla (14/800, tabulares, interlineado normal: la
+  /// insignia amarilla del líder mide lo mismo que en el mockup).
+  static TextStyle tablePosition(BuildContext context, {Color? color}) =>
+      TextStyle(
+        fontFamily: AppFonts.family,
+        fontSize: 14,
+        fontWeight: FontWeight.w800,
+        height: normalLineHeight,
+        color: color ?? context.colors.text,
+        fontFeatures: tabular,
+      );
+
+  /// Puntos en la tabla (15/800, tabulares, interlineado normal).
+  static TextStyle tablePoints(BuildContext context) => TextStyle(
+        fontFamily: AppFonts.family,
+        fontSize: 15,
+        fontWeight: FontWeight.w800,
+        height: normalLineHeight,
+        color: context.colors.text,
+        fontFeatures: tabular,
+      );
+
+  /// Tamaño del nombre del club en la tabla (13/700); si una palabra no
+  /// cabe se achica como mucho al 70 %.
+  static const double tableNameSize = 13;
+
+  /// Nombre del club en la tabla, del tamaño ya ajustado.
+  static TextStyle tableName(BuildContext context,
+          {double size = tableNameSize}) =>
+      strong(context, size: size);
+
+  /// Título de un aviso vacío (16/800), p. ej. "Aún no hay tabla para esta
+  /// serie".
+  static TextStyle emptyTitle(BuildContext context) =>
+      heavy(context, size: 16);
+
+  /// Texto de un aviso vacío (13/500, interlineado 1,5).
+  static TextStyle emptyBody(BuildContext context) =>
+      body(context, size: 13, height: paragraph);
 
   /// Texto en extra negrita (800) de tamaño libre: nombres en cabeceras,
   /// títulos de tarjetas, etiquetas sobre imágenes.

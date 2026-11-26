@@ -52,4 +52,8 @@ class _NeverLoads implements LeagueRepository {
   @override
   Future<List<Match>> fixture(int round, String serieId) =>
       Completer<List<Match>>().future;
+
+  @override
+  Future<List<StandingRow>> standings(String serieId) =>
+      Completer<List<StandingRow>>().future;
 }

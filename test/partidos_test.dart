@@ -697,4 +697,8 @@ class _TestRepository implements LeagueRepository {
   @override
   Future<List<Match>> fixture(int round, String serieId) =>
       onFixture(round, serieId);
+
+  @override
+  Future<List<StandingRow>> standings(String serieId) =>
+      SynchronousFuture(data.standings(serieId));
 }

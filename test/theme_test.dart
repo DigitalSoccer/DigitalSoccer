@@ -30,6 +30,9 @@ void main() {
         'cabecera secundario': (c.onHeaderMuted, c.header),
         'amarillo sobre cabecera': (c.brand, c.header),
         'texto / amarillo suave': (c.text, c.brandSoft),
+        'cifras / tarjeta': (c.textSoft, c.surface),
+        'cifras / fila de mi equipo': (c.textSoft, c.ownTeam),
+        'encabezado de la tabla': (c.onHeader, c.header),
       };
       pairs.forEach((label, p) {
         expect(contrast(p.$1, p.$2), greaterThanOrEqualTo(4.5),

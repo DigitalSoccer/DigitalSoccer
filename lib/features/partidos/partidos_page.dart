@@ -5,7 +5,8 @@ import '../../core/theme.dart';
 import '../../data/league_data.dart';
 import '../../data/league_scope.dart';
 import '../../shared/club_shield.dart';
-import '../../shared/pill_chips.dart';
+import '../../shared/round_icon_button.dart';
+import '../../shared/series_header.dart';
 import '../../shared/skeleton.dart';
 import '../inicio/inicio_page.dart';
 import '../partido/partido_page.dart';
@@ -150,29 +151,19 @@ class _PartidosPageState extends State<PartidosPage> {
 
   void _retry() => setState(_load);
 
-  void _search() {
-    // TODO(decisión): el mockup dibuja el botón "Buscar equipo" pero no
-    // la búsqueda; por ahora solo avisa.
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text('La búsqueda de equipos estará disponible pronto.'),
-        ),
-      );
-  }
-
   @override
   Widget build(BuildContext context) {
     final data = LeagueScope.of(context);
     final serie = data.serie(_serieId);
     final round = data.round(_round ?? -1);
 
-    final header = _Header(
+    final header = SeriesHeader(
+      title: 'Partidos',
       series: data.series,
       selected: serie,
       onSelect: _selectSerie,
-      onSearch: _search,
+      onSearch: () => announceTeamSearch(context),
+      maxWidth: PartidosPage.maxContentWidth,
     );
 
     if (serie == null || round == null) {
@@ -327,129 +318,6 @@ class _CenteredSlivers extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// Cabecera fija: título, buscar y chips de serie.
-
-class _Header extends StatelessWidget {
-  final List<Serie> series;
-  final Serie? selected;
-  final ValueChanged<String> onSelect;
-  final VoidCallback onSearch;
-
-  const _Header({
-    required this.series,
-    required this.selected,
-    required this.onSelect,
-    required this.onSearch,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final top = MediaQuery.paddingOf(context).top;
-    final selected = this.selected;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: c.surface,
-        border: Border(bottom: BorderSide(color: c.border)),
-      ),
-      child: Padding(
-        padding: EdgeInsets.only(top: AppSpacing.lg + top, bottom: AppSpacing.md),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-                maxWidth: PartidosPage.maxContentWidth),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Semantics(
-                          header: true,
-                          child: Text('Partidos', style: AppText.title(context)),
-                        ),
-                      ),
-                      _RoundButton(
-                        icon: Icons.search_rounded,
-                        label: 'Buscar equipo',
-                        iconSize: 20,
-                        onTap: onSearch,
-                      ),
-                    ],
-                  ),
-                ),
-                if (selected != null) ...[
-                  const SizedBox(height: AppSpacing.gap),
-                  PillChips(
-                    options: [for (final s in series) s.name],
-                    selected: selected.name,
-                    onSelected: (name) =>
-                        onSelect(series.firstWhere((s) => s.name == name).id),
-                    padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.xl, 0, AppSpacing.xl, 2),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Botón redondo de 44 con borde (buscar, fecha anterior y siguiente).
-class _RoundButton extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback? onTap;
-
-  /// El glifo de Material es más chico que el SVG del mockup: las flechas
-  /// van a 24 para verse del mismo tamaño que el buscador a 20.
-  final double iconSize;
-
-  const _RoundButton({
-    required this.icon,
-    required this.label,
-    this.onTap,
-    this.iconSize = 24,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final enabled = onTap != null;
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      label: label,
-      excludeSemantics: true,
-      child: Material(
-        color: c.surface,
-        shape: CircleBorder(side: BorderSide(color: c.borderStrong)),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: onTap,
-          child: SizedBox(
-            width: AppSizes.touchTarget,
-            height: AppSizes.touchTarget,
-            child: Icon(
-              icon,
-              size: iconSize,
-              color: enabled ? c.text : c.textFaint,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
 // Fecha y turno.
 
 class _RoundNav extends StatelessWidget {
@@ -467,7 +335,7 @@ class _RoundNav extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        _RoundButton(
+        RoundIconButton(
           icon: Icons.chevron_left_rounded,
           label: 'Fecha anterior',
           onTap: onPrevious,
@@ -490,7 +358,7 @@ class _RoundNav extends StatelessWidget {
           ),
         ),
         const SizedBox(width: AppSpacing.sm),
-        _RoundButton(
+        RoundIconButton(
           icon: Icons.chevron_right_rounded,
           label: 'Fecha siguiente',
           onTap: onNext,
@@ -802,7 +670,8 @@ class _FixtureError extends StatelessWidget {
           AppSpacing.xxl, AppSpacing.xxxl, AppSpacing.xxl, 0),
       child: Column(
         children: [
-          Icon(Icons.cloud_off_rounded, size: 40, color: c.textMuted),
+          Icon(Icons.cloud_off_rounded,
+              size: AppSizes.noticeIcon, color: c.textMuted),
           const SizedBox(height: AppSpacing.md),
           Text(
             'No pudimos cargar los partidos.',

@@ -12,6 +12,9 @@ class AppNavItem {
 
 /// Barra inferior del mockup: 72 de alto, la pestaña activa con una píldora
 /// amarilla de 52×30 detrás del ícono y la etiqueta en negrita.
+///
+/// Con letra grande del teléfono la etiqueta sigue en una línea (si no cabe
+/// a lo ancho, se achica lo justo) y la barra crece lo necesario en alto.
 class AppBottomNav extends StatelessWidget {
   final List<AppNavItem> items;
   final int selectedIndex;
@@ -35,15 +38,18 @@ class AppBottomNav extends StatelessWidget {
       ),
       child: SafeArea(
         top: false,
-        child: SizedBox(
-          height: 72,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: Row(
-              children: [
-                for (var i = 0; i < items.length; i++)
-                  Expanded(child: _item(context, i)),
-              ],
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: AppSizes.navBar),
+          child: IntrinsicHeight(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.tight),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < items.length; i++)
+                    Expanded(child: _item(context, i)),
+                ],
+              ),
             ),
           ),
         ),
@@ -68,8 +74,8 @@ class AppBottomNav extends StatelessWidget {
           children: [
             AnimatedContainer(
               duration: const Duration(milliseconds: 200),
-              width: 52,
-              height: 30,
+              width: AppSizes.navPillWidth,
+              height: AppSizes.navPillHeight,
               decoration: BoxDecoration(
                 // La inactiva es el mismo amarillo transparente (se anima).
                 color: active ? c.brand : c.brand.withValues(alpha: 0),
@@ -77,14 +83,19 @@ class AppBottomNav extends StatelessWidget {
               ),
               child: Icon(
                 active ? item.selectedIcon : item.icon,
-                size: 22,
+                size: AppSizes.navIcon,
                 color: active ? c.onBrand : c.textMuted,
               ),
             ),
-            const SizedBox(height: 3),
-            Text(
-              item.label,
-              style: AppText.navLabel(context, active: active),
+            const SizedBox(height: AppSizes.navLabelGap),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                item.label,
+                maxLines: 1,
+                softWrap: false,
+                style: AppText.navLabel(context, active: active),
+              ),
             ),
           ],
         ),
