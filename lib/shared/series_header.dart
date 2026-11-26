@@ -110,16 +110,3 @@ class SeriesHeader extends StatelessWidget {
     );
   }
 }
-
-/// "Buscar equipo" de las cabeceras con chips de serie.
-/// TODO(decisión): el mockup dibuja el botón pero no la búsqueda; por ahora
-/// solo avisa.
-void announceTeamSearch(BuildContext context) {
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
-      const SnackBar(
-        content: Text('La búsqueda de equipos estará disponible pronto.'),
-      ),
-    );
-}

@@ -279,6 +279,12 @@ abstract final class AppSpacing {
 
   /// Margen superior del aviso de tabla vacía (`margin-top: 40px`).
   static const double emptyTop = 40;
+
+  /// Relleno superior de la tarjeta de un club en Equipos (18).
+  static const double teamCardTop = 18;
+
+  /// Relleno izquierdo del buscador, donde va la lupa (42).
+  static const double searchIndent = 42;
 }
 
 /// Opacidades del mockup.
@@ -359,6 +365,25 @@ abstract final class AppSizes {
   /// Borde punteado de un aviso vacío: largo de cada trazo y separación.
   static const double dash = 4;
   static const double dashGap = 3;
+
+  /// Tarjeta de un club en Equipos: alto mínimo y escudo.
+  static const double teamCardMinHeight = 124;
+  static const double teamShield = 60;
+
+  /// Buscador (Equipos): alto mínimo, borde de 1,5 y lupa (a 14 del borde).
+  static const double searchField = 48;
+  static const double searchBorder = 1.5;
+  static const double searchIcon = 18;
+
+  /// Separación que Material 3 pone entre el ícono inicial de un campo de
+  /// texto y el texto (`InputDecorator`); se descuenta para que el texto
+  /// quede donde lo pone el mockup.
+  static const double inputPrefixGap = 4;
+
+  /// Contorno de foco de los campos del mockup (`outline: 2px solid #111;
+  /// outline-offset: 1px`): por fuera del borde, sin ocupar espacio.
+  static const double focusOutline = 2;
+  static const double focusOutlineOffset = 1;
 }
 
 /// Radios del mockup.
@@ -526,6 +551,33 @@ abstract final class AppText {
           {double size = tableNameSize}) =>
       strong(context, size: size);
 
+  /// Cantidad de clubes junto al título de Equipos (12/700).
+  static TextStyle headerCount(BuildContext context) =>
+      strong(context, size: 12, color: context.colors.textMuted);
+
+  /// Texto del buscador (14/600) y su indicación ("Buscar club"), del mismo
+  /// tamaño y peso, apagada.
+  static TextStyle searchField(BuildContext context, {Color? color}) =>
+      TextStyle(
+        fontFamily: AppFonts.family,
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
+        color: color ?? context.colors.text,
+      );
+
+  /// Tamaño del nombre del club en su tarjeta de Equipos (13/700,
+  /// interlineado 1,25); si una palabra no cabe se achica como mucho al 70 %.
+  static const double teamNameSize = 13;
+
+  /// Nombre del club en su tarjeta de Equipos, del tamaño ya ajustado.
+  static TextStyle teamName(BuildContext context,
+          {double size = teamNameSize}) =>
+      strong(context, size: size).copyWith(height: 1.25);
+
+  /// Iniciales del escudo de 60 en la tarjeta de Equipos (19/800; el de la
+  /// cabecera del partido, del mismo tamaño, va a 18).
+  static const double teamInitialsSize = 19;
+
   /// Título de un aviso vacío (16/800), p. ej. "Aún no hay tabla para esta
   /// serie".
   static TextStyle emptyTitle(BuildContext context) =>
@@ -584,10 +636,13 @@ abstract final class AppText {
 
   /// Iniciales del escudo según su tamaño (valores del mockup: 26 → 9,
   /// 28–32 → 10, ambas 700; 44 → 15/800, 52 → 16/800, 60 → 18/800).
-  static TextStyle shieldInitials(BuildContext context, double size) =>
+  /// [fontSize] cuando el mockup usa otro tamaño para ese escudo (p. ej.
+  /// [teamInitialsSize]).
+  static TextStyle shieldInitials(BuildContext context, double size,
+          {double? fontSize}) =>
       TextStyle(
         fontFamily: AppFonts.family,
-        fontSize: shieldInitialsSize(size),
+        fontSize: fontSize ?? shieldInitialsSize(size),
         fontWeight: size <= 32 ? FontWeight.w700 : FontWeight.w800,
         height: 1,
         color: context.colors.onClub,

@@ -7,6 +7,7 @@ import 'package:anfa_chiguayante/core/theme.dart';
 import 'package:anfa_chiguayante/data/league_data.dart';
 import 'package:anfa_chiguayante/data/league_repository.dart';
 import 'package:anfa_chiguayante/data/league_scope.dart';
+import 'package:anfa_chiguayante/features/equipos/equipos_page.dart';
 import 'package:anfa_chiguayante/features/tabla/tabla_page.dart';
 import 'package:anfa_chiguayante/shared/app_bottom_nav.dart';
 import 'package:anfa_chiguayante/shared/coming_soon.dart';
@@ -495,7 +496,8 @@ void main() {
     });
   });
 
-  testWidgets('tocar un club abre el marcador del club', (tester) async {
+  testWidgets('tocar un club abre el marcador del club en Equipos',
+      (tester) async {
     visitor('bo');
     phone(tester);
     await openTabla(tester);
@@ -506,28 +508,23 @@ void main() {
     expect(soon, findsOneWidget);
     expect(tester.widget<ComingSoon>(soon).title, 'Club');
     expect(tester.widget<ComingSoon>(soon).pushed, isTrue);
+    // Como el mockup "Club": dentro de Equipos, con la barra a la vista.
+    final nav = tester.widget<AppBottomNav>(find.byType(AppBottomNav));
+    expect(nav.items[nav.selectedIndex].label, 'Equipos');
 
+    // "Atrás" vuelve a los clubes ("Volver a equipos" del mockup) y la
+    // tabla sigue en su pestaña.
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(page, findsOneWidget);
-  });
-
-  testWidgets('"Buscar equipo" avisa que llega pronto', (tester) async {
-    visitor('bo');
-    phone(tester);
-    await openTabla(tester);
-
+    expect(find.byType(EquiposPage), findsOneWidget);
     await tester.tap(
       find.descendant(
-        of: page,
-        matching: find.bySemanticsLabel('Buscar equipo'),
+        of: find.byType(AppBottomNav),
+        matching: find.text('Tabla'),
       ),
     );
-    await tester.pump();
-    expect(
-      find.text('La búsqueda de equipos estará disponible pronto.'),
-      findsOneWidget,
-    );
+    await tester.pumpAndSettle();
+    expect(page, findsOneWidget);
   });
 
   testWidgets('"Ver tabla completa" de Inicio abre la tabla', (tester) async {

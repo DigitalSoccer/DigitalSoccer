@@ -8,6 +8,7 @@ import '../../shared/club_shield.dart';
 import '../../shared/round_icon_button.dart';
 import '../../shared/series_header.dart';
 import '../../shared/skeleton.dart';
+import '../equipos/equipos_page.dart';
 import '../inicio/inicio_page.dart';
 import '../partido/partido_page.dart';
 
@@ -162,7 +163,7 @@ class _PartidosPageState extends State<PartidosPage> {
       series: data.series,
       selected: serie,
       onSelect: _selectSerie,
-      onSearch: () => announceTeamSearch(context),
+      onSearch: () => openTeamSearch(context),
       maxWidth: PartidosPage.maxContentWidth,
     );
 

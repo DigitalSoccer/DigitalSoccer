@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../shared/app_bottom_nav.dart';
-import '../../shared/coming_soon.dart';
+import '../equipos/equipos_page.dart';
 import '../inicio/inicio_page.dart';
 import '../mas/mas_page.dart';
 import '../partidos/partidos_page.dart';
 import '../tabla/tabla_page.dart';
+import 'shell_actions.dart';
 
 /// Navegación principal: Inicio · Partidos · Tabla · Equipos · Más.
 class MainShell extends StatefulWidget {
@@ -22,6 +23,7 @@ class MainShell extends StatefulWidget {
 
   static const int partidosTab = 1;
   static const int tablaTab = 2;
+  static const int equiposTab = 3;
 
   @override
   State<MainShell> createState() => _MainShellState();
@@ -30,52 +32,105 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   int _index = 0;
 
-  /// Navegador propio de Partidos: el detalle del partido se abre dentro de
-  /// la pestaña y la barra inferior sigue a la vista (mockup "Partido").
+  /// Navegadores propios de Partidos y Equipos: el detalle del partido y el
+  /// del club se abren dentro de su pestaña y la barra inferior sigue a la
+  /// vista (mockups "Partido" y "Club").
   final _partidosNavigator = GlobalKey<NavigatorState>();
+  final _equiposNavigator = GlobalKey<NavigatorState>();
+
+  /// Buscador de Equipos, que "Buscar equipo" enfoca.
+  final _teamSearch = FocusNode(debugLabel: 'Buscar club');
+
+  @override
+  void dispose() {
+    _teamSearch.dispose();
+    super.dispose();
+  }
+
+  GlobalKey<NavigatorState>? _navigatorOf(int index) => switch (index) {
+        MainShell.partidosTab => _partidosNavigator,
+        MainShell.equiposTab => _equiposNavigator,
+        _ => null,
+      };
+
+  /// Cierra lo abierto dentro de la pestaña (vuelve a su primera pantalla).
+  void _popToRoot(int index) =>
+      _navigatorOf(index)?.currentState?.popUntil((r) => r.isFirst);
 
   void _select(int index) {
-    // Tocar Partidos estando en Partidos vuelve al fixture (el enlace de la
-    // barra del mockup lleva a "Partidos").
-    if (index == _index && index == MainShell.partidosTab) {
-      _partidosNavigator.currentState?.popUntil((r) => r.isFirst);
+    // Tocar Partidos (o Equipos) estando en ella vuelve al fixture (o a la
+    // grilla): el enlace de la barra del mockup lleva a esa pantalla.
+    if (index == _index) {
+      _popToRoot(index);
       return;
     }
     setState(() => _index = index);
   }
 
+  /// Muestra la pestaña [index] sin cerrar lo abierto en ella.
+  void _show(int index) {
+    if (index != _index) setState(() => _index = index);
+  }
+
   /// "Ver fixture →" de Inicio: muestra el fixture aunque haya un detalle
   /// abierto en Partidos. (Cambiar de pestaña con la barra lo conserva.)
   void _openFixture() {
-    _partidosNavigator.currentState?.popUntil((r) => r.isFirst);
-    _select(MainShell.partidosTab);
+    _popToRoot(MainShell.partidosTab);
+    _show(MainShell.partidosTab);
+  }
+
+  /// Abre [route] dentro de Equipos, sobre la grilla (así "atrás" vuelve a
+  /// los clubes, como "Volver a equipos" del mockup "Club").
+  void _openInTeams(Route<void> route) {
+    _popToRoot(MainShell.equiposTab);
+    _equiposNavigator.currentState?.push(route);
+    _show(MainShell.equiposTab);
+  }
+
+  /// "Buscar equipo" de Partidos y Clasificación: la grilla de Equipos con
+  /// el buscador enfocado. Se enfoca después de mostrar la pestaña (las
+  /// pestañas ocultas no reciben el foco).
+  void _searchTeams() {
+    _popToRoot(MainShell.equiposTab);
+    _show(MainShell.equiposTab);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _teamSearch.requestFocus();
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      // Cada pestaña conserva su estado al cambiar de una a otra.
-      body: IndexedStack(
-        index: _index,
-        children: [
-          InicioPage(
-            onOpenMatches: _openFixture,
-            onOpenTable: () => _select(MainShell.tablaTab),
-          ),
-          _TabNavigator(
-            navigatorKey: _partidosNavigator,
-            active: _index == MainShell.partidosTab,
-            child: const PartidosPage(),
-          ),
-          const TablaPage(),
-          const ComingSoon(title: 'Equipos', stage: 3),
-          const MasPage(),
-        ],
-      ),
-      bottomNavigationBar: AppBottomNav(
-        items: MainShell.items,
-        selectedIndex: _index,
-        onSelected: _select,
+    return ShellActions(
+      openInTeams: _openInTeams,
+      searchTeams: _searchTeams,
+      child: Scaffold(
+        // Cada pestaña conserva su estado al cambiar de una a otra.
+        body: IndexedStack(
+          index: _index,
+          children: [
+            InicioPage(
+              onOpenMatches: _openFixture,
+              onOpenTable: () => _select(MainShell.tablaTab),
+            ),
+            _TabNavigator(
+              navigatorKey: _partidosNavigator,
+              active: _index == MainShell.partidosTab,
+              child: const PartidosPage(),
+            ),
+            const TablaPage(),
+            _TabNavigator(
+              navigatorKey: _equiposNavigator,
+              active: _index == MainShell.equiposTab,
+              child: EquiposPage(searchFocus: _teamSearch),
+            ),
+            const MasPage(),
+          ],
+        ),
+        bottomNavigationBar: AppBottomNav(
+          items: MainShell.items,
+          selectedIndex: _index,
+          onSelected: _select,
+        ),
       ),
     );
   }

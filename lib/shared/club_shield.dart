@@ -15,12 +15,17 @@ class ClubShield extends StatelessWidget {
   final Color? ringColor;
   final double ringWidth;
 
+  /// Tamaño de las iniciales cuando el mockup no usa el de [size] (ver
+  /// `AppText.shieldInitials`).
+  final double? initialsSize;
+
   const ClubShield({
     super.key,
     required this.club,
     this.size = 26,
     this.ringColor,
     this.ringWidth = 2,
+    this.initialsSize,
   });
 
   @override
@@ -42,7 +47,7 @@ class ClubShield extends StatelessWidget {
         child: Text(
           club.initials,
           maxLines: 1,
-          style: AppText.shieldInitials(context, size),
+          style: AppText.shieldInitials(context, size, fontSize: initialsSize),
         ),
       ),
     );

@@ -354,17 +354,6 @@ void main() {
     expect(find.text('Fecha ${next.number}'), findsOneWidget);
   });
 
-  testWidgets('"Buscar equipo" avisa que llega pronto', (tester) async {
-    visitor('bo');
-    phone(tester);
-    await openPartidos(tester);
-
-    await tester.tap(find.bySemanticsLabel('Buscar equipo'));
-    await tester.pump();
-    expect(find.text('La búsqueda de equipos estará disponible pronto.'),
-        findsOneWidget);
-  });
-
   group('carga, error y vacío', () {
     // La pantalla sola, con un repositorio cuyo fixture controla la prueba.
     Future<void> pumpPage(WidgetTester tester, FixtureRequest onFixture) async {

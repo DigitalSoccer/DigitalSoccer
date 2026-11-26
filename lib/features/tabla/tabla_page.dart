@@ -5,11 +5,12 @@ import '../../core/theme.dart';
 import '../../data/league_data.dart';
 import '../../data/league_scope.dart';
 import '../../shared/club_shield.dart';
-import '../../shared/dashed_box.dart';
+import '../../shared/empty_notice.dart';
 import '../../shared/fitted_name.dart';
 import '../../shared/series_header.dart';
 import '../../shared/skeleton.dart';
 import '../club/club_route.dart';
+import '../equipos/equipos_page.dart';
 import '../inicio/inicio_page.dart';
 
 /// Pestaña Tabla (mockup "Tabla", aprobado sin cambios): chips de serie,
@@ -150,7 +151,7 @@ class _TablaPageState extends State<TablaPage> {
           series: data.series,
           selected: serie,
           onSelect: _selectSerie,
-          onSearch: () => announceTeamSearch(context),
+          onSearch: () => openTeamSearch(context),
           maxWidth: TablaPage.maxContentWidth,
         ),
         Expanded(
@@ -512,50 +513,12 @@ class _EmptyTable extends StatelessWidget {
   const _EmptyTable();
 
   @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.emptyTop),
-      child: DashedBox(
-        color: c.surface,
-        borderColor: c.borderStrong,
-        radius: AppRadius.lg,
-        padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.xxl, vertical: AppSpacing.xxxl),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Container(
-                width: AppSizes.emptyCircle,
-                height: AppSizes.emptyCircle,
-                decoration:
-                    BoxDecoration(color: c.brandSoft, shape: BoxShape.circle),
-                child: Icon(
-                  Icons.bar_chart_rounded,
-                  size: AppSizes.emptyIcon,
-                  color: c.text,
-                ),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.card),
-            Text(
-              'Aún no hay tabla para esta serie',
-              textAlign: TextAlign.center,
-              style: AppText.emptyTitle(context),
-            ),
-            const SizedBox(height: AppSpacing.tight),
-            Text(
-              'Se completa automáticamente cuando el turno carga los '
-              'primeros resultados.',
-              textAlign: TextAlign.center,
-              style: AppText.emptyBody(context),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => const EmptyNotice(
+        icon: Icons.bar_chart_rounded,
+        title: 'Aún no hay tabla para esta serie',
+        body: 'Se completa automáticamente cuando el turno carga los '
+            'primeros resultados.',
+      );
 }
 
 class _TableError extends StatelessWidget {

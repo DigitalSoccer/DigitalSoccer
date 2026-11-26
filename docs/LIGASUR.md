@@ -21,7 +21,7 @@ Marca: amarillo `#FFC700`, negro `#111111`, Montserrat (incluida, OFL).
 2. **Navegación y perfiles** (hecha): ingreso simulado, visitante que elige
    club, barra de 5 pestañas y "Más" según el perfil.
 3. Pantallas públicas (en curso): **Inicio**, **Partidos**, **Detalle del
-   partido** y **Clasificación** hechas.
+   partido**, **Clasificación** y **Equipos** hechas.
 4. Turno y papeleta.
 5. Administrador.
 
@@ -112,10 +112,10 @@ Marca: amarillo `#FFC700`, negro `#111111`, Montserrat (incluida, OFL).
 - Tocar un partido abre "Detalle del partido" desde un único punto
   (`openMatchDetail`).
 - TODO(decisión): fecha con que abre (la próxima, como Inicio), serie por
-  defecto (la de tu equipo; si no, Primera), "Buscar equipo" (solo avisa),
-  fecha sin turno ("Por asignar"), serie sin partidos en la fecha, liga sin
-  fechas ni series ("Aún no hay fechas programadas."), error de carga y
-  marcador en fechas ya jugadas (el mockup solo muestra la hora).
+  defecto (la de tu equipo; si no, Primera), fecha sin turno ("Por
+  asignar"), serie sin partidos en la fecha, liga sin fechas ni series
+  ("Aún no hay fechas programadas."), error de carga y marcador en fechas
+  ya jugadas (el mockup solo muestra la hora).
 
 ## Detalle del partido (etapa 3)
 
@@ -160,12 +160,43 @@ Marca: amarillo `#FFC700`, negro `#111111`, Montserrat (incluida, OFL).
   nombre con una palabra que no cabe se achica (hasta el 70 %), como en el
   detalle del partido. Con letra grande las cifras se achican para caber.
 - Tocar un club abre el detalle del club desde un único punto
-  (`openClubDetail`); por ahora, un marcador.
-- TODO(decisión): "Buscar equipo" (solo avisa, como Partidos), error de
-  carga ("No pudimos cargar la tabla.") y dónde se abre el detalle del club
-  (el mockup "Club" tiene Equipos activa).
+  (`openClubDetail`), dentro de la pestaña Equipos (ver Equipos); por
+  ahora, un marcador.
+- "Buscar equipo" (también en Partidos) lleva al buscador de Equipos.
+- TODO(decisión): error de carga ("No pudimos cargar la tabla.").
 - Barra inferior: con letra grande la etiqueta sigue en una línea y la barra
   crece en alto (antes se desbordaba 9 px con letra 1,5).
+
+## Equipos (etapa 3)
+
+- Como el mockup (aprobado sin cambios): título con "17 clubes", buscador
+  "Buscar club" y grilla de dos columnas con el escudo y el nombre de cada
+  club, en orden alfabético. Las tarjetas de una fila miden lo mismo de
+  alto. El mockup no destaca al club propio, así que la app tampoco.
+- La búsqueda filtra mientras se escribe, sin distinguir mayúsculas ni
+  tildes (también la ñ), por el nombre corto o el completo ("Bernardo"
+  encuentra a "Bdo. O'Higgins"). Ignora puntos, apóstrofos y comillas
+  (también los tipográficos de iOS, "O’Higgins"), trata guiones y otros
+  signos como espacio y compara sin espacios: "ohiggins", "o higgins",
+  "bdo o", "ul bolzhauser" y "shaub fc" encuentran su club. El total "17 clubes" no cambia al buscar.
+- Los clubes ya vienen cargados (datos reales): no hay esqueleto ni error
+  de carga propios.
+- **El detalle del club se abre siempre dentro de la pestaña Equipos**
+  (navegador propio, como Partidos), también desde la Tabla: el mockup
+  "Club" tiene Equipos activa y su botón "Volver a equipos" lleva a la
+  grilla. Abrir un club cierra el que hubiera abierto antes en Equipos.
+  "Atrás" (botón o teléfono) y tocar Equipos en la barra vuelven a la
+  grilla; cambiar de pestaña lo conserva.
+- "Buscar equipo" de Partidos y Clasificación lleva a la grilla de Equipos
+  con el buscador enfocado (y la búsqueda anterior, si había).
+- Un nombre con una palabra que no cabe se achica (hasta el 70 %), como en
+  la tabla.
+- Más → "Mi club" sigue eligiendo el club (cambio de la etapa 2) y no
+  abre Equipos: ni Inicio ni Más enlazan a Equipos en el mockup.
+- Con el foco, el buscador conserva su borde y suma por fuera el contorno
+  de 2 px del mockup.
+- TODO(decisión), texto mínimo: búsqueda sin resultados y liga sin clubes
+  (lista en "Decisiones pendientes del equipo").
 
 ## Agentes del proyecto
 
@@ -206,14 +237,16 @@ Detalle del partido (casos que el mockup no dibuja, con texto mínimo):
 
 Clasificación (casos que el mockup no dibuja, con opción por defecto):
 
-- "Buscar equipo" (también en Partidos): solo avisa "La búsqueda de equipos
-  estará disponible pronto.".
 - Error de carga de la tabla: "No pudimos cargar la tabla." con
   "Reintentar".
-- Dónde se abre el detalle del club al tocarlo en la tabla: hoy sobre la
-  app (marcador temporal); el mockup "Club" tiene Equipos activa.
 - Fila atenuada con "–": el mockup atenúa a los clubes con 0 puntos; la app
   atenúa al que no ha jugado, para que uno que jugó y perdió todo (El Tigre
   en Senior) muestre sus cifras. Con igual puntaje, los que no han jugado
   van al final de su grupo (la posición sigue compartida).
 - Lector de pantalla: la fila del club propio se anuncia con "Tu equipo".
+
+Equipos (casos que el mockup no dibuja, con texto mínimo):
+
+- Búsqueda sin resultados: "Sin resultados" y "Ningún club coincide con
+  "…".", con el diseño del aviso vacío de la tabla.
+- Liga sin clubes: "Aún no hay clubes" (sin texto de apoyo).
