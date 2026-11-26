@@ -20,6 +20,10 @@ class AppColors extends ThemeExtension<AppColors> {
   /// Amarillo suave: círculos de íconos, etiqueta de fecha.
   final Color brandSoft;
 
+  /// Borde de una tarjeta en amarillo suave ("Del líder" en el detalle del
+  /// equipo: `#F0DC8A`).
+  final Color brandSoftBorder;
+
   /// Fondo de la pantalla y superficies (tarjetas).
   final Color background;
   final Color surface;
@@ -49,6 +53,10 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color onHeader;
   final Color onHeaderMuted;
   final Color headerLine;
+
+  /// Borde de los botones sobre la cabecera negra (redes del club:
+  /// `#5C5A53`). La cabecera sigue negra en oscuro, así que no cambia.
+  final Color onHeaderBorder;
 
   /// Fila de mi equipo en tablas.
   final Color ownTeam;
@@ -80,6 +88,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.brand,
     required this.onBrand,
     required this.brandSoft,
+    required this.brandSoftBorder,
     required this.background,
     required this.surface,
     required this.surfaceMuted,
@@ -96,6 +105,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.onHeader,
     required this.onHeaderMuted,
     required this.headerLine,
+    required this.onHeaderBorder,
     required this.ownTeam,
     required this.danger,
     required this.cardYellow,
@@ -114,6 +124,7 @@ class AppColors extends ThemeExtension<AppColors> {
     brand: Color(0xFFFFC700),
     onBrand: Color(0xFF111111),
     brandSoft: Color(0xFFFFF3C2),
+    brandSoftBorder: Color(0xFFF0DC8A),
     background: Color(0xFFF5F4F0),
     surface: Color(0xFFFFFFFF),
     surfaceMuted: Color(0xFFE8E6DF),
@@ -130,6 +141,7 @@ class AppColors extends ThemeExtension<AppColors> {
     onHeader: Color(0xFFFFFFFF),
     onHeaderMuted: Color(0xFFD9D6CE),
     headerLine: Color(0xFF3B3A37),
+    onHeaderBorder: Color(0xFF5C5A53),
     ownTeam: Color(0xFFFFF3C2),
     danger: Color(0xFFC62828),
     cardYellow: Color(0xFFFFC700),
@@ -148,6 +160,7 @@ class AppColors extends ThemeExtension<AppColors> {
     brand: Color(0xFFFFC700),
     onBrand: Color(0xFF111111),
     brandSoft: Color(0xFF3A3110),
+    brandSoftBorder: Color(0xFF5E4F1C),
     background: Color(0xFF0F0F0E),
     surface: Color(0xFF221F1B),
     surfaceMuted: Color(0xFF2F2C27),
@@ -164,6 +177,7 @@ class AppColors extends ThemeExtension<AppColors> {
     onHeader: Color(0xFFFFFFFF),
     onHeaderMuted: Color(0xFFD9D6CE),
     headerLine: Color(0xFF3B3A37),
+    onHeaderBorder: Color(0xFF5C5A53),
     ownTeam: Color(0xFF3A3110),
     danger: Color(0xFFFF7A7A),
     cardYellow: Color(0xFFFFC700),
@@ -192,6 +206,7 @@ class AppColors extends ThemeExtension<AppColors> {
       brand: l(brand, other.brand),
       onBrand: l(onBrand, other.onBrand),
       brandSoft: l(brandSoft, other.brandSoft),
+      brandSoftBorder: l(brandSoftBorder, other.brandSoftBorder),
       background: l(background, other.background),
       surface: l(surface, other.surface),
       surfaceMuted: l(surfaceMuted, other.surfaceMuted),
@@ -208,6 +223,7 @@ class AppColors extends ThemeExtension<AppColors> {
       onHeader: l(onHeader, other.onHeader),
       onHeaderMuted: l(onHeaderMuted, other.onHeaderMuted),
       headerLine: l(headerLine, other.headerLine),
+      onHeaderBorder: l(onHeaderBorder, other.onHeaderBorder),
       ownTeam: l(ownTeam, other.ownTeam),
       danger: l(danger, other.danger),
       cardYellow: l(cardYellow, other.cardYellow),
@@ -285,6 +301,17 @@ abstract final class AppSpacing {
 
   /// Relleno izquierdo del buscador, donde va la lupa (42).
   static const double searchIndent = 42;
+
+  /// Relleno inferior de la cabecera del detalle del equipo (22).
+  static const double clubHeaderBottom = 22;
+
+  /// Insignia "Suspendido": relleno lateral (9) y separación entre el ícono
+  /// y el texto (`gap: 5px`).
+  static const double badgeX = 9;
+  static const double badgeGap = 5;
+
+  /// Relleno lateral de un chip de serie (`padding: 0 16px`).
+  static const double chipX = 16;
 }
 
 /// Opacidades del mockup.
@@ -384,6 +411,29 @@ abstract final class AppSizes {
   /// outline-offset: 1px`): por fuera del borde, sin ocupar espacio.
   static const double focusOutline = 2;
   static const double focusOutlineOffset = 1;
+
+  /// Escudo de la cabecera del detalle del equipo y su anillo amarillo
+  /// (`box-shadow: 0 0 0 3px #FFC700`).
+  static const double clubShield = 76;
+  static const double clubShieldRing = 3;
+
+  /// Botón de una red social sobre la cabecera del club (`min-height: 36px`).
+  static const double socialButton = 36;
+
+  /// Fila de un jugador del plantel: alto mínimo y círculo del número.
+  static const double playerRow = 52;
+  static const double playerNumber = 30;
+
+  /// Flecha de una fila que abre otra pantalla (el glifo de Material es más
+  /// chico que el SVG de 16 del mockup).
+  static const double rowChevron = 20;
+
+  /// Ícono de la insignia "Suspendido" (SVG de 12 en el mockup).
+  static const double badgeIcon = 13;
+
+  /// Chip de serie: alto mínimo (`min-height: 40px`) y borde de 1,5.
+  static const double chip = 40;
+  static const double chipBorder = 1.5;
 }
 
 /// Radios del mockup.
@@ -577,6 +627,41 @@ abstract final class AppText {
   /// Iniciales del escudo de 60 en la tarjeta de Equipos (19/800; el de la
   /// cabecera del partido, del mismo tamaño, va a 18).
   static const double teamInitialsSize = 19;
+
+  /// Tamaño del nombre completo del club en su cabecera (22/800,
+  /// interlineado 1,15); si una palabra no cabe se achica como mucho al
+  /// 70 %.
+  static const double clubNameSize = 22;
+
+  /// Nombre completo del club en su cabecera, del tamaño ya ajustado.
+  static TextStyle clubName(BuildContext context,
+          {double size = clubNameSize}) =>
+      heavy(context, size: size, height: 1.15, color: context.colors.onHeader);
+
+  /// Iniciales del escudo de 76 en la cabecera del club (26/800).
+  static const double clubInitialsSize = 26;
+
+  /// Cifra de una tarjeta del detalle del equipo (26/800, interlineado 1,
+  /// tabulares), p. ej. "4°", "36" y "−13".
+  static TextStyle statValue(BuildContext context) =>
+      number(context).copyWith(height: 1);
+
+  /// Rótulo bajo la cifra de una tarjeta (11/600), p. ej. "Posición".
+  static TextStyle statLabel(BuildContext context, {Color? color}) =>
+      muted(context, size: 11, color: color);
+
+  /// Texto de un botón de red social sobre la cabecera negra (12/700,
+  /// blanco), p. ej. "Facebook".
+  static TextStyle socialButton(BuildContext context) =>
+      strong(context, size: 12, color: context.colors.onHeader);
+
+  /// Número de camiseta en el círculo de una fila del plantel (12/800).
+  static TextStyle playerNumber(BuildContext context) =>
+      heavy(context, size: 12);
+
+  /// Insignia "Suspendido" del plantel (11/800, amarilla).
+  static TextStyle badge(BuildContext context) =>
+      heavy(context, size: 11, color: context.colors.brand);
 
   /// Título de un aviso vacío (16/800), p. ej. "Aún no hay tabla para esta
   /// serie".

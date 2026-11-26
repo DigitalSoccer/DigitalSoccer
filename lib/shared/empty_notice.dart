@@ -11,18 +11,23 @@ class EmptyNotice extends StatelessWidget {
   final String title;
   final String? body;
 
+  /// Margen superior: el del mockup para los avisos de pantalla
+  /// (`margin-top: 40px`) o el que pida la sección que lo contiene.
+  final double top;
+
   const EmptyNotice({
     super.key,
     required this.icon,
     required this.title,
     this.body,
+    this.top = AppSpacing.emptyTop,
   });
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.emptyTop),
+      padding: EdgeInsets.only(top: top),
       child: DashedBox(
         color: c.surface,
         borderColor: c.borderStrong,

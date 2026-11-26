@@ -5,11 +5,11 @@ import 'package:anfa_chiguayante/core/theme.dart';
 import 'package:anfa_chiguayante/data/league_data.dart';
 import 'package:anfa_chiguayante/data/league_repository.dart';
 import 'package:anfa_chiguayante/data/league_scope.dart';
+import 'package:anfa_chiguayante/features/club/club_page.dart';
 import 'package:anfa_chiguayante/features/equipos/equipos_page.dart';
 import 'package:anfa_chiguayante/features/partidos/partidos_page.dart';
 import 'package:anfa_chiguayante/features/tabla/tabla_page.dart';
 import 'package:anfa_chiguayante/shared/app_bottom_nav.dart';
-import 'package:anfa_chiguayante/shared/coming_soon.dart';
 import 'package:anfa_chiguayante/shared/empty_notice.dart';
 import 'package:anfa_chiguayante/shared/fitted_name.dart';
 import 'package:anfa_chiguayante/shared/focus_outline.dart';
@@ -312,9 +312,9 @@ void main() {
 
       await tester.tap(cardOf('ja'));
       await tester.pumpAndSettle();
-      final soon = find.byType(ComingSoon);
+      final soon = find.byType(ClubPage);
       expect(soon, findsOneWidget);
-      expect(tester.widget<ComingSoon>(soon).title, 'Club');
+      expect(tester.widget<ClubPage>(soon).club.id, 'ja');
 
       // La barra sigue a la vista, bajo el club, con Equipos activa.
       expect(nav.hitTestable(), findsOneWidget);
@@ -322,7 +322,7 @@ void main() {
       expect(tester.getRect(soon).bottom,
           lessThanOrEqualTo(tester.getRect(nav).top));
 
-      await tester.pageBack();
+      await tester.tap(find.bySemanticsLabel('Volver a equipos'));
       await tester.pumpAndSettle();
       expect(soon, findsNothing);
       expect(shownIds(tester), ['ja']);
@@ -338,13 +338,13 @@ void main() {
       await tester.pumpAndSettle();
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(find.byType(ComingSoon), findsNothing);
+      expect(find.byType(ClubPage), findsNothing);
       expect(page, findsOneWidget);
 
       await tester.tap(cardOf('ap'));
       await tester.pumpAndSettle();
       await openTab(tester, 'Equipos');
-      expect(find.byType(ComingSoon), findsNothing);
+      expect(find.byType(ClubPage), findsNothing);
       expect(page, findsOneWidget);
     });
 
@@ -357,10 +357,10 @@ void main() {
       await tester.tap(cardOf('ap'));
       await tester.pumpAndSettle();
       await openTab(tester, 'Inicio');
-      expect(find.byType(ComingSoon), findsNothing);
+      expect(find.byType(ClubPage), findsNothing);
 
       await openTab(tester, 'Equipos');
-      expect(find.byType(ComingSoon), findsOneWidget);
+      expect(find.byType(ClubPage), findsOneWidget);
     });
 
     testWidgets('desde la Tabla se abre en Equipos, sobre la grilla',
@@ -376,11 +376,11 @@ void main() {
         matching: find.byKey(ValueKey('tabla-${leader.id}')),
       ));
       await tester.pumpAndSettle();
-      expect(find.byType(ComingSoon), findsOneWidget);
+      expect(find.byType(ClubPage), findsOneWidget);
       expect(selectedTab(tester), 'Equipos');
       expect(nav.hitTestable(), findsOneWidget);
 
-      await tester.pageBack();
+      await tester.tap(find.bySemanticsLabel('Volver a equipos'));
       await tester.pumpAndSettle();
       expect(page, findsOneWidget);
       expect(cards, findsWidgets);
@@ -399,11 +399,11 @@ void main() {
         matching: find.byKey(ValueKey('tabla-${leader.id}')),
       ));
       await tester.pumpAndSettle();
-      expect(find.byType(ComingSoon), findsOneWidget);
+      expect(find.byType(ClubPage), findsOneWidget);
 
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(find.byType(ComingSoon), findsNothing);
+      expect(find.byType(ClubPage), findsNothing);
       expect(selectedTab(tester), 'Equipos');
       expect(page, findsOneWidget);
       expect(cards, findsWidgets);
@@ -451,7 +451,7 @@ void main() {
 
       await tapSearchIn(tester, TablaPage);
       expect(selectedTab(tester), 'Equipos');
-      expect(find.byType(ComingSoon), findsNothing);
+      expect(find.byType(ClubPage), findsNothing);
       expect(page, findsOneWidget);
       expect(searchFocused(tester), isTrue);
     });
@@ -514,7 +514,7 @@ void main() {
 
         await tester.tap(cardOf('me'));
         await tester.pumpAndSettle();
-        expect(find.byType(ComingSoon), findsOneWidget);
+        expect(find.byType(ClubPage), findsOneWidget);
         expect(selectedTab(tester), 'Equipos');
       });
     }

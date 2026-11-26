@@ -21,7 +21,8 @@ Marca: amarillo `#FFC700`, negro `#111111`, Montserrat (incluida, OFL).
 2. **Navegación y perfiles** (hecha): ingreso simulado, visitante que elige
    club, barra de 5 pestañas y "Más" según el perfil.
 3. Pantallas públicas (en curso): **Inicio**, **Partidos**, **Detalle del
-   partido**, **Clasificación** y **Equipos** hechas.
+   partido**, **Clasificación**, **Equipos** y **Detalle del equipo**
+   hechas.
 4. Turno y papeleta.
 5. Administrador.
 
@@ -160,8 +161,8 @@ Marca: amarillo `#FFC700`, negro `#111111`, Montserrat (incluida, OFL).
   nombre con una palabra que no cabe se achica (hasta el 70 %), como en el
   detalle del partido. Con letra grande las cifras se achican para caber.
 - Tocar un club abre el detalle del club desde un único punto
-  (`openClubDetail`), dentro de la pestaña Equipos (ver Equipos); por
-  ahora, un marcador.
+  (`openClubDetail`), dentro de la pestaña Equipos (ver Equipos y Detalle
+  del equipo).
 - "Buscar equipo" (también en Partidos) lleva al buscador de Equipos.
 - TODO(decisión): error de carga ("No pudimos cargar la tabla.").
 - Barra inferior: con letra grande la etiqueta sigue en una línea y la barra
@@ -198,6 +199,52 @@ Marca: amarillo `#FFC700`, negro `#111111`, Montserrat (incluida, OFL).
 - TODO(decisión), texto mínimo: búsqueda sin resultados y liga sin clubes
   (lista en "Decisiones pendientes del equipo").
 
+## Detalle del equipo (etapa 3)
+
+- Como el mockup "Club": cabecera negra con franjas, "Volver a equipos",
+  escudo de 76 con anillo amarillo, nombre completo y "Club · ANFA
+  Caupolicán"; chips con las series del club; tres tarjetas (Posición,
+  Puntos y Del líder, esta en amarillo suave, "−13"); "Plantel · serie" con
+  el total de jugadores, filas con número, nombre, insignia "Suspendido" y
+  flecha, y el pie "Los nombres se cargan cuando el club inscribe su
+  plantel.". Los chips usan los nombres de la planilla (Honor, Primera…),
+  como el resto de la app, no los del mockup ("1ª Adulta").
+- Se abre siempre dentro de la pestaña Equipos (ver Equipos), desde la
+  grilla y desde la Tabla. "Volver a equipos", el atrás del teléfono y
+  tocar Equipos en la barra vuelven a la grilla.
+- **Cambio pedido: redes sociales opcionales por club.** Los botones
+  aparecen solo si el club tiene esa red (ninguno, uno o los dos, en el
+  orden Facebook, Instagram). En los datos de muestra tienen redes 5
+  clubes, con URL ficticias. El proyecto no tiene `url_launcher`, así que
+  tocar un botón muestra el aviso "Enlace de ejemplo: aún no se abren redes
+  externas." TODO(decisión): definir si el detalle muestra redes sociales
+  y abrir el enlace real (con `url_launcher`) cuando existan cuentas
+  reales. Los botones se dibujan de 36 de alto como el mockup, pero se
+  tocan en 44 (la franja táctil se descuenta de las separaciones, así que
+  la cabecera no se mueve).
+- Serie inicial: la del jugador de la cuenta si es de ese club; si no,
+  Primera; si el club no tiene Primera, la primera de sus series. Los
+  clubes sin equipo en Honor no tienen ese chip.
+- Las tarjetas salen de la tabla **calculada** de la serie, pedida al
+  repositorio (`LeagueRepository.standings`, como Clasificación): esqueleto
+  en las tres tarjetas mientras llega, error con "Reintentar" ("No pudimos
+  cargar la posición."). El resto de la pantalla (cabecera, chips y
+  plantel) ya está en los datos cargados y se ve de inmediato.
+- **Suspensión**: un jugador expulsado (roja) en el último partido
+  validado de su equipo en la serie queda suspendido para la próxima fecha
+  (`LeagueData.suspendedPlayerIds`). TODO(asociación): fechas de castigo
+  por roja y por acumulación de amarillas (hoy, una fecha por roja).
+  La fecha de castigo se da por cumplida cuando el equipo ya jugó la
+  fecha siguiente, aunque esa fecha siga en carga (sin validar); la
+  corrección de la regla en los datos la hace el agente datos-dummy.
+- Tocar un jugador abre "Perfil de jugador" desde un único punto
+  (`openPlayerProfile`, `lib/features/jugador/`); por ahora, un marcador.
+- Un nombre de club con una palabra que no cabe se achica (hasta el 70 %).
+  Con letra grande la insignia "Suspendido" se achica para dejar sitio al
+  nombre del jugador, y las tres tarjetas mantienen el mismo alto.
+- TODO(decisión), texto mínimo (lista en "Decisiones pendientes del
+  equipo").
+
 ## Agentes del proyecto
 
 `CLAUDE.md` tiene las reglas y `.claude/agents/` cuatro agentes por rol:
@@ -212,14 +259,18 @@ y radios desde el tema) y los agentes se ajustaron.
 
 Significado de los 0 en Honor, criterio de desempate (hoy: comparten
 posición y se ordenan por nombre), fixture real, puntos de las otras
-series, acceso del turno, medio de pago, escudos oficiales y si un
+series, acceso del turno, medio de pago, escudos oficiales, si un
 resultado "por validar" se muestra al público en el detalle del partido
-(hoy sí, con la etiqueta "POR VALIDAR").
+(hoy sí, con la etiqueta "POR VALIDAR") y las fechas de suspensión por roja
+y por acumulación de amarillas (hoy: una fecha por roja, en el partido
+siguiente del equipo en la serie).
 
 ## Decisiones pendientes del equipo (TODO, con opción por defecto)
 
-Redes sociales en el detalle del equipo (opcionales por club, se muestran
-si existen), diferencia del perfil de jugador con y sin suscripción, y
+Redes sociales en el detalle del equipo (falta definir si los clubes
+tendrán redes; hoy son opcionales por club y se muestran solo si existen,
+con un aviso en vez de abrir el enlace hasta tener cuentas reales y
+`url_launcher`), diferencia del perfil de jugador con y sin suscripción, y
 suscripción con pago simulado (sin proveedor real).
 
 Detalle del partido (casos que el mockup no dibuja, con texto mínimo):
@@ -250,3 +301,21 @@ Equipos (casos que el mockup no dibuja, con texto mínimo):
 - Búsqueda sin resultados: "Sin resultados" y "Ningún club coincide con
   "…".", con el diseño del aviso vacío de la tabla.
 - Liga sin clubes: "Aún no hay clubes" (sin texto de apoyo).
+
+Detalle del equipo (casos que el mockup no dibuja, con texto mínimo):
+
+- Serie inicial: la del jugador de la cuenta si es de ese club; si no,
+  Primera; si no tiene Primera, la primera de sus series.
+- Líder de la serie: "Del líder" muestra "0" (sin signo); la posición ya
+  dice "1°".
+- Club sin resultados validados en la serie: "–" en Posición y Del líder
+  (como la fila atenuada de la tabla); Puntos muestra su puntaje.
+- Plantel vacío: aviso "Aún no hay jugadores inscritos" con el diseño del
+  aviso vacío, "0 jugadores" y el pie del mockup.
+- Club sin series: aviso "Este club aún no tiene series", sin chips,
+  tarjetas ni plantel.
+- Error al cargar la tabla de la serie: "No pudimos cargar la posición."
+  con "Reintentar" en lugar de las tarjetas.
+- Aviso al tocar una red: "Enlace de ejemplo: aún no se abren redes
+  externas.".
+- "1 jugador" en singular.

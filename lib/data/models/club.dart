@@ -17,8 +17,10 @@ class Club {
   /// Cancha habitual (por confirmar).
   final String field;
 
-  /// Redes sociales (opcionales por club, DUMMY).
-  /// TODO(decisión): ¿se muestran las redes en el detalle del equipo?
+  /// Redes sociales: opcionales por club (DUMMY, URL ficticias en
+  /// example.com). Se muestran solo las que existen; ver [socialLinks].
+  /// TODO(decisión): definir si el detalle muestra redes sociales; hoy
+  /// opcionales por club, solo si existen.
   final String? facebook;
   final String? instagram;
 
@@ -41,10 +43,22 @@ class Club {
     this.seriesIds = const [],
   });
 
-  bool get hasSocial => facebook != null || instagram != null;
+  /// Redes del club en el orden del mockup "Club" (Facebook, Instagram);
+  /// vacía si no tiene ninguna.
+  List<SocialLink> get socialLinks => [
+        if (facebook case final url?) SocialLink(SocialNetwork.facebook, url),
+        if (instagram case final url?) SocialLink(SocialNetwork.instagram, url),
+      ];
+
+  bool get hasSocial => socialLinks.isNotEmpty;
 
   factory Club.fromJson(Map<String, dynamic> json) {
     final social = json['redes'] as Map<String, dynamic>?;
+    String? link(String key) {
+      final url = (social?[key] as String?)?.trim();
+      return url == null || url.isEmpty ? null : url;
+    }
+
     return Club(
       id: json['id'] as String,
       name: json['nombre'] as String,
@@ -52,12 +66,33 @@ class Club {
       initials: json['iniciales'] as String,
       color: parseHexColor(json['color'] as String),
       field: json['cancha'] as String? ?? '',
-      facebook: social?['facebook'] as String?,
-      instagram: social?['instagram'] as String?,
+      facebook: link('facebook'),
+      instagram: link('instagram'),
       inscriptionPending: json['inscripcion'] == 'pendiente',
       seriesIds: [for (final s in json['series'] as List? ?? []) s as String],
     );
   }
+}
+
+/// Redes que dibuja el mockup "Club".
+enum SocialNetwork {
+  facebook('Facebook'),
+  instagram('Instagram');
+
+  /// Texto del botón en el detalle del equipo.
+  final String label;
+
+  const SocialNetwork(this.label);
+}
+
+/// Enlace a una red social de un club (DUMMY en los datos de muestra).
+class SocialLink {
+  final SocialNetwork network;
+  final String url;
+
+  const SocialLink(this.network, this.url);
+
+  String get label => network.label;
 }
 
 /// "#RRGGBB" -> Color.

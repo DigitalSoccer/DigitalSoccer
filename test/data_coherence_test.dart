@@ -183,6 +183,311 @@ void main() {
     expect(stats.attendance, isNotEmpty);
   });
 
+  group('detalle del equipo (Club)', () {
+    test('redes opcionales: algunos clubes, algunos con una sola, ficticias',
+        () {
+      final raw = (json['clubes'] as List).cast<Map<String, dynamic>>();
+      // Solo los clubes con redes llevan la clave en el JSON.
+      final withKey = raw.where((c) => c.containsKey('redes')).length;
+      expect(data.clubs.where((c) => c.hasSocial), hasLength(withKey));
+
+      final counts = data.clubs.map((c) => c.socialLinks.length).toList();
+      expect(counts, contains(0), reason: 'clubes sin redes');
+      expect(counts, contains(1), reason: 'clubes con una sola red');
+      expect(counts, contains(SocialNetwork.values.length),
+          reason: 'clubes con todas las redes');
+
+      for (final club in data.clubs) {
+        // Orden del mockup: Facebook antes que Instagram.
+        expect(club.socialLinks.map((l) => l.network.index).toList(),
+            [...club.socialLinks.map((l) => l.network.index)]..sort(),
+            reason: club.id);
+        for (final link in club.socialLinks) {
+          final uri = Uri.parse(link.url);
+          expect(uri.scheme, 'https', reason: link.url);
+          expect(uri.host, 'example.com', reason: 'URL ficticia: ${link.url}');
+        }
+      }
+      // Bdo. O'Higgins tiene las dos, como el mockup.
+      expect(data.club('bo')!.socialLinks.map((l) => l.label),
+          ['Facebook', 'Instagram']);
+    });
+
+    test('las redes están marcadas como dummy en "origen"', () {
+      final origin = json['origen'] as Map<String, dynamic>;
+      final dummy = (origin['dummy'] as List).join(' ');
+      final real = (origin['real'] as List).join(' ');
+      expect(dummy, contains('clubes.redes'));
+      expect(real, isNot(contains('redes')));
+    });
+
+    test('un club sin redes o con una vacía no muestra botones', () {
+      final base = {
+        'id': 'x', 'nombre': 'X', 'iniciales': 'X', 'color': '#000000',
+      };
+      expect(Club.fromJson(base).socialLinks, isEmpty);
+      final one = Club.fromJson({
+        ...base,
+        'redes': {'facebook': ' ', 'instagram': 'https://example.com/i'},
+      });
+      expect(one.socialLinks.map((l) => l.network), [SocialNetwork.instagram]);
+    });
+
+    test('series del club en el orden de los chips', () {
+      for (final club in data.clubs) {
+        final ids = data.seriesOf(club.id).map((s) => s.id).toList();
+        expect(ids.toSet(), club.seriesIds.toSet(), reason: club.id);
+        expect(ids, [
+          for (final s in data.series)
+            if (club.seriesIds.contains(s.id)) s.id,
+        ]);
+        // Tiene plantel en cada una de sus series.
+        for (final id in ids) {
+          expect(data.roster(club.id, id), isNotEmpty, reason: '${club.id} $id');
+        }
+      }
+      expect(data.seriesOf('bo'), hasLength(10));
+      expect(data.seriesOf('et').map((s) => s.id), isNot(contains('honor')));
+      expect(data.seriesOf('no-existe'), isEmpty);
+    });
+
+    test('el resumen del club sale de la tabla calculada', () {
+      for (final serie in data.series) {
+        final table = data.standings(serie.id);
+        for (final club in data.clubs) {
+          final summary = data.clubSummary(club.id, serie.id);
+          final row = data.standingOf(serie.id, club.id);
+          if (row == null) {
+            expect(summary, isNull, reason: '${club.id} sin equipo');
+            continue;
+          }
+          expect(summary!.position, row.position);
+          expect(summary.points, row.points);
+          expect(summary.teams, table.length);
+          final best = table.map((r) => r.points).reduce((a, b) => a > b ? a : b);
+          expect(summary.pointsBehindLeader, best - row.points);
+          expect(summary.isLeader, row.points == best);
+          expect(summary.hasPlayed, row.played > 0);
+        }
+      }
+      // Ejemplo del mockup: 1ª Adulta de Bdo. O'Higgins con 36 puntos REALES.
+      final bo = data.clubSummary('bo', 'primera')!;
+      final realPrimera =
+          (json['puntosReales'] as Map<String, dynamic>)['primera'] as Map;
+      expect(bo.points, realPrimera['bo']);
+      expect(bo.pointsBehindLeader, (realPrimera.values.cast<int>().toList()
+            ..sort()).last - bo.points);
+    });
+
+    test('plantel por número, del club y la serie, sin repetir', () {
+      for (final club in data.clubs) {
+        for (final serie in data.seriesOf(club.id)) {
+          final roster = data.roster(club.id, serie.id);
+          final numbers = roster.map((e) => e.player.number).toList();
+          expect(numbers, [...numbers]..sort());
+          expect(numbers.toSet(), hasLength(numbers.length));
+          for (final e in roster) {
+            expect((e.player.clubId, e.player.serieId), (club.id, serie.id));
+          }
+        }
+      }
+    });
+
+    test('suspendidos: recálculo independiente desde el JSON crudo', () {
+      // Recorre los partidos de cada equipo en orden de fecha: una roja en
+      // un partido finalizado deja al jugador suspendido; el castigo se
+      // cumple en el siguiente partido JUGADO (por validar o pendiente de
+      // papeleta). Descansar o un partido suspendido no lo cumplen.
+      final raw = (json['partidos'] as List)
+          .cast<Map<String, dynamic>>()
+          .toList()
+        ..sort((a, b) => (a['fecha'] as int).compareTo(b['fecha'] as int));
+      final pending = <String, Set<String>>{};
+      for (final m in raw) {
+        for (final (club, lineupKey) in [
+          (m['local'], 'alineacionLocal'),
+          (m['visita'], 'alineacionVisita'),
+        ]) {
+          final key = '$club|${m['serie']}';
+          switch (m['estado']) {
+            case 'finalizado':
+              final lineup = (m[lineupKey] as List).toSet();
+              pending[key] = {
+                for (final e in (m['eventos'] as List? ?? []).cast<Map>())
+                  if (e['tipo'] == 'roja' && lineup.contains(e['jugador']))
+                    e['jugador'] as String,
+              };
+            case 'por-validar' || 'pendiente':
+              pending[key] = {};
+          }
+        }
+      }
+      final expected = {for (final s in pending.values) ...s};
+
+      final actual = {
+        for (final club in data.clubs)
+          for (final serie in data.seriesOf(club.id))
+            for (final e in data.roster(club.id, serie.id))
+              if (e.suspended) e.player.id,
+      };
+      expect(actual, expected);
+      for (final p in data.players) {
+        final suspended = expected.contains(p.id);
+        expect(data.isSuspended(p.id), suspended, reason: p.id);
+        if (suspended) expect(data.playerStats(p.id).suspended, isTrue);
+      }
+    });
+
+    test('la roja de la fecha validada se cumple en la fecha en carga', () {
+      // Rojas de la última fecha validada cuyo equipo ya jugó la fecha en
+      // carga (por validar o pendiente de papeleta): no salen "Suspendido".
+      final served = <String>[];
+      for (final m in data.matchesOf(round: data.validatedRounds)) {
+        if (m.status != MatchStatus.finished) continue;
+        for (final (club, lineup) in [
+          (m.homeId, m.homeLineup),
+          (m.awayId, m.awayLineup),
+        ]) {
+          final next = data
+              .matchesOf(
+                  round: data.currentRound, serieId: m.serieId, clubId: club)
+              .firstOrNull;
+          if (next == null ||
+              (next.status != MatchStatus.pendingReport &&
+                  next.status != MatchStatus.pendingValidation)) {
+            continue;
+          }
+          for (final e in m.events) {
+            if (e.type == EventType.red && lineup.contains(e.playerId)) {
+              served.add(e.playerId);
+            }
+          }
+        }
+      }
+      expect(served, isNotEmpty, reason: 'los datos traen este caso');
+      for (final id in served) {
+        expect(data.isSuspended(id), isFalse, reason: id);
+        expect(data.playerStats(id).suspended, isFalse, reason: id);
+      }
+    });
+
+    test('sigue suspendido si su equipo fue turno o su partido se suspendió',
+        () {
+      // Datos chicos armados aquí (no el archivo de muestra), para cubrir
+      // los dos casos aunque los datos de muestra no los traigan.
+      Map<String, Object?> match(
+        String id,
+        int round,
+        String home,
+        String away,
+        String status, {
+        List<String> homeLineup = const [],
+        List<String> awayLineup = const [],
+        List<String> reds = const [],
+      }) =>
+          {
+            'id': id, 'fecha': round, 'serie': 'primera', 'local': home,
+            'visita': away, 'dia': 'sab', 'hora': '16:00', 'estado': status,
+            if (homeLineup.isNotEmpty) ...{
+              'golesLocal': 0, 'golesVisita': 0,
+              'alineacionLocal': homeLineup, 'alineacionVisita': awayLineup,
+              'eventos': [
+                for (final p in reds)
+                  {'min': 50, 'tipo': 'roja', 'jugador': p},
+              ],
+            },
+          };
+      const clubs = ['a', 'b', 'c', 'd', 'e'];
+      final small = LeagueData.fromJson({
+        'meta': {'temporada': 2026, 'fechasValidadas': 1, 'fechaEnCarga': 2},
+        'series': [
+          {'id': 'primera', 'nombre': 'Primera', 'orden': 1},
+        ],
+        'clubes': [
+          for (final c in clubs)
+            {
+              'id': c, 'nombre': c, 'iniciales': c, 'color': '#000000',
+              'series': ['primera'],
+            },
+        ],
+        'fechas': [
+          {'numero': 1, 'sabado': '2026-06-20', 'domingo': '2026-06-21',
+            'libre': 'e', 'turno': 'e'},
+          {'numero': 2, 'sabado': '2026-06-27', 'domingo': '2026-06-28',
+            'libre': 'a', 'turno': 'a'},
+        ],
+        'jugadores': [
+          for (final c in clubs)
+            for (var n = 1; n <= 2; n++)
+              {'id': '$c$n', 'club': c, 'serie': 'primera', 'numero': n,
+                'nombre': '$c$n'},
+        ],
+        'partidos': [
+          // Fecha 1 (validada): rojas para a1, b1, c1 y d1.
+          match('p1', 1, 'a', 'b', 'finalizado',
+              homeLineup: ['a1', 'a2'], awayLineup: ['b1', 'b2'],
+              reds: ['a1', 'b1']),
+          match('p2', 1, 'c', 'd', 'finalizado',
+              homeLineup: ['c1', 'c2'], awayLineup: ['d1', 'd2'],
+              reds: ['c1', 'd1']),
+          // Fecha 2 (en carga): a es el turno; b y c juegan (por validar,
+          // con una roja aún no validada para c2); el de d se suspende.
+          match('p3', 2, 'b', 'c', 'por-validar',
+              homeLineup: ['b2'], awayLineup: ['c2'], reds: ['c2']),
+          match('p4', 2, 'd', 'e', 'suspendido'),
+        ],
+      });
+
+      expect(small.isSuspended('a1'), isTrue, reason: 'a fue el turno');
+      expect(small.isSuspended('d1'), isTrue, reason: 'partido suspendido');
+      expect(small.isSuspended('b1'), isFalse, reason: 'cumplió en la 2');
+      expect(small.isSuspended('c1'), isFalse, reason: 'cumplió en la 2');
+      expect(small.isSuspended('c2'), isFalse, reason: 'roja sin validar');
+      expect(small.playerStats('a1').suspended, isTrue);
+      expect(small.playerStats('b1').suspended, isFalse);
+      expect(
+          small.roster('d', 'primera').map((e) => (e.player.id, e.suspended)),
+          [('d1', true), ('d2', false)]);
+
+      // En los datos de muestra, un suspendido visible es de un club cuyo
+      // partido de la fecha en carga se suspendió o que fue el turno.
+      for (final club in data.clubs) {
+        for (final serie in data.seriesOf(club.id)) {
+          if (data.suspendedPlayerIds(club.id, serie.id).isEmpty) continue;
+          final next = data
+              .matchesOf(
+                  round: data.currentRound, serieId: serie.id, clubId: club.id)
+              .firstOrNull;
+          expect(next == null || next.status == MatchStatus.suspended, isTrue,
+              reason: '${club.id} ${serie.id}');
+        }
+      }
+    });
+
+    test('un expulsado no juega el partido siguiente de su equipo', () {
+      final withLineups = data.matches
+          .where((m) => m.homeLineup.isNotEmpty)
+          .toList()
+        ..sort((a, b) => a.round.compareTo(b.round));
+      final banned = <String, Set<String>>{};
+      for (final m in withLineups) {
+        for (final (club, lineup) in [
+          (m.homeId, m.homeLineup),
+          (m.awayId, m.awayLineup),
+        ]) {
+          final key = '$club|${m.serieId}';
+          expect(lineup.toSet().intersection(banned[key] ?? {}), isEmpty,
+              reason: '${m.id} $club');
+          banned[key] = {
+            for (final e in m.events)
+              if (e.type == EventType.red && lineup.contains(e.playerId))
+                e.playerId,
+          };
+        }
+      }
+    });
+  });
+
   test('cuentas de prueba para los perfiles del ingreso simulado', () {
     expect(data.users.map((u) => u.profile).toSet(),
         {Profile.subscriber, Profile.player, Profile.turno, Profile.admin});

@@ -7,10 +7,10 @@ import 'package:anfa_chiguayante/core/theme.dart';
 import 'package:anfa_chiguayante/data/league_data.dart';
 import 'package:anfa_chiguayante/data/league_repository.dart';
 import 'package:anfa_chiguayante/data/league_scope.dart';
+import 'package:anfa_chiguayante/features/club/club_page.dart';
 import 'package:anfa_chiguayante/features/equipos/equipos_page.dart';
 import 'package:anfa_chiguayante/features/tabla/tabla_page.dart';
 import 'package:anfa_chiguayante/shared/app_bottom_nav.dart';
-import 'package:anfa_chiguayante/shared/coming_soon.dart';
 import 'package:anfa_chiguayante/shared/fitted_name.dart';
 import 'package:anfa_chiguayante/shared/pill_chips.dart';
 import 'package:anfa_chiguayante/shared/skeleton.dart';
@@ -496,7 +496,7 @@ void main() {
     });
   });
 
-  testWidgets('tocar un club abre el marcador del club en Equipos',
+  testWidgets('tocar un club abre su detalle en Equipos',
       (tester) async {
     visitor('bo');
     phone(tester);
@@ -504,17 +504,17 @@ void main() {
 
     await tester.tap(rowOf(data.standings('primera').first.club.id));
     await tester.pumpAndSettle();
-    final soon = find.byType(ComingSoon);
-    expect(soon, findsOneWidget);
-    expect(tester.widget<ComingSoon>(soon).title, 'Club');
-    expect(tester.widget<ComingSoon>(soon).pushed, isTrue);
+    final detail = find.byType(ClubPage);
+    expect(detail, findsOneWidget);
+    expect(tester.widget<ClubPage>(detail).club.id,
+        data.standings('primera').first.club.id);
     // Como el mockup "Club": dentro de Equipos, con la barra a la vista.
     final nav = tester.widget<AppBottomNav>(find.byType(AppBottomNav));
     expect(nav.items[nav.selectedIndex].label, 'Equipos');
 
     // "Atrás" vuelve a los clubes ("Volver a equipos" del mockup) y la
     // tabla sigue en su pestaña.
-    await tester.pageBack();
+    await tester.tap(find.bySemanticsLabel('Volver a equipos'));
     await tester.pumpAndSettle();
     expect(find.byType(EquiposPage), findsOneWidget);
     await tester.tap(

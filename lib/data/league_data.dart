@@ -43,7 +43,8 @@ class PlayerStats {
   /// Asistencia en las fechas que jugó su equipo: (fecha, asistió).
   final List<(int, bool)> attendance;
 
-  /// Expulsado en el último partido de su equipo: no juega la próxima fecha.
+  /// Cumple suspensión en el próximo partido de su equipo (ver
+  /// [LeagueData.suspendedPlayerIds]).
   final bool suspended;
 
   const PlayerStats({
@@ -54,6 +55,73 @@ class PlayerStats {
     required this.attendance,
     required this.suspended,
   });
+}
+
+/// Resumen de un club en una serie para el detalle del equipo (mockup
+/// "Club": Posición, Puntos y Del líder). Todo sale de la tabla CALCULADA
+/// desde los resultados ([LeagueData.standings]).
+class ClubSerieSummary {
+  final Club club;
+  final Serie serie;
+
+  /// Fila del club en la tabla de la serie.
+  final StandingRow standing;
+
+  /// Puntos del primero de la tabla.
+  final int leaderPoints;
+
+  /// Equipos en la tabla de la serie.
+  final int teams;
+
+  const ClubSerieSummary({
+    required this.club,
+    required this.serie,
+    required this.standing,
+    required this.leaderPoints,
+    required this.teams,
+  });
+
+  /// Resumen del club desde la tabla ya calculada de [serie] (la que entrega
+  /// `LeagueRepository.standings`), o `null` si el club no está en ella.
+  static ClubSerieSummary? fromTable(
+    String clubId,
+    Serie serie,
+    List<StandingRow> table,
+  ) {
+    final row = table.where((r) => r.club.id == clubId).firstOrNull;
+    if (row == null) return null;
+    return ClubSerieSummary(
+      club: row.club,
+      serie: serie,
+      standing: row,
+      leaderPoints: table.first.points,
+      teams: table.length,
+    );
+  }
+
+  /// Posición (compartida con puntos iguales).
+  int get position => standing.position;
+  int get points => standing.points;
+
+  /// Puntos que le faltan para alcanzar al líder (0 si es líder). El mockup
+  /// lo muestra en negativo: "−13".
+  int get pointsBehindLeader => leaderPoints - standing.points;
+
+  bool get isLeader => pointsBehindLeader <= 0;
+
+  /// false si aún no tiene resultados validados en la serie.
+  bool get hasPlayed => standing.played > 0;
+}
+
+/// Jugador del plantel de un equipo, con su estado para la próxima fecha.
+class RosterEntry {
+  final Player player;
+
+  /// Cumple suspensión en el próximo partido de su equipo (insignia
+  /// "Suspendido" del mockup; ver [LeagueData.suspendedPlayerIds]).
+  final bool suspended;
+
+  const RosterEntry({required this.player, required this.suspended});
 }
 
 /// Todos los datos de la liga y las consultas que usan las pantallas. La
@@ -166,10 +234,80 @@ class LeagueData {
   List<Club> clubsIn(String serieId) =>
       [for (final c in clubs) if (c.seriesIds.contains(serieId)) c];
 
+  /// Series en que el club tiene equipo, en el orden de los chips (de la
+  /// mayor a la menor). Los 7 clubes sin equipo en Honor no la incluyen.
+  List<Serie> seriesOf(String clubId) {
+    final ids = club(clubId)?.seriesIds ?? const [];
+    return [for (final s in series) if (ids.contains(s.id)) s];
+  }
+
   List<Player> squad(String clubId, String serieId) => [
         for (final p in players)
           if (p.clubId == clubId && p.serieId == serieId) p,
       ]..sort((a, b) => a.number.compareTo(b.number));
+
+  /// Plantel de un club en una serie por número, cada jugador con su
+  /// suspensión (calculada desde los partidos, ver [suspendedPlayerIds]).
+  /// Vacío si el club no tiene equipo o plantel inscrito en la serie.
+  List<RosterEntry> roster(String clubId, String serieId) {
+    final suspended = suspendedPlayerIds(clubId, serieId);
+    return [
+      for (final p in squad(clubId, serieId))
+        RosterEntry(player: p, suspended: suspended.contains(p.id)),
+    ];
+  }
+
+  /// Jugadores del club en la serie que cumplen suspensión en su próximo
+  /// partido: expulsados en el último partido VALIDADO de su equipo que aún
+  /// no cumplen la fecha de castigo.
+  ///
+  /// La fecha se cumple con el siguiente partido que el equipo JUGÓ, aunque
+  /// su papeleta no esté validada (por validar o pendiente de papeleta). No
+  /// se cumple si el equipo descansó (turno) ni si su partido se suspendió.
+  /// Una roja en un partido aún no validado no cuenta hasta validarse.
+  /// Mismo criterio que el generador al armar las alineaciones.
+  /// TODO(asociación): fechas de castigo por roja y por acumular amarillas
+  /// (hoy, una fecha por roja).
+  Set<String> suspendedPlayerIds(String clubId, String serieId) {
+    Match? last;
+    for (final m in matches) {
+      if (m.serieId != serieId ||
+          !m.involves(clubId) ||
+          m.status != MatchStatus.finished) {
+        continue;
+      }
+      if (last == null || m.round > last.round) last = m;
+    }
+    if (last == null) return const {};
+    final lastRound = last.round;
+    final served = matches.any((m) =>
+        m.serieId == serieId &&
+        m.involves(clubId) &&
+        m.round > lastRound &&
+        (m.status == MatchStatus.pendingValidation ||
+            m.status == MatchStatus.pendingReport));
+    if (served) return const {};
+    final lineup = last.homeId == clubId ? last.homeLineup : last.awayLineup;
+    return {
+      for (final e in last.events)
+        if (e.type == EventType.red && lineup.contains(e.playerId)) e.playerId,
+    };
+  }
+
+  /// Si el jugador está suspendido para la próxima fecha.
+  bool isSuspended(String playerId) {
+    final p = _players[playerId];
+    return p != null &&
+        suspendedPlayerIds(p.clubId, p.serieId).contains(playerId);
+  }
+
+  /// Resumen del club en la serie (posición, puntos y distancia al líder),
+  /// o `null` si el club no tiene equipo en ella.
+  ClubSerieSummary? clubSummary(String clubId, String serieId) {
+    final s = serie(serieId);
+    if (s == null) return null;
+    return ClubSerieSummary.fromTable(clubId, s, standings(serieId));
+  }
 
   /// Tabla de una serie calculada con los partidos finalizados.
   /// TODO(asociación): criterio de desempate. Hoy, con puntos iguales, los
@@ -266,17 +404,13 @@ class LeagueData {
       }
     }
 
-    final last = teamMatches.lastOrNull;
-    final suspended = last != null &&
-        last.events.any((e) => e.type == EventType.red && e.playerId == playerId);
-
     return PlayerStats(
       matches: played,
       goals: goals,
       yellows: yellows,
       reds: reds,
       attendance: attendance,
-      suspended: suspended,
+      suspended: isSuspended(playerId),
     );
   }
 }

@@ -11,7 +11,8 @@
 //
 // Es determinista (semilla fija): volver a ejecutarlo da el mismo archivo.
 // Al terminar verifica la coherencia (tabla = resultados, un club no juega
-// dos veces en la misma fecha, el club en turno descansa).
+// dos veces en la misma fecha, el club en turno descansa, un expulsado no
+// juega el partido siguiente de su equipo y las redes son ficticias).
 
 import 'dart:convert';
 import 'dart:io';
@@ -84,6 +85,28 @@ const clubs = [
   ClubSeed('ua', 'Unión Angamos', 'Unión Angamos', 'UA', '#B45309',
       'Cancha Chiguayante Sur'),
 ];
+
+// ---------------------------------------------------------------------------
+// Redes sociales: DUMMY. Solo algunos clubes las tienen y algunos solo una,
+// para probar que el detalle del equipo las muestra solo si existen. Las URL
+// usan el dominio reservado example.com (RFC 2606): no son cuentas reales.
+// TODO(decisión): definir si el detalle muestra redes sociales; hoy
+// opcionales por club, solo si existen.
+// ---------------------------------------------------------------------------
+
+/// Redes que dibuja el mockup "Club", en su orden.
+const socialNetworks = ['facebook', 'instagram'];
+
+const clubSocial = <String, List<String>>{
+  'bo': ['facebook', 'instagram'], // como el mockup
+  'ua': ['facebook', 'instagram'],
+  'cs': ['instagram'],
+  'ja': ['instagram'],
+  'mg': ['facebook'],
+};
+
+String fakeSocialUrl(String network, String clubId) =>
+    'https://example.com/$network/ligasur-$clubId-ejemplo';
 
 // ---------------------------------------------------------------------------
 // Series: las 10 de la planilla, con sus nombres. Orden de los chips: de la
@@ -225,6 +248,13 @@ class GenMatch {
 
 final clubById = {for (final c in clubs) c.id: c};
 final squads = <String, List<Map<String, Object>>>{}; // 'club|serie' -> jugadores
+
+/// Expulsados en el último partido jugado de cada equipo ('club|serie'): no
+/// entran en la alineación de su siguiente partido JUGADO (cumplen una
+/// fecha). Descansar (turno) o un partido suspendido no cumplen el castigo;
+/// mismo criterio que LeagueData.suspendedPlayerIds en la app.
+/// TODO(asociación): fechas de castigo por roja y por acumular amarillas.
+final pendingSuspensions = <String, Set<String>>{};
 
 String addMinutes(String hhmm, int minutes) {
   final parts = hhmm.split(':');
@@ -524,7 +554,12 @@ void fillDetails(GenMatch m) {
   List<String> lineup(String club) {
     final squad = [...squads['$club|${m.serie}']!]..shuffle(rng);
     final present = 11 - (rng.nextDouble() < 0.15 ? 1 : 0);
-    return [for (final p in squad.take(present)) p['id'] as String]
+    // El expulsado en el partido anterior del equipo cumple su castigo.
+    final banned = pendingSuspensions['$club|${m.serie}'] ?? const {};
+    return [
+      for (final p in squad.where((p) => !banned.contains(p['id'])).take(present))
+        p['id'] as String,
+    ]
       ..sort((a, b) => int.parse(a.split('-').last)
           .compareTo(int.parse(b.split('-').last)));
   }
@@ -572,6 +607,16 @@ void fillDetails(GenMatch m) {
   }
   events.sort((a, b) => (a['min'] as int).compareTo(b['min'] as int));
   m.events = events;
+
+  // Castigo para el siguiente partido de cada equipo (los partidos se
+  // completan en orden de fecha dentro de cada serie).
+  for (final (club, lineup) in [(m.home, m.homeLineup), (m.away, m.awayLineup)]) {
+    pendingSuspensions['$club|${m.serie}'] = {
+      for (final e in events)
+        if (e['tipo'] == 'roja' && lineup.contains(e['jugador']))
+          e['jugador'] as String,
+    };
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -617,6 +662,45 @@ void verify(List<Round> rounds) {
         throw StateError('${entry.key} ${t.key}: ${pts[t.key]} != ${t.value}');
       }
     }
+  }
+
+  // Un expulsado no juega el siguiente partido de su equipo en la serie.
+  final banned = <String, Set<String>>{};
+  final withLineups = matches.where((m) => m.homeLineup.isNotEmpty).toList()
+    ..sort((a, b) => a.round.compareTo(b.round));
+  for (final m in withLineups) {
+    for (final (club, lineup) in [(m.home, m.homeLineup), (m.away, m.awayLineup)]) {
+      final key = '$club|${m.serie}';
+      final playing = (banned[key] ?? const {}).intersection(lineup.toSet());
+      if (playing.isNotEmpty) {
+        throw StateError('Expulsado juega el partido siguiente: $playing ${m.id}');
+      }
+      banned[key] = {
+        for (final e in m.events)
+          if (e['tipo'] == 'roja' && lineup.contains(e['jugador']))
+            e['jugador'] as String,
+      };
+    }
+  }
+
+  // Redes (DUMMY): opcionales, solo las del mockup y con URL ficticia.
+  for (final entry in clubSocial.entries) {
+    if (!clubById.containsKey(entry.key)) {
+      throw StateError('Redes de un club inexistente: ${entry.key}');
+    }
+    for (final network in entry.value) {
+      if (!socialNetworks.contains(network)) {
+        throw StateError('Red no dibujada en el mockup: $network');
+      }
+      final host = Uri.parse(fakeSocialUrl(network, entry.key)).host;
+      if (host != 'example.com') throw StateError('URL de red real: $host');
+    }
+  }
+  final counts = clubSocial.values.map((l) => l.length).toSet();
+  if (!counts.containsAll([1, socialNetworks.length]) ||
+      clubSocial.length >= clubs.length) {
+    throw StateError('Las redes deben probar clubes sin redes, con una y con '
+        'todas.');
   }
 }
 
@@ -688,6 +772,7 @@ void main() {
     attemptSeed = seed + attempt;
     rng = Random(attemptSeed);
     squads.clear();
+    pendingSuspensions.clear();
     matches.clear();
     matchCounter = 0;
     try {
@@ -755,8 +840,19 @@ void main() {
       'porConfirmar': ['clubes.cancha (planilla anterior)'],
       'dummy': [
         'fechas, partidos, resultados, goles y tarjetas',
-        'jugadores (nombres ficticios), alineaciones y asistencia',
-        'árbitros, noticias, documentos, usuarios, inscripciones, redes',
+        'jugadores (nombres ficticios), alineaciones y asistencia '
+            '(el expulsado no juega el partido siguiente de su equipo)',
+        'árbitros, noticias, documentos, usuarios, inscripciones',
+        'clubes.redes: opcionales (solo algunos clubes, algunos con una '
+            'sola red); URL ficticias en example.com, no son cuentas reales',
+      ],
+      'calculado': [
+        'tabla, posición y diferencia con el líder: desde los partidos '
+            'finalizados',
+        'jugadores suspendidos: expulsados en el último partido finalizado '
+            'de su equipo en la serie que aún no juegan un partido posterior '
+            '(por validar o pendiente de papeleta); el turno y un partido '
+            'suspendido no cumplen la fecha',
       ],
     },
     'meta': {
@@ -778,14 +874,14 @@ void main() {
           'iniciales': c.initials,
           'color': c.color,
           'cancha': c.field,
-          // DUMMY. TODO(decisión): redes sociales opcionales por club.
-          'redes': switch (c.id) {
-            'bo' || 'cs' || 'mg' || 'ap' => {
-                'facebook': '${c.id}.club.ejemplo',
-                'instagram': '@${c.id}_club_ejemplo',
-              },
-            _ => null,
-          },
+          // DUMMY, opcional: solo los clubes con redes llevan la clave.
+          // TODO(decisión): definir si el detalle muestra redes
+          // sociales; hoy opcionales por club, solo si existen.
+          if (clubSocial.containsKey(c.id))
+            'redes': {
+              for (final network in clubSocial[c.id]!)
+                network: fakeSocialUrl(network, c.id),
+            },
           // DUMMY: estado de la inscripción inicial.
           'inscripcion': (c.id == 'le' || c.id == 'sf') ? 'pendiente' : 'al-dia',
           'series': [

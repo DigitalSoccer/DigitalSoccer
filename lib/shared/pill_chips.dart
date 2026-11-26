@@ -32,7 +32,7 @@ class PillChips extends StatelessWidget {
           shape: StadiumBorder(
             side: BorderSide(
               color: isSelected ? c.inverse : c.borderStrong,
-              width: 1.5,
+              width: AppSizes.chipBorder,
             ),
           ),
           child: InkWell(
@@ -40,9 +40,9 @@ class PillChips extends StatelessWidget {
             onTap: () => onSelected(option),
             child: Container(
               // 40 de alto como el mockup (`min-height: 40px`).
-              constraints: const BoxConstraints(minHeight: 40),
+              constraints: const BoxConstraints(minHeight: AppSizes.chip),
               alignment: Alignment.center,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.chipX),
               child: Text(
                 option,
                 style: AppText.chip(

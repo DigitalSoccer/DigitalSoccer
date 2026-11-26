@@ -6,6 +6,7 @@ import '../../data/league_scope.dart';
 import '../../shared/club_shield.dart';
 import '../../shared/date_format.dart';
 import '../../shared/fitted_name.dart';
+import '../../shared/header_back_button.dart';
 import '../../shared/striped_header.dart';
 import '../inicio/inicio_page.dart';
 
@@ -244,7 +245,10 @@ class _Header extends StatelessWidget {
           children: [
             Row(
               children: [
-                _BackButton(onTap: () => Navigator.of(context).maybePop()),
+                HeaderBackButton(
+                  label: 'Volver a partidos',
+                  onTap: () => Navigator.of(context).maybePop(),
+                ),
                 Expanded(
                   child: Semantics(
                     container: true,
@@ -336,38 +340,6 @@ class _Header extends StatelessWidget {
               style: AppText.muted(context, color: c.onHeaderMuted),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _BackButton extends StatelessWidget {
-  final VoidCallback onTap;
-
-  const _BackButton({required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return Semantics(
-      container: true,
-      button: true,
-      label: 'Volver a partidos',
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: onTap,
-          child: SizedBox(
-            width: AppSizes.touchTarget,
-            height: AppSizes.touchTarget,
-            child: Icon(
-              Icons.chevron_left_rounded,
-              size: AppSizes.backIcon,
-              color: c.onHeader,
-            ),
-          ),
         ),
       ),
     );
