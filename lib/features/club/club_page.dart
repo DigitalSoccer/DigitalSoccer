@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/session.dart';
 import '../../core/theme.dart';
@@ -42,12 +43,18 @@ class ClubPage extends StatefulWidget {
   static const String rosterFootnote =
       'Los nombres se cargan cuando el club inscribe su plantel.';
 
-  /// Aviso al tocar una red social.
-  /// TODO(decisión): abrir el enlace real con `url_launcher` cuando existan
-  /// las cuentas reales de los clubes (hoy las URL son de ejemplo y el
-  /// proyecto no tiene esa dependencia).
-  static const String socialNotice =
-      'Enlace de ejemplo: aún no se abren redes externas.';
+  /// Aviso si la red social no se pudo abrir.
+  /// TODO(decisión): texto mínimo; el mockup no dibuja el error.
+  static const String socialNotice = 'No pudimos abrir el enlace.';
+
+  /// Abre el enlace de una red social fuera de la app (navegador o la app de
+  /// la red). Devuelve `false` si no se pudo. Se reemplaza en las pruebas.
+  /// Hoy las URL son de ejemplo (dummy, `example.com`): cuando existan las
+  /// cuentas reales de los clubes, solo cambian los datos.
+  static Future<bool> Function(Uri url) launchSocial = _launchExternal;
+
+  static Future<bool> _launchExternal(Uri url) =>
+      launchUrl(url, mode: LaunchMode.externalApplication);
 
   /// TODO(decisión): el mockup no dibuja un plantel vacío; texto mínimo (el
   /// pie del mockup ya explica cuándo se carga).
@@ -167,8 +174,19 @@ class _ClubPageState extends State<ClubPage> {
 
   void _retry() => setState(_load);
 
-  void _openSocial(SocialLink link) {
-    ScaffoldMessenger.of(context)
+  Future<void> _openSocial(SocialLink link) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final url = Uri.tryParse(link.url);
+    var opened = false;
+    if (url != null) {
+      try {
+        opened = await ClubPage.launchSocial(url);
+      } catch (_) {
+        opened = false;
+      }
+    }
+    if (opened || !mounted) return;
+    messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(const SnackBar(content: Text(ClubPage.socialNotice)));
   }
@@ -241,7 +259,7 @@ class _ClubPageState extends State<ClubPage> {
                 child: _Roster(
                   serie: serie,
                   roster: data.roster(club.id, serie.id),
-                  onOpen: (player) => openPlayerProfile(context, player),
+                  onOpen: (player) => openPlayerProfile(context, player.id),
                 ),
               ),
             ),

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:anfa_chiguayante/core/session.dart';
 import 'package:anfa_chiguayante/data/league_data.dart';
 import 'package:anfa_chiguayante/features/inicio/inicio_page.dart';
 import 'package:anfa_chiguayante/shared/striped_header.dart';
@@ -202,17 +203,30 @@ void main() {
           'Sin partido en la fecha ${round.number}');
     });
 
-    test('solo visitante y jugador reciben la invitación a suscribirse', () {
-      expect(
-        {for (final p in Profile.values) p: InicioPage.invitesToSubscribe(p)},
-        {
-          Profile.visitor: true,
-          Profile.player: true,
-          Profile.subscriber: false,
-          Profile.turno: false,
-          Profile.admin: false,
-        },
-      );
+    test('la invitación a suscribirse depende de la suscripción, como Más',
+        () {
+      UserAccount of(Profile p) => data.users.firstWhere((u) => u.profile == p);
+      final subscriber = of(Profile.subscriber);
+      final player = of(Profile.player);
+      final turno = of(Profile.turno);
+      final admin = of(Profile.admin);
+      bool invites(UserAccount? a, [Profile? viewAs]) =>
+          InicioPage.invitesToSubscribe(
+              Session(account: a, clubId: a?.clubId, viewAs: viewAs));
+
+      expect(invites(null), isTrue, reason: 'visitante');
+      expect(invites(player), isTrue, reason: 'jugador sin suscripción');
+      expect(invites(subscriber), isFalse, reason: 'suscriptor');
+      // Turno y administrador no la ven (como en Más), aunque el turno sea
+      // un jugador sin suscripción.
+      expect(turno.subscribed, isFalse);
+      expect(invites(turno), isFalse, reason: 'turno');
+      expect(invites(admin), isFalse, reason: 'administrador');
+      // "Ver la app como": Suscriptor se ve suscrito (demostración); Turno
+      // y Administrador no la ven.
+      expect(invites(player, Profile.subscriber), isFalse);
+      expect(invites(player, Profile.turno), isFalse);
+      expect(invites(subscriber, Profile.admin), isFalse);
     });
   });
 

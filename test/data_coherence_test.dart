@@ -494,4 +494,88 @@ void main() {
     final turno = data.users.firstWhere((u) => u.profile == Profile.turno);
     expect(turno.clubId, data.round(data.currentRound)!.turnoClubId);
   });
+
+  group('perfil de jugador y suscripción', () {
+    UserAccount account(Profile profile) =>
+        data.users.firstWhere((u) => u.profile == profile);
+
+    test('el jugador de cada cuenta es de su club', () {
+      for (final u in data.users.where((u) => u.playerId != null)) {
+        final p = data.player(u.playerId);
+        expect(p, isNotNull, reason: u.rut);
+        expect(p!.clubId, u.clubId, reason: u.rut);
+        expect(data.club(p.clubId)!.seriesIds, contains(p.serieId));
+      }
+      expect(account(Profile.admin).playerId, isNull);
+    });
+
+    test('la cuenta de turno es jugador del club en turno, juega y no está '
+        'suspendido', () {
+      final turno = account(Profile.turno);
+      final p = data.player(turno.playerId)!;
+      expect(p.clubId, data.round(data.currentRound)!.turnoClubId);
+      // De Primera: Inicio y "tu equipo" siguen en Primera para el turno.
+      expect(p.serieId, 'primera');
+      expect(data.squad(p.clubId, p.serieId), contains(p));
+      final stats = data.playerStats(p.id);
+      expect(stats.matches, greaterThan(0));
+      expect(stats.suspended, isFalse);
+      expect(data.isSuspended(p.id), isFalse);
+    });
+
+    test('la suscripción es coherente con el perfil', () {
+      expect(account(Profile.subscriber).subscribed, isTrue);
+      expect(account(Profile.player).subscribed, isFalse);
+      expect(account(Profile.turno).subscribed, isFalse);
+      expect(account(Profile.admin).subscribed, isFalse);
+
+      // En el JSON, solo las cuentas con jugador llevan "suscripcion".
+      for (final raw in (json['usuarios'] as List).cast<Map<String, dynamic>>()) {
+        expect(raw.containsKey('suscripcion'), raw.containsKey('jugador'),
+            reason: raw['rut'] as String);
+        if (raw.containsKey('suscripcion')) {
+          expect(raw['suscripcion'], anyOf('activa', 'ninguna'));
+        }
+      }
+      final dummy = ((json['origen'] as Map)['dummy'] as List).join(' ');
+      expect(dummy, contains('usuarios.suscripcion'));
+      expect(dummy, contains('beneficios'));
+    });
+
+    test('sin "suscripcion" en el archivo, se deduce del perfil', () {
+      UserAccount parse(String perfil, [String? sub]) => UserAccount.fromJson({
+            'rut': '1-9', 'clave': 'x', 'nombre': 'x', 'perfil': perfil,
+            if (sub != null) 'suscripcion': sub,
+          });
+      expect(parse('suscriptor').subscribed, isTrue);
+      expect(parse('jugador').subscribed, isFalse);
+      expect(parse('turno', 'activa').subscribed, isTrue);
+      expect(parse('suscriptor', 'ninguna').subscribed, isFalse);
+    });
+
+    test('beneficios: los 4 del mockup Suscripción y 3 en el perfil', () {
+      expect(data.benefits.map((b) => b.summary), [
+        'Perfil personalizado con foto y estadísticas',
+        'Historial de asistencia y tarjetas',
+        'Terapia y tratamiento de lesiones',
+        'Acceso a premios e incentivos',
+      ]);
+      expect(data.profileBenefits.map((b) => (b.title, b.detail)), [
+        ('Perfil personalizado', 'Tu foto y tus estadísticas'),
+        ('Terapia y tratamiento de lesiones',
+            'Recursos para volver a la cancha'),
+        ('Premios e incentivos', 'Acceso a los beneficios de la liga'),
+      ]);
+      expect(data.benefits.map((b) => b.id).toSet(),
+          hasLength(data.benefits.length));
+      for (final b in data.benefits) {
+        expect(b.icon, isNotEmpty, reason: b.id);
+        // Título y detalle solo en los que van al perfil.
+        expect(b.title != null && b.detail != null, b.inProfile, reason: b.id);
+        if (!b.inProfile) expect([b.title, b.detail], [null, null]);
+      }
+      expect(data.profileBenefits.map((b) => b.icon),
+          ['persona', 'corazon', 'trofeo']);
+    });
+  });
 }

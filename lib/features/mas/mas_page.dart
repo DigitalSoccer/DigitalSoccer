@@ -9,12 +9,18 @@ import '../../shared/club_picker.dart';
 import '../../shared/coming_soon.dart';
 import '../../shared/segmented.dart';
 import '../../shared/striped_header.dart';
+import '../jugador/jugador_route.dart';
+import '../suscripcion/suscripcion_route.dart';
 
 /// Pestaña Más (mockup "Más"). Cambio pedido: la pantalla varía según el
 /// perfil (visitante, jugador, suscriptor, turno, administrador). "Ver la
 /// app como" es el modo demostración del mockup (solo con cuenta).
 class MasPage extends StatelessWidget {
   const MasPage({super.key});
+
+  /// Subtítulos de "Mi perfil de jugador" con y sin suscripción.
+  static const String profileSubscribed = 'Estadísticas, asistencia y beneficios';
+  static const String profileUnsubscribed = 'Tus partidos, goles y tarjetas';
 
   static String profileLabel(Profile p) => switch (p) {
         Profile.visitor => 'Visitante',
@@ -103,22 +109,27 @@ class MasPage extends StatelessWidget {
       'Normas por serie y del campeonato',
       () => open('Reglamento', 3),
     );
-    final hasPlayer = session.account?.playerId != null;
+    final playerId = session.account?.playerId;
+    final hasPlayer = playerId != null;
     final me = _MenuItem(
       Icons.person_outline_rounded,
       'Mi perfil de jugador',
-      session.profile == Profile.player
-          ? 'Tus partidos y tu asistencia'
-          : 'Estadísticas, asistencia y beneficios',
-      () => open('Mi perfil de jugador', 3),
+      // Según la suscripción del jugador, no según el perfil (un turno que
+      // es jugador puede no tenerla). Sin ella no ve asistencia ni
+      // beneficios.
+      // TODO(decisión): subtítulo para quien no tiene suscripción.
+      session.hasSubscription
+          ? MasPage.profileSubscribed
+          : MasPage.profileUnsubscribed,
+      () => openPlayerProfile(context, playerId!),
     );
     final subscription = _MenuItem(
       Icons.star_outline_rounded,
       'Suscripción',
-      session.profile == Profile.player
-          ? 'Hazte suscriptor por ${formatClp(BusinessRules.playerSubscription)}'
-          : 'Plan de jugador',
-      () => open('Suscripción', 3),
+      session.hasSubscription
+          ? 'Plan de jugador'
+          : 'Hazte suscriptor por ${formatClp(BusinessRules.playerSubscription)}',
+      () => openSubscription(context),
     );
     final turno = _MenuItem(
       Icons.assignment_outlined,
@@ -161,6 +172,9 @@ class MasPage extends StatelessWidget {
     final chosen = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
+      // Sobre la barra inferior, como antes de que Más tuviera navegador
+      // propio.
+      useRootNavigator: true,
       showDragHandle: true,
       backgroundColor: context.colors.surface,
       builder: (context) => SafeArea(

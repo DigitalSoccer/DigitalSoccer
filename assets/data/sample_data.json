@@ -1,6 +1,6 @@
 {
   "_nota": "Datos de MUESTRA de la app Liga SUR, generados por tool/generate_sample_data.dart (semilla 2026). Todo es DUMMY salvo lo indicado en \"origen\". Reemplazar por los datos oficiales detrás de la capa de repositorio.",
-  "origen": {"real":["clubes: nombre, nombreCompleto, iniciales y color (mockup aprobado)","puntosReales: Honor, Primera, Segunda y Senior (planilla ANFA)"],"porConfirmar":["clubes.cancha (planilla anterior)"],"dummy":["fechas, partidos, resultados, goles y tarjetas","jugadores (nombres ficticios), alineaciones y asistencia (el expulsado no juega el partido siguiente de su equipo)","árbitros, noticias, documentos, usuarios, inscripciones","clubes.redes: opcionales (solo algunos clubes, algunos con una sola red); URL ficticias en example.com, no son cuentas reales"],"calculado":["tabla, posición y diferencia con el líder: desde los partidos finalizados","jugadores suspendidos: expulsados en el último partido finalizado de su equipo en la serie que aún no juegan un partido posterior (por validar o pendiente de papeleta); el turno y un partido suspendido no cumplen la fecha"]},
+  "origen": {"real":["clubes: nombre, nombreCompleto, iniciales y color (mockup aprobado)","puntosReales: Honor, Primera, Segunda y Senior (planilla ANFA)"],"porConfirmar":["clubes.cancha (planilla anterior)"],"dummy":["fechas, partidos, resultados, goles y tarjetas","jugadores (nombres ficticios), alineaciones y asistencia (el expulsado no juega el partido siguiente de su equipo)","árbitros, noticias, documentos, usuarios, inscripciones","clubes.redes: opcionales (solo algunos clubes, algunos con una sola red); URL ficticias en example.com, no son cuentas reales","usuarios.suscripcion: estado de la suscripción de las cuentas con jugador (activa | ninguna), separado del perfil; pago simulado","usuarios.jugador de la cuenta de turno: un jugador ficticio del club en turno","beneficios: catálogo de la suscripción con los textos de los mockups Suscripción (resumen) y Jugador (titulo, detalle); por confirmar"],"calculado":["tabla, posición y diferencia con el líder: desde los partidos finalizados","jugadores suspendidos: expulsados en el último partido finalizado de su equipo en la serie que aún no juegan un partido posterior (por validar o pendiente de papeleta); el turno y un partido suspendido no cumplen la fecha"]},
   "meta": {"temporada":2026,"fechasTotales":34,"fechasValidadas":20,"fechaEnCarga":21},
   "series": [
     {"id":"honor","nombre":"Honor","orden":1},
@@ -5120,10 +5120,16 @@
     {"id":"d11","titulo":"Campeonato","actualizado":"2019-09-12"},
     {"id":"d12","titulo":"Valor del arbitraje","actualizado":"2019-09-12"}
   ],
+  "beneficios": [
+    {"id":"perfil","resumen":"Perfil personalizado con foto y estadísticas","icono":"persona","enPerfil":true,"titulo":"Perfil personalizado","detalle":"Tu foto y tus estadísticas"},
+    {"id":"historial","resumen":"Historial de asistencia y tarjetas","icono":"calendario","enPerfil":false},
+    {"id":"terapia","resumen":"Terapia y tratamiento de lesiones","icono":"corazon","enPerfil":true,"titulo":"Terapia y tratamiento de lesiones","detalle":"Recursos para volver a la cancha"},
+    {"id":"premios","resumen":"Acceso a premios e incentivos","icono":"trofeo","enPerfil":true,"titulo":"Premios e incentivos","detalle":"Acceso a los beneficios de la liga"}
+  ],
   "usuarios": [
-    {"rut":"12.345.678-9","clave":"liga2026","nombre":"Diego","perfil":"suscriptor","jugador":"bo-s-senior-1","club":"bo"},
-    {"rut":"11.111.111-1","clave":"liga2026","nombre":"Camila","perfil":"jugador","jugador":"ap-femenina-4","club":"ap"},
-    {"rut":"22.222.222-2","clave":"liga2026","nombre":"Delegado","perfil":"turno","club":"ap"},
+    {"rut":"12.345.678-9","clave":"liga2026","nombre":"Diego","perfil":"suscriptor","jugador":"bo-s-senior-1","club":"bo","suscripcion":"activa"},
+    {"rut":"11.111.111-1","clave":"liga2026","nombre":"Camila","perfil":"jugador","jugador":"ap-femenina-4","club":"ap","suscripcion":"ninguna"},
+    {"rut":"22.222.222-2","clave":"liga2026","nombre":"Delegado","perfil":"turno","jugador":"ap-primera-1","club":"ap","suscripcion":"ninguna"},
     {"rut":"9.999.999-9","clave":"liga2026","nombre":"Directiva ANFA","perfil":"admin"}
   ]
 }

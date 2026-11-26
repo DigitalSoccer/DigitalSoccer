@@ -43,3 +43,43 @@ double fittedNameSize(
   }
   return size < min ? min : size;
 }
+
+/// Escala común (hasta 1) para que el más ancho de [texts] quepa en una
+/// línea de [width] con el estilo `styleAt(escala)` (las cifras y los
+/// rótulos de las tarjetas del perfil de jugador: todos se achican lo mismo,
+/// lo que pida el más ancho). Se mide con la escala de letra del teléfono.
+double uniformFitScale(
+  Iterable<String> texts,
+  TextStyle Function(double scale) styleAt,
+  TextScaler scaler,
+  double width,
+) {
+  double widest(double scale) {
+    final style = styleAt(scale);
+    var max = 0.0;
+    for (final text in texts) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: style),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+        maxLines: 1,
+      )..layout();
+      if (painter.width > max) max = painter.width;
+      painter.dispose();
+    }
+    return max;
+  }
+
+  // Medio píxel de holgura: el texto dibujado redondea su ancho hacia
+  // arriba.
+  final room = width - 0.5;
+  final atFull = widest(1);
+  if (atFull <= room || room <= 0) return 1;
+  // Letra y espaciado se achican juntos: el ancho baja casi en proporción.
+  // Se ajusta de a 1 % por el redondeo de las letras.
+  var scale = room / atFull;
+  while (scale > 0.1 && widest(scale) > room) {
+    scale -= 0.01;
+  }
+  return scale;
+}

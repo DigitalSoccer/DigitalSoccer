@@ -23,6 +23,13 @@ class Session {
 
   /// Perfil con el que se arma la app (Más, accesos del turno y admin).
   Profile get profile => viewAs ?? account?.profile ?? Profile.visitor;
+
+  /// El jugador de la cuenta tiene la suscripción activa. En "Ver la app
+  /// como" Suscriptor (modo demostración) se ve como suscrito; con Turno o
+  /// Administrador vale el estado real de la cuenta.
+  /// TODO(decisión): suscripción en el modo demostración.
+  bool get hasSubscription =>
+      viewAs == Profile.subscriber || (account?.subscribed ?? false);
 }
 
 class SessionController extends ChangeNotifier {

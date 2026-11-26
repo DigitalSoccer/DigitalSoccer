@@ -12,7 +12,8 @@
 // Es determinista (semilla fija): volver a ejecutarlo da el mismo archivo.
 // Al terminar verifica la coherencia (tabla = resultados, un club no juega
 // dos veces en la misma fecha, el club en turno descansa, un expulsado no
-// juega el partido siguiente de su equipo y las redes son ficticias).
+// juega el partido siguiente de su equipo, las redes son ficticias, las
+// cuentas calzan con sus jugadores y los beneficios, con los mockups).
 
 import 'dart:convert';
 import 'dart:io';
@@ -763,6 +764,123 @@ const documents = [
 ];
 
 // ---------------------------------------------------------------------------
+// Beneficios de la suscripción: DUMMY. Una sola lista para las dos pantallas
+// que los muestran, con los textos EXACTOS de los mockups:
+//   - Suscripción: los 4, con `resumen` (una línea) y un check.
+//   - Perfil de jugador: los que llevan `enPerfil`, con `titulo`, `detalle`
+//     e `icono` (el que dibuja ese mockup).
+// `icono` es un nombre que la app traduce a su ícono. "Historial" no sale en
+// el perfil, así que el mockup no le dibuja ícono (se sugiere calendario).
+// TODO(decisión): beneficios definitivos de la suscripción por confirmar.
+// ---------------------------------------------------------------------------
+
+const benefits = <Map<String, Object>>[
+  {
+    'id': 'perfil',
+    'resumen': 'Perfil personalizado con foto y estadísticas',
+    'icono': 'persona',
+    'enPerfil': true,
+    'titulo': 'Perfil personalizado',
+    'detalle': 'Tu foto y tus estadísticas',
+  },
+  {
+    'id': 'historial',
+    'resumen': 'Historial de asistencia y tarjetas',
+    'icono': 'calendario',
+    'enPerfil': false,
+  },
+  {
+    'id': 'terapia',
+    'resumen': 'Terapia y tratamiento de lesiones',
+    'icono': 'corazon',
+    'enPerfil': true,
+    'titulo': 'Terapia y tratamiento de lesiones',
+    'detalle': 'Recursos para volver a la cancha',
+  },
+  {
+    'id': 'premios',
+    'resumen': 'Acceso a premios e incentivos',
+    'icono': 'trofeo',
+    'enPerfil': true,
+    'titulo': 'Premios e incentivos',
+    'detalle': 'Acceso a los beneficios de la liga',
+  },
+];
+
+void verifyBenefits() {
+  final ids = <String>{};
+  for (final b in benefits) {
+    if (!ids.add(b['id'] as String)) throw StateError('Beneficio repetido');
+    for (final key in ['resumen', 'icono']) {
+      if ((b[key] as String? ?? '').isEmpty) {
+        throw StateError('Beneficio ${b['id']} sin $key');
+      }
+    }
+    final inProfile = b['enPerfil'] as bool;
+    for (final key in ['titulo', 'detalle']) {
+      if (inProfile != b.containsKey(key)) {
+        throw StateError('Beneficio ${b['id']}: $key solo si va en el perfil');
+      }
+    }
+  }
+  // Mockup Suscripción: 4; mockup Jugador: 3.
+  if (benefits.length != 4 ||
+      benefits.where((b) => b['enPerfil'] == true).length != 3) {
+    throw StateError('Los beneficios no calzan con los mockups');
+  }
+}
+
+/// Cuentas: el jugador es del club de la cuenta y la suscripción calza con
+/// el perfil (suscriptor = activa, jugador = ninguna; solo con jugador).
+void verifyUsers(List<Map<String, Object>> users) {
+  final players = {
+    for (final list in squads.values)
+      for (final p in list) p['id']: p,
+  };
+  for (final u in users) {
+    final id = u['jugador'];
+    if (id != null && players[id]?['club'] != u['club']) {
+      throw StateError('Cuenta ${u['rut']}: el jugador no es de su club');
+    }
+    final sub = u['suscripcion'];
+    if ((id == null) != (sub == null)) {
+      throw StateError('Cuenta ${u['rut']}: suscripción solo con jugador');
+    }
+    final ok = switch (u['perfil']) {
+      'suscriptor' => sub == 'activa',
+      'jugador' => sub == 'ninguna',
+      'turno' => sub == null || sub == 'activa' || sub == 'ninguna',
+      _ => sub == null,
+    };
+    if (!ok) throw StateError('Cuenta ${u['rut']}: suscripción incoherente');
+  }
+  final turno = users.firstWhere((u) => u['perfil'] == 'turno');
+  if (turno['jugador'] == null) throw StateError('El turno no tiene jugador');
+}
+
+/// Jugador de la cuenta de turno: del club en turno, de Primera, que ya
+/// jugó, que nunca fue expulsado y que no está suspendido.
+Map<String, Object> pickTurnoPlayer(String clubId) {
+  const serie = 'primera';
+  final expelled = {
+    for (final m in matches)
+      for (final e in m.events)
+        if (e['tipo'] == 'roja') e['jugador'],
+  };
+  final played = {
+    for (final m in matches.where((m) => m.status == 'finalizado'))
+      ...m.homeLineup,
+    for (final m in matches.where((m) => m.status == 'finalizado'))
+      ...m.awayLineup,
+  };
+  final banned = pendingSuspensions['$clubId|$serie'] ?? const {};
+  return squads['$clubId|$serie']!.firstWhere((p) =>
+      played.contains(p['id']) &&
+      !expelled.contains(p['id']) &&
+      !banned.contains(p['id']));
+}
+
+// ---------------------------------------------------------------------------
 // Programa principal.
 // ---------------------------------------------------------------------------
 
@@ -826,6 +944,34 @@ void main() {
   final turnoClub = current.bye;
   final subscriberPlayer = squads['bo|s-senior']![0];
   final freePlayer = squads['ap|femenina']![3];
+  final turnoPlayer = pickTurnoPlayer(turnoClub);
+  verifyBenefits();
+
+  // Cuentas de PRUEBA para el ingreso simulado (no hay autenticación real).
+  // `suscripcion` (DUMMY, solo en cuentas con jugador) va separada del
+  // perfil: el turno puede ser jugador con o sin suscripción.
+  final users = <Map<String, Object>>[
+    {
+      'rut': '12.345.678-9', 'clave': 'liga2026', 'nombre': 'Diego',
+      'perfil': 'suscriptor', 'jugador': subscriberPlayer['id']!,
+      'club': 'bo', 'suscripcion': 'activa',
+    },
+    {
+      'rut': '11.111.111-1', 'clave': 'liga2026', 'nombre': 'Camila',
+      'perfil': 'jugador', 'jugador': freePlayer['id']!, 'club': 'ap',
+      'suscripcion': 'ninguna',
+    },
+    {
+      'rut': '22.222.222-2', 'clave': 'liga2026', 'nombre': 'Delegado',
+      'perfil': 'turno', 'jugador': turnoPlayer['id']!, 'club': turnoClub,
+      'suscripcion': 'ninguna',
+    },
+    {
+      'rut': '9.999.999-9', 'clave': 'liga2026', 'nombre': 'Directiva ANFA',
+      'perfil': 'admin',
+    },
+  ];
+  verifyUsers(users);
 
   final data = <String, Object?>{
     '_nota': 'Datos de MUESTRA de la app Liga SUR, generados por '
@@ -845,6 +991,13 @@ void main() {
         'árbitros, noticias, documentos, usuarios, inscripciones',
         'clubes.redes: opcionales (solo algunos clubes, algunos con una '
             'sola red); URL ficticias en example.com, no son cuentas reales',
+        'usuarios.suscripcion: estado de la suscripción de las cuentas con '
+            'jugador (activa | ninguna), separado del perfil; pago simulado',
+        'usuarios.jugador de la cuenta de turno: un jugador ficticio del '
+            'club en turno',
+        'beneficios: catálogo de la suscripción con los textos de los '
+            'mockups Suscripción (resumen) y Jugador (titulo, detalle); '
+            'por confirmar',
       ],
       'calculado': [
         'tabla, posición y diferencia con el líder: desde los partidos '
@@ -928,26 +1081,8 @@ void main() {
       for (final d in documents)
         {'id': d[0], 'titulo': d[1], 'actualizado': d[2]},
     ],
-    // Cuentas de PRUEBA para el ingreso simulado (no hay autenticación real).
-    'usuarios': [
-      {
-        'rut': '12.345.678-9', 'clave': 'liga2026', 'nombre': 'Diego',
-        'perfil': 'suscriptor', 'jugador': subscriberPlayer['id'],
-        'club': 'bo',
-      },
-      {
-        'rut': '11.111.111-1', 'clave': 'liga2026', 'nombre': 'Camila',
-        'perfil': 'jugador', 'jugador': freePlayer['id'], 'club': 'ap',
-      },
-      {
-        'rut': '22.222.222-2', 'clave': 'liga2026', 'nombre': 'Delegado',
-        'perfil': 'turno', 'club': turnoClub,
-      },
-      {
-        'rut': '9.999.999-9', 'clave': 'liga2026', 'nombre': 'Directiva ANFA',
-        'perfil': 'admin',
-      },
-    ],
+    'beneficios': benefits,
+    'usuarios': users,
   };
 
   File('assets/data/sample_data.json')

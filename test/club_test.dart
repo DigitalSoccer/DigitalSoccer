@@ -9,6 +9,7 @@ import 'package:anfa_chiguayante/data/league_repository.dart';
 import 'package:anfa_chiguayante/data/league_scope.dart';
 import 'package:anfa_chiguayante/features/club/club_page.dart';
 import 'package:anfa_chiguayante/features/equipos/equipos_page.dart';
+import 'package:anfa_chiguayante/features/jugador/jugador_page.dart';
 import 'package:anfa_chiguayante/features/tabla/tabla_page.dart';
 import 'package:anfa_chiguayante/shared/app_bottom_nav.dart';
 import 'package:anfa_chiguayante/shared/club_shield.dart';
@@ -297,6 +298,23 @@ void main() {
   });
 
   group('redes sociales (opcionales por club)', () {
+    // Las pruebas no salen de la app: se reemplaza la apertura del enlace.
+    final launched = <Uri>[];
+    var launchResult = true;
+    var launchError = false;
+    final original = ClubPage.launchSocial;
+    setUp(() {
+      launched.clear();
+      launchResult = true;
+      launchError = false;
+      ClubPage.launchSocial = (url) async {
+        launched.add(url);
+        if (launchError) throw Exception('sin navegador');
+        return launchResult;
+      };
+    });
+    tearDown(() => ClubPage.launchSocial = original);
+
     testWidgets('con las dos: Facebook y luego Instagram', (tester) async {
       phone(tester);
       for (final id in ['bo', 'ua']) {
@@ -347,21 +365,45 @@ void main() {
       }
     });
 
-    testWidgets('al tocar avisa que el enlace es de ejemplo, sin salir', (
+    testWidgets('al tocar abre el enlace de esa red del club, sin aviso', (
       tester,
     ) async {
       phone(tester);
       await pumpPage(tester, 'bo');
       await tester.pumpAndSettle();
+      final club = data.club('bo')!;
 
-      for (final network in SocialNetwork.values) {
-        await tester.tap(social(network));
-        await tester.pump();
-        expect(find.text(ClubPage.socialNotice), findsOneWidget);
+      for (final link in club.socialLinks) {
+        await tester.tap(social(link.network));
         await tester.pumpAndSettle();
+        expect(launched.last, Uri.parse(link.url));
+        expect(find.text(ClubPage.socialNotice), findsNothing);
       }
+      expect(launched, [for (final l in club.socialLinks) Uri.parse(l.url)]);
       expect(page, findsOneWidget);
       expect(find.byType(ComingSoon), findsNothing);
+    });
+
+    testWidgets('si el enlace no se puede abrir, avisa', (tester) async {
+      phone(tester);
+      await pumpPage(tester, 'mg');
+      await tester.pumpAndSettle();
+
+      launchResult = false;
+      await tester.tap(social(SocialNetwork.facebook));
+      await tester.pump();
+      expect(find.text(ClubPage.socialNotice), findsOneWidget);
+      await tester.pumpAndSettle();
+
+      launchError = true;
+      ScaffoldMessenger.of(tester.element(page)).removeCurrentSnackBar();
+      await tester.pumpAndSettle();
+      await tester.tap(social(SocialNetwork.facebook));
+      await tester.pump();
+      expect(find.text(ClubPage.socialNotice), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(page, findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     group('área táctil', () {
@@ -416,14 +458,12 @@ void main() {
 
         // Un toque justo arriba y justo abajo de la píldora también abre.
         for (final dy in [-3.0, 3.0]) {
+          final before = launched.length;
           await tester.tapAt(
             Offset(pill.center.dx, dy < 0 ? pill.top + dy : pill.bottom + dy),
           );
-          await tester.pump();
-          expect(find.text(ClubPage.socialNotice), findsOneWidget);
           await tester.pumpAndSettle();
-          ScaffoldMessenger.of(tester.element(page)).removeCurrentSnackBar();
-          await tester.pumpAndSettle();
+          expect(launched.length, before + 1);
         }
       });
 
@@ -452,16 +492,19 @@ void main() {
       });
     });
 
-    testWidgets('en la app, el aviso también aparece', (tester) async {
+    testWidgets('en la app, también abre el enlace', (tester) async {
       visitor('bo');
       phone(tester, tall);
       await pumpApp(tester);
       await openFromTeams(tester, 'ua');
 
       await tester.tap(social(SocialNetwork.instagram));
-      await tester.pump();
-      expect(find.text(ClubPage.socialNotice), findsOneWidget);
       await tester.pumpAndSettle();
+      final instagram = data.club('ua')!.socialLinks.firstWhere(
+        (l) => l.network == SocialNetwork.instagram,
+      );
+      expect(launched, [Uri.parse(instagram.url)]);
+      expect(find.text(ClubPage.socialNotice), findsNothing);
       expect(page, findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -631,9 +674,7 @@ void main() {
       expectRoster(tester, suspendedClub, suspendedSerie);
     });
 
-    testWidgets('tocar un jugador abre su perfil (marcador) y vuelve', (
-      tester,
-    ) async {
+    testWidgets('tocar un jugador abre su perfil y vuelve', (tester) async {
       visitor('bo');
       phone(tester, tall);
       await pumpApp(tester);
@@ -642,17 +683,16 @@ void main() {
       final first = data.roster('bo', 'primera').first.player;
       await tester.tap(playerRow(first.id));
       await tester.pumpAndSettle();
-      final soon = find.byType(ComingSoon);
-      expect(soon, findsOneWidget);
-      expect(tester.widget<ComingSoon>(soon).title, 'Perfil de jugador');
-      expect(tester.widget<ComingSoon>(soon).pushed, isTrue);
+      final profile = find.byType(JugadorPage);
+      expect(profile, findsOneWidget);
+      expect(tester.widget<JugadorPage>(profile).playerId, first.id);
       // Dentro de Equipos, con la barra a la vista.
       expect(selectedTab(tester), 'Equipos');
       expect(nav.hitTestable(), findsOneWidget);
 
-      await tester.pageBack();
+      await tester.tap(find.bySemanticsLabel('Volver'));
       await tester.pumpAndSettle();
-      expect(soon, findsNothing);
+      expect(profile, findsNothing);
       expect(page, findsOneWidget);
     });
   });

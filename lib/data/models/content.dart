@@ -66,6 +66,11 @@ class UserAccount {
   final String? playerId;
   final String? clubId;
 
+  /// Suscripción del jugador de la cuenta ($1.000, pago simulado), separada
+  /// del perfil: un turno que es jugador puede tenerla o no. DUMMY. Si el
+  /// archivo no la trae, se deduce del perfil (solo el suscriptor la tiene).
+  final bool subscribed;
+
   const UserAccount({
     required this.rut,
     required this.password,
@@ -73,19 +78,70 @@ class UserAccount {
     required this.profile,
     this.playerId,
     this.clubId,
+    this.subscribed = false,
   });
 
-  factory UserAccount.fromJson(Map<String, dynamic> json) => UserAccount(
-        rut: json['rut'] as String,
-        password: json['clave'] as String,
-        name: json['nombre'] as String,
-        profile: switch (json['perfil']) {
-          'suscriptor' => Profile.subscriber,
-          'turno' => Profile.turno,
-          'admin' => Profile.admin,
-          _ => Profile.player,
-        },
-        playerId: json['jugador'] as String?,
-        clubId: json['club'] as String?,
+  factory UserAccount.fromJson(Map<String, dynamic> json) {
+    final profile = switch (json['perfil']) {
+      'suscriptor' => Profile.subscriber,
+      'turno' => Profile.turno,
+      'admin' => Profile.admin,
+      _ => Profile.player,
+    };
+    return UserAccount(
+      rut: json['rut'] as String,
+      password: json['clave'] as String,
+      name: json['nombre'] as String,
+      profile: profile,
+      playerId: json['jugador'] as String?,
+      clubId: json['club'] as String?,
+      subscribed: switch (json['suscripcion']) {
+        'activa' => true,
+        String() => false,
+        _ => profile == Profile.subscriber,
+      },
+    );
+  }
+}
+
+/// Beneficio de la suscripción de jugador (DUMMY). Una sola lista para las
+/// dos pantallas que los muestran:
+/// - Suscripción: todos, con [summary] (una línea).
+/// - Perfil de jugador: los que tienen [inProfile], con [title], [detail] e
+///   [icon].
+/// TODO(decisión): beneficios definitivos de la suscripción por confirmar.
+class Benefit {
+  final String id;
+
+  /// Texto de una línea (mockup Suscripción).
+  final String summary;
+
+  /// Nombre del ícono: persona, calendario, corazon o trofeo. La pantalla
+  /// lo traduce a su ícono.
+  final String icon;
+
+  /// Se muestra en "Beneficios de tu suscripción" del perfil de jugador.
+  final bool inProfile;
+
+  /// Título y detalle del perfil de jugador (solo si [inProfile]).
+  final String? title;
+  final String? detail;
+
+  const Benefit({
+    required this.id,
+    required this.summary,
+    required this.icon,
+    this.inProfile = false,
+    this.title,
+    this.detail,
+  });
+
+  factory Benefit.fromJson(Map<String, dynamic> json) => Benefit(
+        id: json['id'] as String,
+        summary: json['resumen'] as String,
+        icon: json['icono'] as String? ?? '',
+        inProfile: json['enPerfil'] as bool? ?? false,
+        title: json['titulo'] as String?,
+        detail: json['detalle'] as String?,
       );
 }

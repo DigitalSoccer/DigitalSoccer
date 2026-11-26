@@ -24,6 +24,7 @@ class MainShell extends StatefulWidget {
   static const int partidosTab = 1;
   static const int tablaTab = 2;
   static const int equiposTab = 3;
+  static const int masTab = 4;
 
   @override
   State<MainShell> createState() => _MainShellState();
@@ -38,6 +39,10 @@ class _MainShellState extends State<MainShell> {
   final _partidosNavigator = GlobalKey<NavigatorState>();
   final _equiposNavigator = GlobalKey<NavigatorState>();
 
+  /// Navegador de Más: "Mi perfil de jugador" se abre dentro de la pestaña
+  /// con la barra a la vista y Más activa (mockup "Jugador").
+  final _masNavigator = GlobalKey<NavigatorState>();
+
   /// Buscador de Equipos, que "Buscar equipo" enfoca.
   final _teamSearch = FocusNode(debugLabel: 'Buscar club');
 
@@ -50,6 +55,7 @@ class _MainShellState extends State<MainShell> {
   GlobalKey<NavigatorState>? _navigatorOf(int index) => switch (index) {
         MainShell.partidosTab => _partidosNavigator,
         MainShell.equiposTab => _equiposNavigator,
+        MainShell.masTab => _masNavigator,
         _ => null,
       };
 
@@ -58,8 +64,9 @@ class _MainShellState extends State<MainShell> {
       _navigatorOf(index)?.currentState?.popUntil((r) => r.isFirst);
 
   void _select(int index) {
-    // Tocar Partidos (o Equipos) estando en ella vuelve al fixture (o a la
-    // grilla): el enlace de la barra del mockup lleva a esa pantalla.
+    // Tocar Partidos, Equipos o Más estando en ella vuelve a su primera
+    // pantalla (fixture, grilla o menú): el enlace de la barra del mockup
+    // lleva a esa pantalla.
     if (index == _index) {
       _popToRoot(index);
       return;
@@ -123,7 +130,11 @@ class _MainShellState extends State<MainShell> {
               active: _index == MainShell.equiposTab,
               child: EquiposPage(searchFocus: _teamSearch),
             ),
-            const MasPage(),
+            _TabNavigator(
+              navigatorKey: _masNavigator,
+              active: _index == MainShell.masTab,
+              child: const MasPage(),
+            ),
           ],
         ),
         bottomNavigationBar: AppBottomNav(

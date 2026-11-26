@@ -84,6 +84,19 @@ class AppColors extends ThemeExtension<AppColors> {
   /// Texto sobre el color de un club (iniciales del escudo).
   final Color onClub;
 
+  /// Fondo del avatar genérico del perfil de jugador (`#F0EEE8`).
+  final Color avatar;
+
+  /// Borde de una tarjeta montada sobre la cabecera (tarjeta del jugador,
+  /// "Próximo partido" de Inicio). En claro es transparente (el mockup no
+  /// lo tiene; la sombra basta); en oscuro separa la tarjeta del fondo. Se
+  /// dibuja por fuera, sin cambiar las medidas.
+  final Color raisedBorder;
+
+  /// Cuadro de una fecha en la asistencia bloqueada (sin suscripción): se
+  /// ve gris aun con la atenuación de [AppOpacity.locked].
+  final Color lockedBox;
+
   const AppColors({
     required this.brand,
     required this.onBrand,
@@ -118,6 +131,9 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.skeleton,
     required this.skeletonHighlight,
     required this.onClub,
+    required this.avatar,
+    required this.raisedBorder,
+    required this.lockedBox,
   });
 
   static const light = AppColors(
@@ -154,6 +170,9 @@ class AppColors extends ThemeExtension<AppColors> {
     skeleton: Color(0xFFE8E6DF),
     skeletonHighlight: Color(0xFFF7F6F2),
     onClub: Color(0xFFFFFFFF),
+    avatar: Color(0xFFF0EEE8),
+    raisedBorder: Color(0x00000000),
+    lockedBox: Color(0xFF7A776F),
   );
 
   static const dark = AppColors(
@@ -190,6 +209,9 @@ class AppColors extends ThemeExtension<AppColors> {
     skeleton: Color(0xFF2F2C27),
     skeletonHighlight: Color(0xFF47433C),
     onClub: Color(0xFFFFFFFF),
+    avatar: Color(0xFF2F2C27),
+    raisedBorder: Color(0xFF6B675E),
+    lockedBox: Color(0xFF8E8A80),
   );
 
   static AppColors of(BuildContext context) =>
@@ -236,6 +258,9 @@ class AppColors extends ThemeExtension<AppColors> {
       skeleton: l(skeleton, other.skeleton),
       skeletonHighlight: l(skeletonHighlight, other.skeletonHighlight),
       onClub: l(onClub, other.onClub),
+      avatar: l(avatar, other.avatar),
+      raisedBorder: l(raisedBorder, other.raisedBorder),
+      lockedBox: l(lockedBox, other.lockedBox),
     );
   }
 }
@@ -312,12 +337,32 @@ abstract final class AppSpacing {
 
   /// Relleno lateral de un chip de serie (`padding: 0 16px`).
   static const double chipX = 16;
+
+  /// Perfil de jugador: relleno inferior de la cabecera negra (70) y cuánto
+  /// sube la tarjeta del jugador sobre ella (`margin-top: -58px`).
+  static const double profileHeaderBottom = 70;
+  static const double profileOverlap = 58;
+
+  /// Relleno superior de la tarjeta del jugador (18).
+  static const double profileCardTop = 18;
+
+  /// Píldora de la serie del jugador: relleno (`padding: 3px 9px`).
+  static const double seriePillX = 9;
+  static const double seriePillY = 3;
+
+  /// Bajo la cifra de una tarjeta del perfil (`margin-top: 5px`).
+  static const double statLabelTop = 5;
 }
 
 /// Opacidades del mockup.
 abstract final class AppOpacity {
   /// Fila de un club sin resultados en la tabla (`opacity: 0.55`).
   static const double dimmed = 0.55;
+
+  /// Asistencia y beneficios del perfil de un jugador sin suscripción
+  /// (bloqueados). No está en el mockup; se usa la misma atenuación.
+  /// TODO(decisión): cómo se ve lo bloqueado sin suscripción.
+  static const double locked = dimmed;
 }
 
 /// Tamaños fijos del mockup (alto mínimo de filas, anchos de columnas,
@@ -434,6 +479,39 @@ abstract final class AppSizes {
   /// Chip de serie: alto mínimo (`min-height: 40px`) y borde de 1,5.
   static const double chip = 40;
   static const double chipBorder = 1.5;
+
+  /// Botón amarillo principal del mockup (`height: 56px`: "Iniciar
+  /// sesión", "Suscribirme por $1.000", "Enviar papeleta") y botón de
+  /// contorno (52).
+  static const double filledButton = 56;
+  static const double outlinedButton = 52;
+
+  /// Avatar genérico del perfil de jugador (84, anillo amarillo de 3 e
+  /// ícono de 40).
+  static const double avatar = 84;
+  static const double avatarRing = 3;
+  static const double avatarIcon = 40;
+
+  /// Escudo junto al nombre del club en el perfil de jugador.
+  static const double profileClubShield = 16;
+
+  /// Ícono del aviso "Suspendido la próxima fecha" (20).
+  static const double suspensionIcon = 20;
+
+  /// Cuadro de una fecha en la asistencia (hasta 28 de ancho, 28 de alto,
+  /// borde de 2 si no asistió) y muestra de la leyenda (12).
+  static const double attendanceBox = 28;
+  static const double attendanceBorder = 2;
+  static const double legendSwatch = 12;
+
+  /// Fila de un beneficio: alto mínimo (66), círculo (40) e ícono (20).
+  static const double benefitRow = 66;
+  static const double benefitCircle = 40;
+  static const double benefitIcon = 20;
+
+  /// Candado de la asistencia bloqueada sin suscripción (no está en el
+  /// mockup; del tamaño del ícono de un beneficio).
+  static const double lockIcon = benefitIcon;
 }
 
 /// Radios del mockup.
@@ -456,6 +534,36 @@ abstract final class AppRadius {
   /// Tarjeta amarilla o roja dibujada en el resumen y las alineaciones del
   /// partido (`border-radius: 2px`).
   static const double booking = 2;
+
+  /// Tarjeta del jugador sobre la cabecera del perfil (22).
+  static const double profileCard = 22;
+
+  /// Píldora de la serie del jugador (9).
+  static const double seriePill = 9;
+
+  /// Cuadro de una fecha en la asistencia (8) y muestra de la leyenda (4).
+  static const double attendanceBox = 8;
+  static const double legendSwatch = 4;
+}
+
+/// Bordes que no están en el mockup claro y separan en oscuro.
+abstract final class AppBorders {
+  /// Tarjeta montada sobre la cabecera ([AppColors.raisedBorder]): 1 px
+  /// por fuera, así no cambia las medidas; en claro es transparente.
+  static Border raised(BuildContext context) => Border.all(
+        color: context.colors.raisedBorder,
+        width: AppSizes.cardBorder,
+        strokeAlign: BorderSide.strokeAlignOutside,
+      );
+
+  /// Borde de la tarjeta negra ([AppColors.blackCardBorder], igual al
+  /// relleno en claro), por fuera: el relleno interior sigue siendo el del
+  /// mockup.
+  static Border blackCard(BuildContext context) => Border.all(
+        color: context.colors.blackCardBorder,
+        width: AppSizes.cardBorder,
+        strokeAlign: BorderSide.strokeAlignOutside,
+      );
 }
 
 /// Sombras del mockup.
@@ -672,6 +780,69 @@ abstract final class AppText {
   static TextStyle emptyBody(BuildContext context) =>
       body(context, size: 13, height: paragraph);
 
+  /// Píldora de la serie del jugador (11/800, espaciado 0,08em, sobre el
+  /// amarillo), p. ej. "S. SENIOR".
+  static TextStyle seriePill(BuildContext context) => heavy(
+        context,
+        size: 11,
+        letterSpacing: 0.88,
+        color: context.colors.onBrand,
+      );
+
+  /// Tamaño del nombre del jugador en su perfil (24/800, interlineado 1,1);
+  /// si una palabra no cabe se achica como mucho al 70 %.
+  static const double playerNameSize = 24;
+
+  /// Nombre del jugador en su perfil, del tamaño ya ajustado.
+  static TextStyle playerName(BuildContext context,
+          {double size = playerNameSize}) =>
+      heavy(context, size: size, height: 1.1);
+
+  /// Iniciales del escudo de 16 junto al club del jugador (7/800).
+  static const double profileClubInitialsSize = 7;
+  static const FontWeight profileClubInitialsWeight = FontWeight.w800;
+
+  /// Aviso "Suspendido la próxima fecha" sobre negro (13/700, blanco).
+  static TextStyle suspensionNotice(BuildContext context) =>
+      strong(context, size: 13, color: context.colors.onHeader);
+
+  /// Cifra de una tarjeta del perfil de jugador (24/800, interlineado 1,
+  /// tabulares), p. ej. "12" partidos. [scale] (hasta 1) la achica junto
+  /// con las otras tres cuando la más ancha no cabe.
+  static TextStyle profileStatValue(BuildContext context,
+          {double scale = 1}) =>
+      number(context, size: 24 * scale).copyWith(height: 1);
+
+  /// Rótulo bajo la cifra del perfil de jugador (10/700, espaciado 0,04em),
+  /// p. ej. "AMARILLAS". [scale] como en [profileStatValue] (el espaciado
+  /// se achica con la letra).
+  static TextStyle profileStatLabel(BuildContext context,
+          {double scale = 1}) =>
+      TextStyle(
+        fontFamily: AppFonts.family,
+        fontSize: 10 * scale,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 0.4 * scale,
+        color: context.colors.textMuted,
+      );
+
+  /// Título de una sección del perfil de jugador (16/800), p. ej.
+  /// "Asistencia" y "Beneficios de tu suscripción".
+  static TextStyle profileSection(BuildContext context) =>
+      heavy(context, size: 16);
+
+  /// Conteo de la asistencia (13/800), p. ej. "8 de 10 fechas".
+  static TextStyle attendanceCount(BuildContext context) =>
+      heavy(context, size: 13);
+
+  /// Fecha bajo su cuadro de asistencia (9/700), p. ej. "F3".
+  static TextStyle attendanceRound(BuildContext context) =>
+      strong(context, size: 9, color: context.colors.textMuted);
+
+  /// Leyenda de la asistencia (11/600), p. ej. "Asistió".
+  static TextStyle legend(BuildContext context) =>
+      muted(context, size: 11, color: context.colors.textSoft);
+
   /// Texto en extra negrita (800) de tamaño libre: nombres en cabeceras,
   /// títulos de tarjetas, etiquetas sobre imágenes.
   static TextStyle heavy(
@@ -723,12 +894,15 @@ abstract final class AppText {
   /// 28–32 → 10, ambas 700; 44 → 15/800, 52 → 16/800, 60 → 18/800).
   /// [fontSize] cuando el mockup usa otro tamaño para ese escudo (p. ej.
   /// [teamInitialsSize]).
+  /// [fontWeight] cuando el mockup usa otro peso (el escudo de 16 del
+  /// perfil de jugador va a 7/800).
   static TextStyle shieldInitials(BuildContext context, double size,
-          {double? fontSize}) =>
+          {double? fontSize, FontWeight? fontWeight}) =>
       TextStyle(
         fontFamily: AppFonts.family,
         fontSize: fontSize ?? shieldInitialsSize(size),
-        fontWeight: size <= 32 ? FontWeight.w700 : FontWeight.w800,
+        fontWeight: fontWeight ??
+            (size <= 32 ? FontWeight.w700 : FontWeight.w800),
         height: 1,
         color: context.colors.onClub,
       );
@@ -829,7 +1003,7 @@ ThemeData buildAppTheme([Brightness brightness = Brightness.light]) {
         foregroundColor: c.onBrand,
         disabledBackgroundColor: c.surfaceMuted,
         disabledForegroundColor: c.textFaint,
-        minimumSize: const Size(64, 52),
+        minimumSize: const Size(64, AppSizes.filledButton),
         textStyle: const TextStyle(
           fontFamily: AppFonts.family,
           fontSize: 16,
@@ -843,7 +1017,7 @@ ThemeData buildAppTheme([Brightness brightness = Brightness.light]) {
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: c.text,
-        minimumSize: const Size(64, 52),
+        minimumSize: const Size(64, AppSizes.outlinedButton),
         side: BorderSide(color: c.inverse, width: 1.5),
         textStyle: const TextStyle(
           fontFamily: AppFonts.family,

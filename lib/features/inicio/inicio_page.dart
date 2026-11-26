@@ -9,6 +9,7 @@ import '../../shared/coming_soon.dart';
 import '../../shared/date_format.dart';
 import '../../shared/liga_logo.dart';
 import '../../shared/striped_header.dart';
+import '../suscripcion/suscripcion_route.dart';
 import 'overlap_layout.dart';
 
 /// Pestaña Inicio (mockup "Inicio", aprobado sin cambios): tu equipo con su
@@ -46,10 +47,16 @@ class InicioPage extends StatelessWidget {
   static Club? clubFor(Session session, LeagueData data) =>
       session.profile == Profile.admin ? null : data.club(session.clubId);
 
-  /// La invitación a suscribirse es para quien puede hacerlo (igual que en
-  /// Más): visitante y jugador sin suscripción.
-  static bool invitesToSubscribe(Profile p) =>
-      p == Profile.visitor || p == Profile.player;
+  /// La invitación a suscribirse es para quien puede hacerlo, igual que en
+  /// Más: el visitante y el jugador (o "Ver la app como" Suscriptor) sin
+  /// suscripción ([Session.hasSubscription]). El turno y el administrador
+  /// no la ven.
+  static bool invitesToSubscribe(Session session) =>
+      switch (session.profile) {
+        Profile.visitor => true,
+        Profile.player || Profile.subscriber => !session.hasSubscription,
+        Profile.turno || Profile.admin => false,
+      };
 
   void _open(BuildContext context, String title) => Navigator.push(
         context,
@@ -109,9 +116,9 @@ class InicioPage extends StatelessWidget {
             onOpen: () => _open(context, 'Noticias y anuncios'),
           ),
         ),
-        if (InicioPage.invitesToSubscribe(session.profile))
+        if (InicioPage.invitesToSubscribe(session))
           _Constrained(
-            child: _SubscribeCard(onTap: () => _open(context, 'Suscripción')),
+            child: _SubscribeCard(onTap: () => openSubscription(context)),
           )
         else
           const SizedBox(height: 24),
@@ -496,6 +503,7 @@ class _NextMatchCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: c.surface,
         borderRadius: BorderRadius.circular(AppRadius.xl),
+        border: AppBorders.raised(context),
         boxShadow: AppShadows.raised(context),
       ),
       child: Column(

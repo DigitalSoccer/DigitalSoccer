@@ -145,6 +145,9 @@ class LeagueData {
   final List<RuleDocument> documents;
   final List<UserAccount> users;
 
+  /// Beneficios de la suscripción, en el orden del mockup Suscripción.
+  final List<Benefit> benefits;
+
   final Map<String, Club> _clubs;
   final Map<String, Serie> _series;
   final Map<String, Player> _players;
@@ -162,6 +165,7 @@ class LeagueData {
     required this.news,
     required this.documents,
     required this.users,
+    this.benefits = const [],
   })  : _clubs = {for (final c in clubs) c.id: c},
         _series = {for (final s in series) s.id: s},
         _players = {for (final p in players) p.id: p};
@@ -186,8 +190,14 @@ class LeagueData {
         ..sort((a, b) => b.date.compareTo(a.date)),
       documents: list('documentos', RuleDocument.fromJson),
       users: list('usuarios', UserAccount.fromJson),
+      benefits: list('beneficios', Benefit.fromJson),
     );
   }
+
+  /// Beneficios que muestra el perfil de jugador ("Beneficios de tu
+  /// suscripción"), en el mismo orden.
+  List<Benefit> get profileBenefits =>
+      [for (final b in benefits) if (b.inProfile) b];
 
   Club? club(String? id) => id == null ? null : _clubs[id];
   Serie? serie(String? id) => id == null ? null : _series[id];

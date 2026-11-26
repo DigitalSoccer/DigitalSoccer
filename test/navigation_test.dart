@@ -1,4 +1,5 @@
 import 'package:anfa_chiguayante/core/theme.dart';
+import 'package:anfa_chiguayante/features/mas/mas_page.dart';
 import 'package:anfa_chiguayante/features/shell/main_shell.dart';
 import 'package:anfa_chiguayante/shared/app_bottom_nav.dart';
 import 'package:flutter/material.dart';
@@ -62,6 +63,7 @@ void main() {
     expect(find.text('Diego'), findsOneWidget);
     expect(find.text('VER LA APP COMO'), findsOneWidget);
     expect(find.text('Mi perfil de jugador'), findsOneWidget);
+    expect(find.text(MasPage.profileSubscribed), findsOneWidget);
     expect(find.text('Plan de jugador'), findsOneWidget);
     expect(find.text('Noticias y anuncios'), findsOneWidget);
     expect(find.text('Reglamento'), findsOneWidget);
@@ -104,6 +106,22 @@ void main() {
     // Jugador sin suscripción: se le ofrece suscribirse.
     expect(find.text('Jugador'), findsOneWidget);
     expect(find.text(r'Hazte suscriptor por $1.000'), findsOneWidget);
+    expect(find.text('Mi perfil de jugador'), findsOneWidget);
+    expect(find.text(MasPage.profileUnsubscribed), findsOneWidget);
+    expect(find.text(MasPage.profileSubscribed), findsNothing);
+  });
+
+  testWidgets('el turno que es jugador ve "Mi perfil" según su suscripción',
+      (tester) async {
+    phone(tester);
+    await pumpApp(tester);
+    await login(tester, 'turno');
+    await openMas(tester);
+    expect(find.text('Panel del turno'), findsOneWidget);
+    expect(find.text('Mi perfil de jugador'), findsOneWidget);
+    // Sin suscripción: no se le promete asistencia ni beneficios.
+    expect(find.text(MasPage.profileUnsubscribed), findsOneWidget);
+    expect(find.text(MasPage.profileSubscribed), findsNothing);
   });
 
   testWidgets('el visitante elige su club al entrar', (tester) async {

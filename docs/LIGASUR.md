@@ -21,8 +21,8 @@ Marca: amarillo `#FFC700`, negro `#111111`, Montserrat (incluida, OFL).
 2. **Navegación y perfiles** (hecha): ingreso simulado, visitante que elige
    club, barra de 5 pestañas y "Más" según el perfil.
 3. Pantallas públicas (en curso): **Inicio**, **Partidos**, **Detalle del
-   partido**, **Clasificación**, **Equipos** y **Detalle del equipo**
-   hechas.
+   partido**, **Clasificación**, **Equipos**, **Detalle del equipo** y
+   **Perfil de jugador** hechas.
 4. Turno y papeleta.
 5. Administrador.
 
@@ -93,8 +93,11 @@ Marca: amarillo `#FFC700`, negro `#111111`, Montserrat (incluida, OFL).
   sin club (aviso para elegirlo en Más), administrador (sin "tu equipo" ni
   aviso), club libre o sin partido en la próxima fecha, club sin equipo en
   la serie y "líder" en vez de "a 0 del líder".
-- "Hazte suscriptor" solo para visitante y jugador sin suscripción (igual
-  que Más).
+- "Hazte suscriptor" solo para visitante y jugador sin suscripción, igual
+  que Más: decide la suscripción de la cuenta (`Session.hasSubscription`),
+  no el perfil; el turno y el administrador no la ven. Lleva a Suscripción desde un único punto (`openSubscription`,
+  `lib/features/suscripcion/`), el mismo de Más y del perfil de jugador;
+  por ahora, un marcador.
 
 ## Partidos (etapa 3)
 
@@ -215,11 +218,12 @@ Marca: amarillo `#FFC700`, negro `#111111`, Montserrat (incluida, OFL).
 - **Cambio pedido: redes sociales opcionales por club.** Los botones
   aparecen solo si el club tiene esa red (ninguno, uno o los dos, en el
   orden Facebook, Instagram). En los datos de muestra tienen redes 5
-  clubes, con URL ficticias. El proyecto no tiene `url_launcher`, así que
-  tocar un botón muestra el aviso "Enlace de ejemplo: aún no se abren redes
-  externas." TODO(decisión): definir si el detalle muestra redes sociales
-  y abrir el enlace real (con `url_launcher`) cuando existan cuentas
-  reales. Los botones se dibujan de 36 de alto como el mockup, pero se
+  clubes, con URL ficticias (`example.com`). Tocar un botón abre el enlace
+  fuera de la app con `url_launcher` (navegador o la app de la red,
+  agregado con autorización de Diego, 2026-11-27); si no se puede abrir,
+  avisa "No pudimos abrir el enlace.". Cuando existan las cuentas reales
+  solo cambian los datos. TODO(decisión): definir si el detalle muestra
+  redes sociales. Los botones se dibujan de 36 de alto como el mockup, pero se
   tocan en 44 (la franja táctil se descuenta de las separaciones, así que
   la cabecera no se mueve).
 - Serie inicial: la del jugador de la cuenta si es de ese club; si no,
@@ -238,10 +242,79 @@ Marca: amarillo `#FFC700`, negro `#111111`, Montserrat (incluida, OFL).
   fecha siguiente, aunque esa fecha siga en carga (sin validar); la
   corrección de la regla en los datos la hace el agente datos-dummy.
 - Tocar un jugador abre "Perfil de jugador" desde un único punto
-  (`openPlayerProfile`, `lib/features/jugador/`); por ahora, un marcador.
+  (`openPlayerProfile`, `lib/features/jugador/`), dentro de Equipos.
 - Un nombre de club con una palabra que no cabe se achica (hasta el 70 %).
   Con letra grande la insignia "Suspendido" se achica para dejar sitio al
   nombre del jugador, y las tres tarjetas mantienen el mismo alto.
+- TODO(decisión), texto mínimo (lista en "Decisiones pendientes del
+  equipo").
+
+## Perfil de jugador (etapa 3)
+
+- Como el mockup "Jugador": cabecera negra con franjas y "Volver"; tarjeta
+  montada sobre ella con el avatar genérico (el mockup no tiene foto),
+  la píldora de la serie en mayúsculas ("S. SENIOR", nombre de la
+  planilla), el nombre y el club con su escudo, y el aviso negro
+  "Suspendido la próxima fecha" si corresponde; cuatro cifras (PARTIDOS,
+  GOLES, AMARILLAS, ROJAS); "Asistencia" con el conteo ("8 de 10 fechas"),
+  los cuadros por fecha y la leyenda; "Beneficios de tu suscripción" con
+  sus tres filas, que llevan a Suscripción. El número del jugador no se
+  muestra (no está en el mockup).
+- Todo se **calcula** desde los resultados (`LeagueData.playerStats`): las
+  cifras, la asistencia (alineaciones de los partidos validados de su
+  equipo) y la suspensión. Los beneficios salen de los datos
+  (`LeagueData.profileBenefits`, DUMMY). No hay esqueleto: los datos ya
+  están cargados.
+- **Asistencia**: las últimas 10 fechas que jugó el equipo (las del
+  mockup: F1 a F10) y el conteo sobre esas. TODO(decisión).
+- Se abre desde un único punto (`openPlayerProfile`): desde el plantel del
+  detalle del equipo (dentro de Equipos) y desde Más → "Mi perfil de
+  jugador". **Más tiene ahora navegador propio** (como Partidos y
+  Equipos): el perfil se abre con la barra a la vista y Más activa, como
+  el mockup; "Volver", el atrás del teléfono y tocar Más en la barra
+  vuelven al menú. La hoja "Elige tu club" sigue sobre la barra.
+- **Cambio pedido: diferencia entre suscriptor y no suscriptor**
+  (TODO(decisión); solo con los bloques del mockup):
+  - **Perfil propio con suscripción**: el mockup completo.
+  - **Perfil propio sin suscripción** (jugador o turno que es jugador):
+    cabecera, aviso de suspensión y las cuatro cifras. Asistencia y
+    Beneficios van atenuados y sin datos reales (cuadros grises sin fechas
+    ni conteo, con un candado; los beneficios, bajo el título "Beneficios
+    de la suscripción" y sin toque), y debajo el botón "Hazte suscriptor
+    por $1.000", que lleva a Suscripción (`openSubscription`; por ahora
+    un marcador).
+  - **Perfil ajeno** (desde el plantel, para cualquier perfil): cabecera,
+    aviso de suspensión y las cuatro cifras. Sin asistencia, sin
+    beneficios y sin invitación a suscribirse.
+  - El perfil es el propio cuando el jugador es el de la cuenta, también
+    si se abre desde el plantel. El mockup Jugador no tiene "Ver la app
+    como" ni "Cerrar sesión", así que no se muestran (siguen en Más).
+  - La suscripción es de la cuenta (`UserAccount.subscribed`), no del
+    perfil: un turno que es jugador puede tenerla o no.
+  - **"Ver la app como"**: Suscriptor muestra el perfil completo (modo
+    demostración); Turno y Administrador usan la suscripción real de la
+    cuenta (`Session.hasSubscription`).
+- **Más**: el subtítulo de "Mi perfil de jugador" depende de la
+  suscripción ("Estadísticas, asistencia y beneficios" o "Tus partidos,
+  goles y tarjetas"), igual que el de "Suscripción" ("Plan de jugador" o
+  "Hazte suscriptor por $1.000").
+- Pendiente: el mockup Suscripción menciona "Historial de asistencia y
+  tarjetas" como beneficio; hoy las tarjetas siguen visibles sin
+  suscripción.
+- Con letra grande o a 320 px las cuatro cifras se achican **lo mismo**
+  (lo que pida la más ancha), igual que los cuatro rótulos; las tarjetas
+  mantienen el mismo alto y un nombre con una palabra que no cabe se achica
+  (hasta el 70 %).
+- Modo oscuro: la tarjeta del jugador (y la de "Próximo partido" de
+  Inicio) lleva un borde por fuera (`AppColors.raisedBorder`,
+  transparente en claro) para separarse del fondo; el aviso de suspensión
+  dibuja su borde por fuera, así el relleno es 12/14 como el mockup. Los
+  cuadros de la asistencia bloqueada usan `AppColors.lockedBox`, que se ve
+  tras la atenuación.
+- Escudos (`ClubShield`, todos): las iniciales nunca se parten; con letra
+  grande se achican para caber. El de 16 junto al club va en 7/800.
+- El botón amarillo principal mide 56 de alto en toda la app
+  (`AppSizes.filledButton`, como el mockup); los de contorno, 52.
 - TODO(decisión), texto mínimo (lista en "Decisiones pendientes del
   equipo").
 
@@ -268,9 +341,9 @@ siguiente del equipo en la serie).
 ## Decisiones pendientes del equipo (TODO, con opción por defecto)
 
 Redes sociales en el detalle del equipo (falta definir si los clubes
-tendrán redes; hoy son opcionales por club y se muestran solo si existen,
-con un aviso en vez de abrir el enlace hasta tener cuentas reales y
-`url_launcher`), diferencia del perfil de jugador con y sin suscripción, y
+tendrán redes; hoy son opcionales por club, se muestran solo si existen y
+abren el enlace con `url_launcher`; las URL son de ejemplo hasta tener las
+cuentas reales), diferencia del perfil de jugador con y sin suscripción, y
 suscripción con pago simulado (sin proveedor real).
 
 Detalle del partido (casos que el mockup no dibuja, con texto mínimo):
@@ -316,6 +389,30 @@ Detalle del equipo (casos que el mockup no dibuja, con texto mínimo):
   tarjetas ni plantel.
 - Error al cargar la tabla de la serie: "No pudimos cargar la posición."
   con "Reintentar" en lugar de las tarjetas.
-- Aviso al tocar una red: "Enlace de ejemplo: aún no se abren redes
-  externas.".
+- Aviso si una red no se puede abrir: "No pudimos abrir el enlace.".
 - "1 jugador" en singular.
+
+Perfil de jugador (diferencia con y sin suscripción y casos que el mockup
+no dibuja, con opción por defecto):
+
+- Qué ve cada uno: suscriptor, el mockup completo; jugador o turno sin
+  suscripción, cabecera y cifras con asistencia y beneficios atenuados y
+  "Hazte suscriptor por $1.000"; perfil ajeno, cabecera, suspensión y
+  cifras.
+- Lo bloqueado: misma atenuación que la fila de la tabla sin resultados
+  (0,55), cuadros grises sin fechas, candado en vez del conteo y "Beneficios
+  de la suscripción" en vez de "de tu suscripción". El lector de pantalla
+  anuncia "Disponible con la suscripción".
+- Tarjetas sin suscripción: visibles (el mockup Suscripción menciona
+  "Historial de asistencia y tarjetas").
+- "Ver la app como" Suscriptor: perfil completo aunque la cuenta no esté
+  suscrita (demostración).
+- Asistencia: las últimas 10 fechas jugadas por el equipo; "1 de 1 fecha"
+  en singular; sin fechas jugadas, "Aún no hay fechas jugadas." sin
+  cuadros ni leyenda.
+- Jugador que no existe: "No encontramos a este jugador." con el aviso
+  vacío.
+- Subtítulo de "Mi perfil de jugador" en Más sin suscripción: "Tus
+  partidos, goles y tarjetas".
+- Beneficios: catálogo DUMMY por confirmar (los del perfil y los de
+  Suscripción salen de la misma lista).

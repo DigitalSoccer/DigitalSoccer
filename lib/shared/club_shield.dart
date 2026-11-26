@@ -19,6 +19,9 @@ class ClubShield extends StatelessWidget {
   /// `AppText.shieldInitials`).
   final double? initialsSize;
 
+  /// Peso de las iniciales cuando el mockup no usa el de [size].
+  final FontWeight? initialsWeight;
+
   const ClubShield({
     super.key,
     required this.club,
@@ -26,6 +29,7 @@ class ClubShield extends StatelessWidget {
     this.ringColor,
     this.ringWidth = 2,
     this.initialsSize,
+    this.initialsWeight,
   });
 
   @override
@@ -44,10 +48,22 @@ class ClubShield extends StatelessWidget {
               ? null
               : [BoxShadow(color: ringColor!, spreadRadius: ringWidth)],
         ),
-        child: Text(
-          club.initials,
-          maxLines: 1,
-          style: AppText.shieldInitials(context, size, fontSize: initialsSize),
+        // Las iniciales nunca se parten: con letra grande se achican para
+        // caber en el círculo (el escudo es un gráfico; el lector ya anuncia
+        // "Escudo de …").
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            club.initials,
+            maxLines: 1,
+            softWrap: false,
+            style: AppText.shieldInitials(
+              context,
+              size,
+              fontSize: initialsSize,
+              fontWeight: initialsWeight,
+            ),
+          ),
         ),
       ),
     );

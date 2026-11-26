@@ -177,12 +177,9 @@ class _IngresoPageState extends State<IngresoPage> {
             ),
           ),
         ),
-        SizedBox(
-          height: 56,
-          child: FilledButton(
-            onPressed: _busy ? null : _login,
-            child: const Text('Iniciar sesión'),
-          ),
+        FilledButton(
+          onPressed: _busy ? null : _login,
+          child: const Text('Iniciar sesión'),
         ),
         const SizedBox(height: 14),
         Wrap(
@@ -262,14 +259,11 @@ class _IngresoPageState extends State<IngresoPage> {
           onSelected: (id) => setState(() => _clubId = id),
         ),
         const SizedBox(height: 18),
-        SizedBox(
-          height: 56,
-          child: FilledButton(
-            onPressed: _clubId == null
-                ? null
-                : () => SessionScope.of(context).enterAsVisitor(_clubId),
-            child: const Text('Entrar como visitante'),
-          ),
+        FilledButton(
+          onPressed: _clubId == null
+              ? null
+              : () => SessionScope.of(context).enterAsVisitor(_clubId),
+          child: const Text('Entrar como visitante'),
         ),
         const SizedBox(height: 6),
         TextButton(

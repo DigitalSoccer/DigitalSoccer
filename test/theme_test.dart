@@ -64,6 +64,61 @@ void main() {
     }
   });
 
+  test('la tarjeta montada se distingue del fondo en oscuro por su borde', () {
+    // En claro el borde es transparente (el mockup no lo tiene).
+    expect(AppColors.light.raisedBorder.a, 0);
+    final c = AppColors.dark;
+    // Sin borde, la tarjeta casi no se distingue del fondo...
+    expect(contrast(c.surface, c.background), lessThan(1.5));
+    // ...con el borde, sí (3:1, componente de interfaz), también sobre la
+    // cabecera, donde empieza la tarjeta.
+    expect(c.raisedBorder.a, 1);
+    expect(contrast(c.raisedBorder, c.background), greaterThanOrEqualTo(3));
+    expect(contrast(c.raisedBorder, c.header), greaterThanOrEqualTo(3));
+  });
+
+  test('el cuadro bloqueado de la asistencia se ve tras la atenuación', () {
+    for (final (name, c) in [('claro', AppColors.light), ('oscuro', AppColors.dark)]) {
+      final seen = Color.alphaBlend(
+        c.lockedBox.withValues(alpha: AppOpacity.locked),
+        c.surface,
+      );
+      expect(contrast(seen, c.surface), greaterThanOrEqualTo(2),
+          reason: name);
+    }
+  });
+
+  testWidgets('botón relleno de 56 (mockup) y de contorno de 52',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      theme: buildAppTheme(),
+      home: Scaffold(
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            FilledButton(onPressed: () {}, child: const Text('Relleno')),
+            OutlinedButton(onPressed: () {}, child: const Text('Contorno')),
+          ],
+        ),
+      ),
+    ));
+    expect(tester.getSize(find.byType(FilledButton)).height,
+        AppSizes.filledButton);
+    expect(AppSizes.filledButton, 56);
+    expect(tester.getSize(find.byType(OutlinedButton)).height,
+        AppSizes.outlinedButton);
+    expect(AppSizes.outlinedButton, 52);
+    final style = Theme.of(tester.element(find.byType(FilledButton)))
+        .filledButtonTheme
+        .style!;
+    final text = style.textStyle!.resolve({})!;
+    expect(text.fontSize, 16);
+    expect(text.fontWeight, FontWeight.w800);
+    final shape =
+        style.shape!.resolve({})! as RoundedRectangleBorder;
+    expect(shape.borderRadius, BorderRadius.circular(16));
+  });
+
   test('el brillo del esqueleto se nota en claro y oscuro', () {
     for (final (name, c) in [('claro', AppColors.light), ('oscuro', AppColors.dark)]) {
       expect(contrast(c.skeleton, c.skeletonHighlight), greaterThan(1.1),
