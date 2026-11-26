@@ -20,9 +20,10 @@ Marca: amarillo `#FFC700`, negro `#111111`, Montserrat (incluida, OFL).
    y repositorio, componentes compartidos, etiqueta "Datos de ejemplo".
 2. **Navegación y perfiles** (hecha): ingreso simulado, visitante que elige
    club, barra de 5 pestañas y "Más" según el perfil.
-3. Pantallas públicas (en curso): **Inicio**, **Partidos**, **Detalle del
+3. Pantallas públicas (hecha): **Inicio**, **Partidos**, **Detalle del
    partido**, **Clasificación**, **Equipos**, **Detalle del equipo**,
-   **Perfil de jugador**, **Noticias y anuncios** y **Reglamento** hechas.
+   **Perfil de jugador**, **Noticias y anuncios**, **Reglamento** y
+   **Suscripción** (pago simulado).
 4. Turno y papeleta.
 5. Administrador.
 
@@ -113,8 +114,8 @@ Marca: amarillo `#FFC700`, negro `#111111`, Montserrat (incluida, OFL).
 - "Hazte suscriptor" solo para visitante y jugador sin suscripción, igual
   que Más: decide la suscripción de la cuenta (`Session.hasSubscription`),
   no el perfil; el turno y el administrador no la ven. Lleva a Suscripción desde un único punto (`openSubscription`,
-  `lib/features/suscripcion/`), el mismo de Más y del perfil de jugador;
-  por ahora, un marcador.
+  `lib/features/suscripcion/`), el mismo de Más y del perfil de jugador
+  (ver Suscripción).
 
 ## Partidos (etapa 3)
 
@@ -298,8 +299,7 @@ Marca: amarillo `#FFC700`, negro `#111111`, Montserrat (incluida, OFL).
     Beneficios van atenuados y sin datos reales (cuadros grises sin fechas
     ni conteo, con un candado; los beneficios, bajo el título "Beneficios
     de la suscripción" y sin toque), y debajo el botón "Hazte suscriptor
-    por $1.000", que lleva a Suscripción (`openSubscription`; por ahora
-    un marcador).
+    por $1.000", que lleva a Suscripción (`openSubscription`).
   - **Perfil ajeno** (desde el plantel, para cualquier perfil): cabecera,
     aviso de suspensión y las cuatro cifras. Sin asistencia, sin
     beneficios y sin invitación a suscribirse.
@@ -412,6 +412,97 @@ Marca: amarillo `#FFC700`, negro `#111111`, Montserrat (incluida, OFL).
 - TODO(decisión), texto mínimo (lista en "Decisiones pendientes del
   equipo").
 
+## Suscripción (etapa 3)
+
+- Como el mockup "Suscripción" (observación de Diego: "Visualmente me
+  gusta, debemos ver bien cómo gestionar el pago"): cabecera negra con
+  franjas, "Volver", "SUSCRIPCIÓN" y "Juega con tu perfil completo";
+  tarjeta del plan montada sobre la cabecera con "Suscripción de jugador",
+  "Un pago por jugador", el precio y los 4 beneficios con su círculo
+  amarillo; "MEDIO DE PAGO" con la caja punteada "[Medio de pago por
+  definir]"; el botón "Suscribirme por $1.000" con "Tu aporte financia la
+  plataforma de la liga."; tras pagar, la tarjeta negra "Suscripción
+  activa" ("Ya puedes ver tu perfil de jugador.") y "Ver mi perfil".
+- Los beneficios salen de los datos (`LeagueData.benefits`, DUMMY, la misma
+  lista del perfil de jugador) y el precio de las reglas de negocio
+  (`BusinessRules.playerSubscription`, no cambian). Ya están cargados: no
+  hay esqueleto ni error de carga propios. Sin beneficios, la tarjeta
+  queda con el nombre y el precio.
+- **Cambio pedido: pago SIMULADO**, sin proveedor real, SDK, pasarela ni
+  enlace, y sin dependencias nuevas. Un único punto "cobra"
+  (`SubscriptionPayments`, `lib/features/suscripcion/simulated_payment.dart`):
+  espera 1,2 s y responde que se completó. La app solo lo lee
+  (`SubscriptionPayments.pay`); solo las pruebas lo reemplazan
+  (`overrideForTesting`, `@visibleForTesting`). La caja del medio de pago
+  es solo visual (no se toca, no hay campos ni se capturan datos de
+  tarjeta). Debajo, el aviso **"Pago simulado: no se cobra nada."** (no
+  está en el mockup; hace falta para no engañar), solo mientras se puede
+  pagar (jugador sin suscripción y visitante); con la suscripción activa
+  la caja queda, como el mockup, y el aviso no. TODO(asociación): medio de
+  pago real.
+- **Sin confirmación**: el mockup no la dibuja y el pago simulado no es
+  irreversible (vive en la sesión). Al tocar el botón, este queda
+  deshabilitado con un indicador y "Procesando pago…" y luego aparece
+  "Suscripción activa". El texto del botón amarillo deshabilitado (en toda
+  la app) usa el color secundario, con 4,5:1 o más en claro y en oscuro.
+- **El pago en curso vive en la sesión** (`SessionController.subscribe` y
+  `subscribing`), no en la pantalla: un segundo toque, salir y volver a
+  abrir Suscripción, o "Hazte suscriptor" de Inicio (que la reemplaza por
+  una nueva) muestran "Procesando pago…" y **no vuelven a cobrar**.
+- El pago queda ligado a la **sesión concreta** en que empezó (una
+  identidad que cambia al entrar, salir o recuperar la sesión): si
+  mientras se procesa se cierra sesión, entra otra cuenta o se cierra y se
+  vuelve a entrar con la misma, no marca la sesión nueva (que puede pagar
+  por su cuenta).
+- **El éxito solo cambia la sesión del teléfono**
+  (`Session.paidSubscription`), nunca el archivo de datos: el perfil de
+  jugador pasa a la vista completa, Más muestra "Plan de jugador" y
+  "Estadísticas, asistencia y beneficios", e Inicio deja de mostrar
+  "Hazte suscriptor". Se conserva al cambiar de club o de "Ver la app
+  como" y al volver a abrir la app; se pierde al cerrar sesión (así la
+  demostración se puede repetir). Si no se puede guardar en el teléfono,
+  queda activa solo en memoria hasta cerrar la app, y el "procesando"
+  termina igual.
+- Si se sale durante el "procesando", el pago termina igual (como uno real
+  ya enviado) y la sesión queda suscrita, sin tocar la pantalla cerrada ni
+  avisar. Si el pago no se completa (con el simulado no pasa), avisa "No
+  pudimos completar el pago. Intenta de nuevo." y el botón vuelve.
+- **Qué ve cada uno** (TODO(decisión); el mockup solo dibuja al jugador
+  antes y después de pagar):
+  - Jugador sin suscripción (también el turno que es jugador): el mockup.
+  - Cuenta ya suscrita, o "Ver la app como" Suscriptor (demostración): el
+    estado final del mockup ("Suscripción activa" y "Ver mi perfil"), sin
+    botón de pago.
+  - Visitante: el plan y el medio de pago; el botón dice "Inicia sesión
+    para suscribirte" y lleva al ingreso (como "Iniciar sesión" de Más).
+  - Cuenta sin jugador (administrador): el plan, sin medio de pago, aviso
+    ni botón (no hay nada que pagar), con "La suscripción es para cuentas
+    de jugador."; como Suscriptor, "Suscripción activa" sin "Ver mi perfil"
+    ni su línea de apoyo.
+- Se abre desde un único punto (`openSubscription`): Más → "Suscripción",
+  "Hazte suscriptor" de Inicio y, en el perfil de jugador, la invitación
+  sin suscripción y los beneficios. **Siempre dentro de la pestaña Más**
+  con la barra a la vista (como el mockup, como Noticias y Reglamento);
+  abrirla cierra lo que hubiera abierto en Más (el perfil), así "Volver",
+  el atrás del teléfono y tocar Más vuelven al menú. "Ver mi perfil" abre
+  el perfil dentro de Más.
+- Nombre del plan y precio como el `flex` del mockup (`space-between`,
+  `align-items: flex-end`): si falta ancho (360, 375, 384 px…) el nombre
+  se parte en dos líneas y el precio sigue a la derecha, alineado abajo.
+  El precio baja bajo el nombre solo si ni así cabe (una palabra del
+  nombre no entraría junto al precio, p. ej. a 320 px con letra 1,5). Con
+  letra grande la caja del medio de pago crece. "Ver mi perfil" va en
+  15/800 como el mockup (el contorno del tema usa 16).
+- Los ticks se dibujan con el trazo grueso del mockup (`CheckMark`,
+  `lib/shared/`): 3,2 en el círculo de 24 con tick de 14 (beneficios) y 3
+  en el de 36 con tick de 18 ("Suscripción activa"); el ícono de Material
+  es más fino.
+- Modo oscuro: la tarjeta del plan lleva el borde por fuera de las
+  tarjetas montadas (`AppColors.raisedBorder`) y "Suscripción activa" el
+  de las tarjetas negras (`AppBorders.blackCard`).
+- TODO(decisión), texto mínimo (lista en "Decisiones pendientes del
+  equipo").
+
 ## Agentes del proyecto
 
 `CLAUDE.md` tiene las reglas y `.claude/agents/` cuatro agentes por rol:
@@ -426,7 +517,8 @@ y radios desde el tema) y los agentes se ajustaron.
 
 Significado de los 0 en Honor, criterio de desempate (hoy: comparten
 posición y se ordenan por nombre), fixture real, puntos de las otras
-series, acceso del turno, medio de pago, escudos oficiales, documentos
+series, acceso del turno, medio de pago (hoy la suscripción usa un pago
+simulado, sin proveedor), escudos oficiales, documentos
 oficiales del reglamento (hoy URL de ejemplo), si un
 resultado "por validar" se muestra al público en el detalle del partido
 (hoy sí, con la etiqueta "POR VALIDAR") y las fechas de suspensión por roja
@@ -541,3 +633,27 @@ Reglamento (casos que el mockup no dibuja, con opción por defecto):
   con "…".", con el diseño del aviso vacío, bajo la tarjeta negra.
 - Sin documentos: "Aún no hay documentos" y "Aquí aparecerán los
   reglamentos de la liga.", bajo la tarjeta negra.
+
+Suscripción (pago simulado y casos que el mockup no dibuja, con opción por
+defecto):
+
+- Aviso de la simulación: "Pago simulado: no se cobra nada.", bajo la caja
+  del medio de pago, con un ícono de información, solo mientras se puede
+  pagar.
+- Sin confirmación previa (el pago simulado no es irreversible).
+- "Procesando": el botón deshabilitado con un indicador y "Procesando
+  pago…", durante 1,2 s.
+- Pago que no se completa: "No pudimos completar el pago. Intenta de
+  nuevo.".
+- Salir durante el "procesando": el pago termina y la sesión queda
+  suscrita; una pantalla abierta de nuevo muestra "Procesando pago…" sin
+  volver a cobrar.
+- Cerrar sesión (o entrar de nuevo) durante el "procesando": el pago no
+  marca la sesión nueva.
+- La suscripción simulada vive en la sesión del teléfono y se pierde al
+  cerrar sesión; si no se puede guardar, queda en memoria.
+- Cuenta ya suscrita: el estado final del mockup ("Suscripción activa"),
+  con la caja del medio de pago y sin el aviso de la simulación.
+- Visitante: "Inicia sesión para suscribirte", que lleva al ingreso.
+- Cuenta sin jugador: "La suscripción es para cuentas de jugador.", sin
+  medio de pago, aviso ni botón.

@@ -12,8 +12,8 @@ import 'package:anfa_chiguayante/features/club/club_page.dart';
 import 'package:anfa_chiguayante/features/equipos/equipos_page.dart';
 import 'package:anfa_chiguayante/features/jugador/jugador_page.dart';
 import 'package:anfa_chiguayante/features/mas/mas_page.dart';
+import 'package:anfa_chiguayante/features/suscripcion/suscripcion_page.dart';
 import 'package:anfa_chiguayante/shared/app_bottom_nav.dart';
-import 'package:anfa_chiguayante/shared/coming_soon.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -76,15 +76,17 @@ void main() {
       unawaited(session.login(league ?? data, account.rut, account.password));
       if (viewAs != null) unawaited(session.viewAs(viewAs));
     }
+    // Los datos y la sesión envuelven la app, así Suscripción (que se abre
+    // encima del perfil) también los ve.
     await tester.pumpWidget(
-      MaterialApp(
-        theme: buildAppTheme(brightness),
-        home: SessionScope(
-          controller: session,
-          child: LeagueScope(
-            data: league ?? data,
-            repository: _TestRepository(league ?? data),
-            child: JugadorPage(playerId: playerId),
+      SessionScope(
+        controller: session,
+        child: LeagueScope(
+          data: league ?? data,
+          repository: _TestRepository(league ?? data),
+          child: MaterialApp(
+            theme: buildAppTheme(brightness),
+            home: JugadorPage(playerId: playerId),
           ),
         ),
       ),
@@ -327,8 +329,7 @@ void main() {
       await pumpProfile(tester, subscriber.playerId!, account: subscriber);
       await tester.tap(zone('beneficio-${data.profileBenefits.first.id}'));
       await tester.pumpAndSettle();
-      final soon = find.byType(ComingSoon);
-      expect(tester.widget<ComingSoon>(soon).title, 'Suscripción');
+      expect(find.byType(SuscripcionPage), findsOneWidget);
     });
 
     testWidgets('jugador sin suscripción: lo básico y la invitación', (
@@ -344,13 +345,11 @@ void main() {
         warnIfMissed: false,
       );
       await tester.pumpAndSettle();
-      expect(find.byType(ComingSoon), findsNothing);
+      expect(find.byType(SuscripcionPage), findsNothing);
 
       await tester.tap(zone('jugador-suscribirse'));
       await tester.pumpAndSettle();
-      final soon = find.byType(ComingSoon);
-      expect(tester.widget<ComingSoon>(soon).title, 'Suscripción');
-      expect(tester.widget<ComingSoon>(soon).pushed, isTrue);
+      expect(find.byType(SuscripcionPage), findsOneWidget);
     });
 
     testWidgets('turno que es jugador, sin suscripción: bloqueado', (

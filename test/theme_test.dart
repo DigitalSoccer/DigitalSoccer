@@ -41,6 +41,22 @@ void main() {
     }
   });
 
+  test('el botón amarillo deshabilitado se lee (4,5:1) en claro y oscuro', () {
+    // P. ej. "Procesando pago…" de Suscripción.
+    const disabled = {WidgetState.disabled};
+    for (final brightness in Brightness.values) {
+      final style = buildAppTheme(brightness).filledButtonTheme.style!;
+      final text = style.foregroundColor!.resolve(disabled)!;
+      final fill = style.backgroundColor!.resolve(disabled)!;
+      expect(contrast(text, fill), greaterThanOrEqualTo(4.5),
+          reason: brightness.name);
+      // El habilitado sigue siendo negro sobre amarillo.
+      final c = brightness == Brightness.dark ? AppColors.dark : AppColors.light;
+      expect(style.backgroundColor!.resolve({}), c.brand);
+      expect(style.foregroundColor!.resolve({}), c.onBrand);
+    }
+  });
+
   test('la tarjeta negra se distingue y su texto se lee en claro y oscuro', () {
     for (final (name, c) in [('claro', AppColors.light), ('oscuro', AppColors.dark)]) {
       for (final (label, text) in [

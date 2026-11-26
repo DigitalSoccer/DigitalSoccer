@@ -5,9 +5,9 @@ import 'package:anfa_chiguayante/core/session.dart';
 import 'package:anfa_chiguayante/data/league_data.dart';
 import 'package:anfa_chiguayante/features/inicio/inicio_page.dart';
 import 'package:anfa_chiguayante/features/noticias/noticias_page.dart';
+import 'package:anfa_chiguayante/features/suscripcion/suscripcion_page.dart';
 import 'package:anfa_chiguayante/shared/striped_header.dart';
 import 'package:anfa_chiguayante/shared/app_bottom_nav.dart';
-import 'package:anfa_chiguayante/shared/coming_soon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -277,7 +277,9 @@ void main() {
         of: find.byType(InicioPage), matching: find.text(data.news.first.title)));
   });
 
-  testWidgets('"Hazte suscriptor" abre su marcador', (tester) async {
+  testWidgets('"Hazte suscriptor" abre Suscripción dentro de Más', (
+    tester,
+  ) async {
     visitor('bo');
     phone(tester);
     await pumpApp(tester);
@@ -289,10 +291,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(target);
     await tester.pumpAndSettle();
-    final page = find.byType(ComingSoon);
-    expect(page, findsOneWidget);
-    expect(tester.widget<ComingSoon>(page).title, 'Suscripción');
-    expect(tester.widget<ComingSoon>(page).pushed, isTrue);
+    expect(find.byType(SuscripcionPage), findsOneWidget);
+    // Con la barra a la vista y Más activa, como el mockup.
+    final bar = tester.widget<AppBottomNav>(find.byType(AppBottomNav));
+    expect(bar.items[bar.selectedIndex].label, 'Más');
   });
 
   for (final size in const [Size(320, 640), Size(1280, 800)]) {

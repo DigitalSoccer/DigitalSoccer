@@ -17,19 +17,47 @@ class Session {
   /// propio de la cuenta.
   final Profile? viewAs;
 
-  const Session({this.account, this.clubId, this.viewAs});
+  /// La cuenta se suscribió en esta sesión con el pago SIMULADO de la
+  /// pantalla Suscripción (no se cobra nada). Vive solo en la sesión
+  /// simulada del teléfono: nunca se escribe en los datos de muestra, y al
+  /// cerrar sesión se pierde.
+  /// TODO(decisión): si la suscripción simulada sobrevive al cierre de
+  /// sesión (hoy no: así la demostración se puede repetir).
+  final bool paidSubscription;
+
+  const Session({
+    this.account,
+    this.clubId,
+    this.viewAs,
+    this.paidSubscription = false,
+  });
 
   bool get isVisitor => account == null;
 
   /// Perfil con el que se arma la app (Más, accesos del turno y admin).
   Profile get profile => viewAs ?? account?.profile ?? Profile.visitor;
 
-  /// El jugador de la cuenta tiene la suscripción activa. En "Ver la app
-  /// como" Suscriptor (modo demostración) se ve como suscrito; con Turno o
-  /// Administrador vale el estado real de la cuenta.
+  /// El jugador de la cuenta tiene la suscripción activa: la de los datos
+  /// o la pagada (simulada) en esta sesión ([paidSubscription]). En "Ver la
+  /// app como" Suscriptor (modo demostración) se ve como suscrito; con Turno
+  /// o Administrador vale el estado real de la cuenta.
   /// TODO(decisión): suscripción en el modo demostración.
   bool get hasSubscription =>
-      viewAs == Profile.subscriber || (account?.subscribed ?? false);
+      viewAs == Profile.subscriber ||
+      (account?.subscribed ?? false) ||
+      paidSubscription;
+
+  /// La misma cuenta con otro club, otro "ver como" o la suscripción pagada.
+  Session _copyWith({
+    required String? clubId,
+    required Profile? viewAs,
+    bool? paid,
+  }) => Session(
+    account: account,
+    clubId: clubId,
+    viewAs: viewAs,
+    paidSubscription: paid ?? paidSubscription,
+  );
 }
 
 class SessionController extends ChangeNotifier {
@@ -37,16 +65,35 @@ class SessionController extends ChangeNotifier {
   static const _rut = 'session_rut';
   static const _club = 'session_club';
   static const _view = 'session_view';
+  static const _paid = 'session_paid_subscription';
 
   Session? _session;
   bool _loaded = false;
+
+  /// Identidad de la sesión actual: cambia al entrar, al salir y al
+  /// recuperarla del teléfono (no al cambiar de club ni de "ver como"). Un
+  /// pago queda ligado a la sesión en que empezó: si se cierra sesión (o se
+  /// cierra y se vuelve a entrar con la misma cuenta) mientras se procesa,
+  /// no marca la nueva.
+  int _sessionId = 0;
+
+  /// Sesión cuyo pago de la suscripción está en curso (`null`: ninguno).
+  int? _paymentSession;
 
   /// `null` mientras no se ingresa (se muestra la pantalla de ingreso).
   Session? get session => _session;
   bool get loaded => _loaded;
 
+  /// Hay un pago de la suscripción en curso para la sesión actual. Vive
+  /// aquí y no en la pantalla, así una pantalla de Suscripción abierta de
+  /// nuevo mientras se procesa muestra "Procesando pago…" y no vuelve a
+  /// cobrar.
+  bool get subscribing =>
+      _paymentSession != null && _paymentSession == _sessionId;
+
   /// Recupera la sesión guardada en el teléfono.
   Future<void> restore(LeagueData data) async {
+    _sessionId++;
     final prefs = await SharedPreferences.getInstance();
     final kind = prefs.getString(_kind);
     final clubId = prefs.getString(_club);
@@ -65,6 +112,7 @@ class SessionController extends ChangeNotifier {
           account: account,
           clubId: data.club(clubId ?? account.clubId)?.id,
           viewAs: view,
+          paidSubscription: prefs.getBool(_paid) ?? false,
         );
       }
     }
@@ -85,24 +133,26 @@ class SessionController extends ChangeNotifier {
         .firstOrNull;
     if (account == null) return false;
 
+    _sessionId++;
     _session = Session(account: account, clubId: account.clubId);
-    await _save();
+    await persist();
     notifyListeners();
     return true;
   }
 
   /// Entra sin cuenta; el visitante puede elegir su club (o ninguno).
   Future<void> enterAsVisitor(String? clubId) async {
+    _sessionId++;
     _session = Session(clubId: clubId);
-    await _save();
+    await persist();
     notifyListeners();
   }
 
   Future<void> setClub(String? clubId) async {
     final s = _session;
     if (s == null) return;
-    _session = Session(account: s.account, clubId: clubId, viewAs: s.viewAs);
-    await _save();
+    _session = s._copyWith(clubId: clubId, viewAs: s.viewAs);
+    await persist();
     notifyListeners();
   }
 
@@ -111,21 +161,74 @@ class SessionController extends ChangeNotifier {
   Future<void> viewAs(Profile profile) async {
     final s = _session;
     if (s == null || s.isVisitor) return;
-    _session = Session(account: s.account, clubId: s.clubId, viewAs: profile);
-    await _save();
+    _session = s._copyWith(clubId: s.clubId, viewAs: profile);
+    await persist();
     notifyListeners();
   }
 
+  /// Paga la suscripción de la cuenta con [pay] (el pago SIMULADO de la
+  /// pantalla Suscripción) y, si se completa, la deja activa **solo en la
+  /// sesión del teléfono**, nunca en los datos de muestra.
+  ///
+  /// Devuelve si el pago se completó, o `null` si no se intentó: sin cuenta,
+  /// ya suscrita o con otro pago en curso en esta sesión (así no se cobra
+  /// dos veces, aunque se abra otra pantalla de Suscripción).
+  ///
+  /// El pago queda ligado a la sesión en que empezó: si mientras se procesa
+  /// se cierra sesión o se entra de nuevo (aun con la misma cuenta), no
+  /// marca la sesión nueva. Si no se puede guardar en el teléfono, la
+  /// suscripción queda activa solo en memoria (hasta cerrar la app); el
+  /// estado "en curso" se termina siempre.
+  Future<bool?> subscribe(Future<bool> Function() pay) async {
+    final s = _session;
+    if (s == null || s.account == null || s.hasSubscription || subscribing) {
+      return null;
+    }
+    final id = _sessionId;
+    _paymentSession = id;
+    notifyListeners();
+
+    var paid = false;
+    try {
+      try {
+        paid = await pay();
+      } catch (_) {
+        paid = false;
+      }
+      final current = _session;
+      if (paid && id == _sessionId && current != null) {
+        _session = current._copyWith(
+          clubId: current.clubId,
+          viewAs: current.viewAs,
+          paid: true,
+        );
+        try {
+          await persist();
+        } catch (_) {
+          // Queda activa en memoria (ver arriba).
+        }
+      }
+    } finally {
+      if (_paymentSession == id) _paymentSession = null;
+      notifyListeners();
+    }
+    return paid;
+  }
+
   Future<void> logout() async {
+    _sessionId++;
     _session = null;
     final prefs = await SharedPreferences.getInstance();
-    for (final key in [_kind, _rut, _club, _view]) {
+    for (final key in [_kind, _rut, _club, _view, _paid]) {
       await prefs.remove(key);
     }
     notifyListeners();
   }
 
-  Future<void> _save() async {
+  /// Guarda la sesión en el teléfono. Las pruebas lo reemplazan en una
+  /// subclase para simular un guardado que falla.
+  @protected
+  Future<void> persist() async {
     final s = _session;
     final prefs = await SharedPreferences.getInstance();
     if (s == null) return;
@@ -144,6 +247,11 @@ class SessionController extends ChangeNotifier {
       await prefs.setString(_view, s.viewAs!.name);
     } else {
       await prefs.remove(_view);
+    }
+    if (s.paidSubscription) {
+      await prefs.setBool(_paid, true);
+    } else {
+      await prefs.remove(_paid);
     }
   }
 }

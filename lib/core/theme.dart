@@ -389,6 +389,18 @@ abstract final class AppSpacing {
   static const double sampleBadgeX = 10;
   static const double sampleBadgeY = 4;
   static const double sampleBadgeMargin = 4;
+
+  /// Suscripción: relleno inferior de la cabecera negra (90) y cuánto sube
+  /// la tarjeta del plan sobre ella (`margin-top: -64px`).
+  static const double subscriptionHeaderBottom = 90;
+  static const double subscriptionOverlap = 64;
+
+  /// Tarjeta del plan: relleno (`padding: 20px 18px 18px 18px`).
+  static const double planCardTop = 20;
+  static const double planCardX = 18;
+
+  /// Bajo la última sección de Suscripción (`padding-bottom: 28px`).
+  static const double subscriptionBottom = 28;
 }
 
 /// Opacidades del mockup.
@@ -571,6 +583,30 @@ abstract final class AppSizes {
   static const double documentIconBox = 40;
   static const double documentIcon = 20;
   static const double downloadIcon = 20;
+
+  /// Suscripción: círculo amarillo de cada beneficio (24, visto de 14), caja
+  /// del medio de pago (alto mínimo 60, borde punteado de 1,5, ícono de 22),
+  /// círculo de "Suscripción activa" (36, visto de 18).
+  static const double perkCheck = 24;
+  static const double perkCheckIcon = 14;
+  static const double paymentMethodBox = 60;
+  static const double paymentMethodBorder = 1.5;
+  static const double paymentMethodIcon = 22;
+  static const double activeCheck = 36;
+  static const double activeCheckIcon = 18;
+
+  /// Trazo de esos ticks, en unidades del `viewBox` de 24 del SVG
+  /// (`stroke-width`): 3,2 en los beneficios y 3 en "Suscripción activa"
+  /// (ver `CheckMark`).
+  static const double perkCheckStroke = 3.2;
+  static const double activeCheckStroke = 3;
+
+  /// Aviso "Pago simulado" (no está en el mockup): ícono de 16.
+  static const double simulationIcon = 16;
+
+  /// Indicador de "procesando" dentro del botón amarillo (20, trazo 2,4).
+  static const double buttonProgress = 20;
+  static const double buttonProgressStroke = 2.4;
 }
 
 /// Radios del mockup.
@@ -607,6 +643,10 @@ abstract final class AppRadius {
   /// Cuadro del ícono de un documento del reglamento (`border-radius:
   /// 12px`).
   static const double iconBox = 12;
+
+  /// Tarjeta del plan de Suscripción sobre la cabecera (22, como la del
+  /// jugador).
+  static const double planCard = profileCard;
 }
 
 /// Bordes que no están en el mockup claro y separan en oscuro.
@@ -960,6 +1000,50 @@ abstract final class AppText {
   static TextStyle documentDate(BuildContext context) =>
       muted(context).copyWith(height: normalLineHeight);
 
+  /// Título grande sobre la cabecera negra de Suscripción (28/800,
+  /// interlineado 1,15, blanco): "Juega con tu perfil completo".
+  static TextStyle heroTitle(BuildContext context) =>
+      heavy(context, size: 28, height: 1.15, color: context.colors.onHeader);
+
+  /// Nombre del plan (14/800): "Suscripción de jugador".
+  static TextStyle planTitle(BuildContext context) => heavy(context, size: 14);
+
+  /// Línea bajo el nombre del plan (12/500): "Un pago por jugador".
+  static TextStyle planSubtitle(BuildContext context) => body(context);
+
+  /// Precio del plan (36/800, interlineado 1, tabulares): "$1.000".
+  static TextStyle planPrice(BuildContext context) =>
+      number(context, size: 36).copyWith(height: 1);
+
+  /// Un beneficio de la lista del plan (14/600): "Acceso a premios e
+  /// incentivos".
+  static TextStyle perk(BuildContext context) =>
+      muted(context, size: 14, color: context.colors.text);
+
+  /// Texto de la caja del medio de pago (14/600, apagado).
+  static TextStyle paymentMethod(BuildContext context) =>
+      muted(context, size: 14);
+
+  /// Nota bajo el botón (12/500, apagada): "Tu aporte financia la
+  /// plataforma de la liga.".
+  static TextStyle subscriptionNote(BuildContext context) => body(context);
+
+  /// Aviso "Pago simulado: no se cobra nada." (12/700). No está en el
+  /// mockup; va en el color del texto para que se lea.
+  static TextStyle simulationNotice(BuildContext context) =>
+      strong(context, size: 12);
+
+  /// "Suscripción activa" sobre la tarjeta negra (15/800, blanco) y su
+  /// línea de apoyo (12/500).
+  static TextStyle activeTitle(BuildContext context) =>
+      heavy(context, color: context.colors.onHeader);
+  static TextStyle activeBody(BuildContext context) =>
+      body(context, color: context.colors.onHeaderMuted);
+
+  /// Botón de contorno con el texto del mockup (15/800): "Ver mi perfil".
+  static TextStyle secondaryButton(BuildContext context) =>
+      heavy(context);
+
   /// Etiqueta "Datos de ejemplo" (11/700, espaciado 0,4, sobre el color
   /// invertido). Sin subrayado: va sobre la app, fuera de un `Material`.
   static TextStyle sampleBadge(BuildContext context) => TextStyle(
@@ -1131,7 +1215,9 @@ ThemeData buildAppTheme([Brightness brightness = Brightness.light]) {
         backgroundColor: c.brand,
         foregroundColor: c.onBrand,
         disabledBackgroundColor: c.surfaceMuted,
-        disabledForegroundColor: c.textFaint,
+        // El secundario (no el tenue) para que el texto deshabilitado, p. ej.
+        // "Procesando pago…", se lea con 4,5:1 o más en claro y en oscuro.
+        disabledForegroundColor: c.textMuted,
         minimumSize: const Size(64, AppSizes.filledButton),
         textStyle: const TextStyle(
           fontFamily: AppFonts.family,
