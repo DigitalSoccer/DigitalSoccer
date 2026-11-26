@@ -85,15 +85,21 @@ class SkeletonList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // En pantallas bajas las filas que no caben se recortan (sin desbordar
+    // ni desplazarse: es solo un relleno mientras carga).
     return Skeleton(
-      child: Column(
-        children: [
-          for (var i = 0; i < rows; i++)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-              child: SkeletonBox(height: rowHeight, radius: AppRadius.lg),
-            ),
-        ],
+      child: SingleChildScrollView(
+        primary: false,
+        physics: const NeverScrollableScrollPhysics(),
+        child: Column(
+          children: [
+            for (var i = 0; i < rows; i++)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                child: SkeletonBox(height: rowHeight, radius: AppRadius.lg),
+              ),
+          ],
+        ),
       ),
     );
   }

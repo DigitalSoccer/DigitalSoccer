@@ -20,7 +20,8 @@ Marca: amarillo `#FFC700`, negro `#111111`, Montserrat (incluida, OFL).
    y repositorio, componentes compartidos, etiqueta "Datos de ejemplo".
 2. **Navegación y perfiles** (hecha): ingreso simulado, visitante que elige
    club, barra de 5 pestañas y "Más" según el perfil.
-3. Pantallas públicas (en curso): **Inicio** y **Partidos** hechas.
+3. Pantallas públicas (en curso): **Inicio**, **Partidos** y **Detalle del
+   partido** hechas.
 4. Turno y papeleta.
 5. Administrador.
 
@@ -109,12 +110,34 @@ Marca: amarillo `#FFC700`, negro `#111111`, Montserrat (incluida, OFL).
   la respuesta, la vieja se descarta. Las flechas van a la fecha anterior o
   siguiente que exista.
 - Tocar un partido abre "Detalle del partido" desde un único punto
-  (`openMatchDetail`), hoy un marcador.
+  (`openMatchDetail`).
 - TODO(decisión): fecha con que abre (la próxima, como Inicio), serie por
   defecto (la de tu equipo; si no, Primera), "Buscar equipo" (solo avisa),
   fecha sin turno ("Por asignar"), serie sin partidos en la fecha, liga sin
   fechas ni series ("Aún no hay fechas programadas."), error de carga y
   marcador en fechas ya jugadas (el mockup solo muestra la hora).
+
+## Detalle del partido (etapa 3)
+
+- Como el mockup (aprobado sin cambios): cabecera negra con fecha y serie,
+  escudos, marcador y estado, día, hora y cancha; pestañas "Resumen" (goles
+  y tarjetas por minuto, total de tarjetas, árbitro y turno de la fecha) y
+  "Alineaciones" (jugadores de cada club con sus goles y tarjetas).
+- Se abre **dentro de la pestaña Partidos** (navegador propio de la
+  pestaña): la barra inferior sigue a la vista con Partidos activa, como el
+  mockup. "Atrás" (botón o teléfono) vuelve al fixture; tocar Partidos en la
+  barra también. "Ver fixture →" de Inicio cierra el detalle abierto y
+  muestra el fixture; cambiar de pestaña con la barra lo conserva.
+- Todo sale de la papeleta del partido en los datos (resultado, eventos,
+  alineaciones, árbitro); el turno, de la fecha.
+- En pantallas angostas los clubes ceden ancho al marcador y un nombre con
+  una palabra que no cabe ("Ferrobadminton") se achica en vez de cortarse.
+- Con letra grande del teléfono el nombre del club se achica como mucho al
+  70 % (medido con la escala del usuario, así que no la anula).
+- TODO(asociación): si un resultado por validar se muestra al público (hoy
+  sí, con la etiqueta "POR VALIDAR").
+- TODO(decisión), texto mínimo (lista en "Decisiones pendientes del
+  equipo"). Sin papeleta no se muestran las tarjetas ni el árbitro.
 
 ## Agentes del proyecto
 
@@ -130,10 +153,25 @@ y radios desde el tema) y los agentes se ajustaron.
 
 Significado de los 0 en Honor, criterio de desempate (hoy: comparten
 posición y se ordenan por nombre), fixture real, puntos de las otras
-series, acceso del turno, medio de pago y escudos oficiales.
+series, acceso del turno, medio de pago, escudos oficiales y si un
+resultado "por validar" se muestra al público en el detalle del partido
+(hoy sí, con la etiqueta "POR VALIDAR").
 
 ## Decisiones pendientes del equipo (TODO, con opción por defecto)
 
 Redes sociales en el detalle del equipo (opcionales por club, se muestran
 si existen), diferencia del perfil de jugador con y sin suscripción, y
 suscripción con pago simulado (sin proveedor real).
+
+Detalle del partido (casos que el mockup no dibuja, con texto mínimo):
+
+- Etiquetas de estado: POR VALIDAR, PENDIENTE, SUSPENDIDO y PROGRAMADO
+  (misma píldora amarilla que FINALIZADO).
+- Marcador sin resultado: la hora si está programado; "–" si está
+  suspendido o pendiente.
+- Resumen sin papeleta: "El partido aún no se juega.", "Partido
+  suspendido." o "El resultado aún no se carga.".
+- Partido jugado sin goles ni tarjetas: "Sin goles ni tarjetas.".
+- Club sin alineación: "Sin alineación registrada.".
+- Papeleta sin árbitro: "Sin registro".
+- Partido que no se encuentra: "No encontramos este partido.".

@@ -72,11 +72,12 @@ void main() {
   });
 
   test('iniciales del escudo con los tamaños del mockup', () {
-    expect(AppText.shieldInitialsSize(26), closeTo(9, 0.2));
+    expect(AppText.shieldInitialsSize(26), 9);
     expect(AppText.shieldInitialsSize(28), 10);
     expect(AppText.shieldInitialsSize(32), 10);
-    expect(AppText.shieldInitialsSize(44), closeTo(15, 0.1));
-    expect(AppText.shieldInitialsSize(52), closeTo(16, 0.2));
+    expect(AppText.shieldInitialsSize(44), 15);
+    expect(AppText.shieldInitialsSize(52), 16);
+    expect(AppText.shieldInitialsSize(60), 18);
   });
 
   test('montos en pesos chilenos', () {

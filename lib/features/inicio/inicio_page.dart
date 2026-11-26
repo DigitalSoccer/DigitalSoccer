@@ -6,6 +6,7 @@ import '../../data/league_data.dart';
 import '../../data/league_scope.dart';
 import '../../shared/club_shield.dart';
 import '../../shared/coming_soon.dart';
+import '../../shared/date_format.dart';
 import '../../shared/liga_logo.dart';
 import '../../shared/striped_header.dart';
 import 'overlap_layout.dart';
@@ -405,16 +406,6 @@ abstract final class InicioPageTestHooks {
       _NextMatchCard.noMatchText(round, roundNumber, clubId);
 }
 
-const _weekdays = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
-const _months = [
-  'ene', 'feb', 'mar', 'abr', 'may', 'jun',
-  'jul', 'ago', 'sept', 'oct', 'nov', 'dic',
-];
-
-/// "Sáb 24 oct".
-String _shortDate(DateTime d) =>
-    '${_weekdays[d.weekday - 1]} ${d.day} ${_months[d.month - 1]}';
-
 class _NextMatchCard extends StatelessWidget {
   final Club club;
   final Serie serie;
@@ -566,7 +557,7 @@ class _Fixture extends StatelessWidget {
             child: Column(
               children: [
                 Text(
-                  _shortDate(date),
+                  shortDate(date),
                   textAlign: TextAlign.center,
                   style: AppText.strong(context,
                       size: 12, color: context.colors.textMuted),

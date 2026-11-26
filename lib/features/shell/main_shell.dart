@@ -19,6 +19,8 @@ class MainShell extends StatefulWidget {
     AppNavItem(Icons.grid_view_outlined, Icons.grid_view_rounded, 'Más'),
   ];
 
+  static const int partidosTab = 1;
+
   @override
   State<MainShell> createState() => _MainShellState();
 }
@@ -26,7 +28,26 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   int _index = 0;
 
-  void _select(int index) => setState(() => _index = index);
+  /// Navegador propio de Partidos: el detalle del partido se abre dentro de
+  /// la pestaña y la barra inferior sigue a la vista (mockup "Partido").
+  final _partidosNavigator = GlobalKey<NavigatorState>();
+
+  void _select(int index) {
+    // Tocar Partidos estando en Partidos vuelve al fixture (el enlace de la
+    // barra del mockup lleva a "Partidos").
+    if (index == _index && index == MainShell.partidosTab) {
+      _partidosNavigator.currentState?.popUntil((r) => r.isFirst);
+      return;
+    }
+    setState(() => _index = index);
+  }
+
+  /// "Ver fixture →" de Inicio: muestra el fixture aunque haya un detalle
+  /// abierto en Partidos. (Cambiar de pestaña con la barra lo conserva.)
+  void _openFixture() {
+    _partidosNavigator.currentState?.popUntil((r) => r.isFirst);
+    _select(MainShell.partidosTab);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -36,10 +57,14 @@ class _MainShellState extends State<MainShell> {
         index: _index,
         children: [
           InicioPage(
-            onOpenMatches: () => _select(1),
+            onOpenMatches: _openFixture,
             onOpenTable: () => _select(2),
           ),
-          const PartidosPage(),
+          _TabNavigator(
+            navigatorKey: _partidosNavigator,
+            active: _index == MainShell.partidosTab,
+            child: const PartidosPage(),
+          ),
           const ComingSoon(title: 'Clasificación', stage: 3),
           const ComingSoon(title: 'Equipos', stage: 3),
           const MasPage(),
@@ -49,6 +74,35 @@ class _MainShellState extends State<MainShell> {
         items: MainShell.items,
         selectedIndex: _index,
         onSelected: _select,
+      ),
+    );
+  }
+}
+
+/// Navegador de una pestaña. El botón "atrás" del teléfono cierra primero lo
+/// abierto dentro de la pestaña visible.
+class _TabNavigator extends StatelessWidget {
+  final GlobalKey<NavigatorState> navigatorKey;
+  final bool active;
+  final Widget child;
+
+  const _TabNavigator({
+    required this.navigatorKey,
+    required this.active,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return NavigatorPopHandler<Object?>(
+      enabled: active,
+      onPopWithResult: (_) => navigatorKey.currentState?.maybePop(),
+      child: Navigator(
+        key: navigatorKey,
+        onGenerateRoute: (settings) => MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => child,
+        ),
       ),
     );
   }

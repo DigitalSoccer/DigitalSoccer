@@ -7,9 +7,9 @@ import 'package:anfa_chiguayante/core/theme.dart';
 import 'package:anfa_chiguayante/data/league_data.dart';
 import 'package:anfa_chiguayante/data/league_repository.dart';
 import 'package:anfa_chiguayante/data/league_scope.dart';
+import 'package:anfa_chiguayante/features/partido/partido_page.dart';
 import 'package:anfa_chiguayante/features/partidos/partidos_page.dart';
 import 'package:anfa_chiguayante/shared/app_bottom_nav.dart';
-import 'package:anfa_chiguayante/shared/coming_soon.dart';
 import 'package:anfa_chiguayante/shared/pill_chips.dart';
 import 'package:anfa_chiguayante/shared/skeleton.dart';
 import 'package:flutter/foundation.dart';
@@ -344,12 +344,12 @@ void main() {
 
     await tester.tap(cards.first);
     await tester.pumpAndSettle();
-    final detail = find.byType(ComingSoon);
+    final detail = find.byType(PartidoPage);
     expect(detail, findsOneWidget);
-    expect(tester.widget<ComingSoon>(detail).title, 'Detalle del partido');
-    expect(tester.widget<ComingSoon>(detail).pushed, isTrue);
+    expect(tester.widget<PartidoPage>(detail).match.id,
+        data.fixture(next.number, 'primera').first.id);
 
-    await tester.pageBack();
+    await tester.tap(find.bySemanticsLabel('Volver a partidos'));
     await tester.pumpAndSettle();
     expect(find.text('Fecha ${next.number}'), findsOneWidget);
   });

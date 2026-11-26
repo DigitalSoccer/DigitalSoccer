@@ -120,7 +120,15 @@ void main() {
   });
 
   test('los goles de cada partido coinciden con sus eventos', () {
-    for (final m in data.matches.where((m) => m.status == MatchStatus.finished)) {
+    // Validados y por validar: los dos tienen papeleta y se muestran en el
+    // detalle del partido.
+    final withReport = data.matches.where((m) =>
+        m.status == MatchStatus.finished ||
+        m.status == MatchStatus.pendingValidation);
+    expect(
+        withReport.where((m) => m.status == MatchStatus.pendingValidation),
+        isNotEmpty);
+    for (final m in withReport) {
       final goals = m.events.where((e) => e.type == EventType.goal);
       final home = goals.where((e) => m.homeLineup.contains(e.playerId)).length;
       final away = goals.where((e) => m.awayLineup.contains(e.playerId)).length;

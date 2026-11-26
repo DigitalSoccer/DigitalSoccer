@@ -254,6 +254,49 @@ abstract final class AppSpacing {
 
   /// Relleno interior de las tarjetas de partido y de turno (14).
   static const double card = 14;
+
+  /// Separación mínima: línea de apoyo bajo un nombre (`margin-top: 2px`).
+  static const double hairline = 2;
+
+  /// Separación chica (6): relleno de las tarjetas de lista del detalle del
+  /// partido, cifra junto a su ícono, bajo el título de una alineación.
+  static const double tight = 6;
+
+  /// Relleno inferior de la cabecera del detalle del partido (26).
+  static const double headerBottom = 26;
+
+  /// Margen superior de los avisos de pantalla (vacío, error).
+  static const double xxxl = 32;
+}
+
+/// Tamaños fijos del mockup (alto mínimo de filas, anchos de columnas,
+/// íconos y escudos grandes).
+abstract final class AppSizes {
+  /// Objetivo táctil mínimo de botones redondos y pestañas (44×44).
+  static const double touchTarget = 44;
+
+  /// Flecha "volver" sobre la cabecera negra (el glifo de Material es más
+  /// chico que el SVG del mockup).
+  static const double backIcon = 30;
+
+  /// Escudo de la cabecera del detalle del partido.
+  static const double matchShield = 60;
+
+  /// Alto mínimo de una fila del resumen del partido.
+  static const double eventRow = 56;
+
+  /// Columna del minuto en el resumen del partido.
+  static const double minuteColumn = 36;
+
+  /// Alto mínimo de una fila de alineación.
+  static const double lineupRow = 34;
+
+  /// Columna del número de camiseta en las alineaciones.
+  static const double numberColumn = 18;
+
+  /// Hueco reservado para la marca (gol o tarjeta) de un jugador en las
+  /// alineaciones, aunque no tenga ninguna.
+  static const double lineupMark = 10;
 }
 
 /// Radios del mockup.
@@ -269,6 +312,10 @@ abstract final class AppRadius {
 
   /// Píldora amarilla de la pestaña activa (52×30).
   static const double navPill = 15;
+
+  /// Tarjeta amarilla o roja dibujada en el resumen y las alineaciones del
+  /// partido (`border-radius: 2px`).
+  static const double booking = 2;
 }
 
 /// Sombras del mockup.
@@ -312,6 +359,11 @@ abstract final class AppText {
         letterSpacing: 1.1,
         color: color ?? context.colors.textMuted,
       );
+
+  /// Etiqueta de tarjeta pequeña (11/700, espaciado 0,08em), p. ej.
+  /// "TARJETAS" y "ÁRBITRO" en el detalle del partido.
+  static TextStyle cardEyebrow(BuildContext context, {Color? color}) =>
+      eyebrow(context, color: color).copyWith(letterSpacing: 0.88);
 
   /// Texto destacado de filas (14/700).
   static TextStyle strong(BuildContext context, {double size = 14, Color? color}) =>
@@ -389,7 +441,7 @@ abstract final class AppText {
       );
 
   /// Iniciales del escudo según su tamaño (valores del mockup: 26 → 9,
-  /// 28–32 → 10, ambas 700; 44 → 15/800, 52 → 16/800).
+  /// 28–32 → 10, ambas 700; 44 → 15/800, 52 → 16/800, 60 → 18/800).
   static TextStyle shieldInitials(BuildContext context, double size) =>
       TextStyle(
         fontFamily: AppFonts.family,
@@ -400,9 +452,9 @@ abstract final class AppText {
       );
 
   static double shieldInitialsSize(double size) {
-    if (size <= 26) return size * 0.35;
-    if (size <= 32) return 10;
-    return size >= 48 ? size * 0.31 : size * 0.34;
+    if (size <= 32) return size <= 26 ? (size * 0.35).roundToDouble() : 10;
+    // 44 → 15; 52 → 16; 60 → 18.
+    return (size * (size >= 48 ? 0.3 : 0.34)).roundToDouble();
   }
 
   /// Enlace de texto (13/800), subrayado si se indica.
@@ -417,6 +469,18 @@ abstract final class AppText {
       decorationColor: color,
     );
   }
+
+  /// Marcador del detalle del partido (46/800, altura 1, espaciado 0,02em),
+  /// con números tabulares.
+  static TextStyle score(BuildContext context, {Color? color}) => TextStyle(
+        fontFamily: AppFonts.family,
+        fontSize: 46,
+        fontWeight: FontWeight.w800,
+        height: 1,
+        letterSpacing: 0.92,
+        color: color ?? context.colors.text,
+        fontFeatures: tabular,
+      );
 
   /// Cifras grandes (marcadores, posiciones, horas), con números tabulares.
   static TextStyle number(BuildContext context, {double size = 26, Color? color}) =>

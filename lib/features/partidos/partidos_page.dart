@@ -5,22 +5,17 @@ import '../../core/theme.dart';
 import '../../data/league_data.dart';
 import '../../data/league_scope.dart';
 import '../../shared/club_shield.dart';
-import '../../shared/coming_soon.dart';
 import '../../shared/pill_chips.dart';
 import '../../shared/skeleton.dart';
 import '../inicio/inicio_page.dart';
+import '../partido/partido_page.dart';
 
-/// Abre el detalle de un partido. Es el ÚNICO punto de navegación al detalle:
-/// al construir la pantalla "Detalle del partido" se reemplaza aquí.
+/// Abre el detalle de un partido. Es el ÚNICO punto de navegación al detalle.
+/// Usa el navegador más cercano: dentro de la app, el de la pestaña
+/// Partidos, así la barra inferior sigue a la vista (como en el mockup).
 void openMatchDetail(BuildContext context, Match match) {
   Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => const ComingSoon(
-        title: 'Detalle del partido',
-        stage: 3,
-        pushed: true,
-      ),
-    ),
+    MaterialPageRoute<void>(builder: (_) => PartidoPage(match: match)),
   );
 }
 
@@ -440,8 +435,8 @@ class _RoundButton extends StatelessWidget {
           customBorder: const CircleBorder(),
           onTap: onTap,
           child: SizedBox(
-            width: 44,
-            height: 44,
+            width: AppSizes.touchTarget,
+            height: AppSizes.touchTarget,
             child: Icon(
               icon,
               size: iconSize,
@@ -803,7 +798,8 @@ class _FixtureError extends StatelessWidget {
     // TODO(decisión): el mockup no dibuja el error; texto mínimo, con el
     // mismo diseño que el error de carga de la app.
     return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.xxl, 32, AppSpacing.xxl, 0),
+      padding: const EdgeInsets.fromLTRB(
+          AppSpacing.xxl, AppSpacing.xxxl, AppSpacing.xxl, 0),
       child: Column(
         children: [
           Icon(Icons.cloud_off_rounded, size: 40, color: c.textMuted),
@@ -829,7 +825,8 @@ class _Message extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.xxl, 32, AppSpacing.xxl, 0),
+      padding: const EdgeInsets.fromLTRB(
+          AppSpacing.xxl, AppSpacing.xxxl, AppSpacing.xxl, 0),
       child: Text(
         text,
         textAlign: TextAlign.center,
