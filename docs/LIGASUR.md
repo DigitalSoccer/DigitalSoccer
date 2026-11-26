@@ -100,8 +100,14 @@ Marca: amarillo `#FFC700`, negro `#111111`, Montserrat (incluida, OFL).
     Reglamento.
 - **"Ver la app como"** (Suscriptor / Turno / Administrador) es el modo
   demostración del mockup; aparece solo con cuenta.
-- Las pestañas Partidos, Tabla y Equipos y las pantallas de Más muestran un
-  marcador temporal hasta su etapa.
+- Desde la etapa 3 solo el Panel del turno y el Panel de administración
+  muestran un marcador temporal (etapas 4 y 5).
+- **Navegadores por pestaña** (etapa 3): Partidos, Equipos y Más tienen su
+  propio navegador, así el detalle se abre con la barra a la vista y la
+  pestaña activa del mockup. El detalle del club se abre siempre en
+  Equipos; Noticias, Reglamento, Suscripción y Mi perfil, en Más. Tocar la
+  pestaña activa vuelve a su primera pantalla y el atrás del teléfono solo
+  actúa en la pestaña visible.
 
 ## Inicio (etapa 3)
 
@@ -512,6 +518,20 @@ abrir una sesión de Claude Code dentro de este repositorio. Probados con
 Inicio (2026-11-26): los hallazgos se corrigieron (franjas a 135° como el
 mockup, paleta oscura con más separación entre cabecera y tarjetas, estilos
 y radios desde el tema) y los agentes se ajustaron.
+
+Etapa 3 (2026-11-27): cada pantalla pasó por constructor-pantallas (y
+datos-dummy cuando faltaban datos), revisor-fidelidad y revisor-calidad;
+se corrigieron los hallazgos de gravedad alta y media, y casi todos los de
+gravedad baja, antes de un commit por pantalla. Quedan anotados sin
+corregir: en modo oscuro la cabecera negra se distingue poco del fondo
+(solo la marcan sus franjas), "Ver tabla completa" abre la serie elegida
+por última vez en la Tabla y no la de Inicio, y "Ver la app como" no tiene
+forma de volver a "Jugador" sin cerrar sesión.
+
+Para abrir enlaces se agregó `url_launcher` (autorizado por Diego). En
+Windows, compilar con plugins pide activar el Modo de desarrollador
+(enlaces simbólicos); mientras no esté activo, los registrantes de plugins
+de Windows, Linux y macOS no se regeneran.
 
 ## Preguntas abiertas con la asociación (TODO en el código)
 
