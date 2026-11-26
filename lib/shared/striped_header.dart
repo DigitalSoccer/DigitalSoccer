@@ -46,14 +46,15 @@ class _StripesPainter extends CustomPainter {
       ..strokeWidth = band
       ..style = PaintingStyle.stroke;
 
-    // Franjas a 135°: líneas paralelas separadas 2 bandas, en diagonal.
+    // `repeating-linear-gradient(135deg, …)`: el degradado avanza hacia
+    // abajo a la derecha, así que las franjas suben hacia la derecha ("/").
     canvas.save();
     canvas.clipRect(Offset.zero & size);
     final step = band * 2 * 1.4142;
-    for (double x = -size.height; x < size.width + size.height; x += step) {
+    for (double x = 0; x < size.width + size.height; x += step) {
       canvas.drawLine(
         Offset(x, 0),
-        Offset(x + size.height, size.height),
+        Offset(x - size.height, size.height),
         paint,
       );
     }

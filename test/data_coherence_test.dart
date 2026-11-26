@@ -67,6 +67,39 @@ void main() {
     }
   });
 
+  test('la tabla cuadra con un recálculo independiente desde los marcadores',
+      () {
+    // Recalcula desde el JSON crudo (sin LeagueData): solo partidos
+    // finalizados, 3 puntos por triunfo y 1 por empate.
+    for (final serie in data.series) {
+      final expected = <String, List<int>>{}; // pj, v, e, d, gf, gc, pts
+      for (final raw in (json['partidos'] as List).cast<Map<String, dynamic>>()) {
+        if (raw['serie'] != serie.id || raw['estado'] != 'finalizado') continue;
+        final hg = raw['golesLocal'] as int, ag = raw['golesVisita'] as int;
+        for (final (club, gf, gc) in [
+          (raw['local'] as String, hg, ag),
+          (raw['visita'] as String, ag, hg),
+        ]) {
+          final t = expected.putIfAbsent(club, () => List.filled(7, 0));
+          t[0]++;
+          t[gf > gc ? 1 : gf == gc ? 2 : 3]++;
+          t[4] += gf;
+          t[5] += gc;
+          t[6] += gf > gc ? 3 : gf == gc ? 1 : 0;
+        }
+      }
+      for (final row in data.standings(serie.id)) {
+        final t = expected[row.club.id] ?? List.filled(7, 0);
+        expect(
+          [row.played, row.won, row.drawn, row.lost, row.goalsFor,
+            row.goalsAgainst, row.points],
+          t,
+          reason: '${serie.id} ${row.club.id}',
+        );
+      }
+    }
+  });
+
   test('cada fila de la tabla es coherente (PJ, V/E/D, puntos y goles)', () {
     for (final serie in data.series) {
       final table = data.standings(serie.id);

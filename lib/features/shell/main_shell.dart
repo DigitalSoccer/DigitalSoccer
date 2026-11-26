@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../shared/app_bottom_nav.dart';
 import '../../shared/coming_soon.dart';
+import '../inicio/inicio_page.dart';
 import '../mas/mas_page.dart';
 
 /// Navegación principal: Inicio · Partidos · Tabla · Equipos · Más.
@@ -24,24 +25,29 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   int _index = 0;
 
+  void _select(int index) => setState(() => _index = index);
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       // Cada pestaña conserva su estado al cambiar de una a otra.
       body: IndexedStack(
         index: _index,
-        children: const [
-          ComingSoon(title: 'Inicio', stage: 3),
-          ComingSoon(title: 'Partidos', stage: 3),
-          ComingSoon(title: 'Clasificación', stage: 3),
-          ComingSoon(title: 'Equipos', stage: 3),
-          MasPage(),
+        children: [
+          InicioPage(
+            onOpenMatches: () => _select(1),
+            onOpenTable: () => _select(2),
+          ),
+          const ComingSoon(title: 'Partidos', stage: 3),
+          const ComingSoon(title: 'Clasificación', stage: 3),
+          const ComingSoon(title: 'Equipos', stage: 3),
+          const MasPage(),
         ],
       ),
       bottomNavigationBar: AppBottomNav(
         items: MainShell.items,
         selectedIndex: _index,
-        onSelected: (i) => setState(() => _index = i),
+        onSelected: _select,
       ),
     );
   }

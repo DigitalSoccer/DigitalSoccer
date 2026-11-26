@@ -119,17 +119,17 @@ class AppColors extends ThemeExtension<AppColors> {
     onBrand: Color(0xFF111111),
     brandSoft: Color(0xFF3A3110),
     background: Color(0xFF0F0F0E),
-    surface: Color(0xFF1B1A17),
-    surfaceMuted: Color(0xFF2A2925),
-    border: Color(0xFF2F2E29),
+    surface: Color(0xFF221F1B),
+    surfaceMuted: Color(0xFF2F2C27),
+    border: Color(0xFF36332D),
     borderStrong: Color(0xFF4A4842),
-    divider: Color(0xFF262521),
+    divider: Color(0xFF2B2924),
     text: Color(0xFFF5F4F0),
     textMuted: Color(0xFFB4B0A5),
     textFaint: Color(0xFF8E8A80),
     inverse: Color(0xFFF5F4F0),
     onInverse: Color(0xFF111111),
-    header: Color(0xFF191815),
+    header: Color(0xFF050505),
     onHeader: Color(0xFFFFFFFF),
     onHeaderMuted: Color(0xFFD9D6CE),
     headerLine: Color(0xFF3B3A37),
@@ -186,6 +186,26 @@ extension AppColorsContext on BuildContext {
   AppColors get colors => AppColors.of(this);
 }
 
+/// Fondos degradados (135°) de las tarjetas de noticias según su `tono`. Los
+/// tonos azul, violeta y oscuro son los del mockup; el amarillo no aparece
+/// en el mockup y se deriva de la marca (texto oscuro encima). Iguales en
+/// modo claro y oscuro.
+abstract final class AppNewsTones {
+  static const _white = Color(0xFFFFFFFF);
+
+  /// (inicio, fin, texto encima).
+  static (Color, Color, Color) of(String tone) => switch (tone) {
+        'azul' => (const Color(0xFF1B2A7A), const Color(0xFF3B5BDB), _white),
+        'violeta' => (const Color(0xFF6D28D9), const Color(0xFFA78BFA), _white),
+        'amarillo' => (
+            const Color(0xFFFFC700),
+            const Color(0xFFFFE27A),
+            const Color(0xFF111111)
+          ),
+        _ => (const Color(0xFF111111), const Color(0xFF57534E), _white),
+      };
+}
+
 /// Espaciados del mockup (márgenes de pantalla de 16 y 20).
 abstract final class AppSpacing {
   static const double xs = 4;
@@ -203,7 +223,22 @@ abstract final class AppRadius {
   static const double md = 14;
   static const double lg = 16;
   static const double xl = 20;
+
+  /// Tarjetas destacadas ("Hazte suscriptor", menú de Más).
+  static const double card = 18;
   static const double pill = 999;
+}
+
+/// Sombras del mockup.
+abstract final class AppShadows {
+  /// Tarjeta montada sobre la cabecera: `0 6px 20px rgba(17,17,17,.10)`.
+  static List<BoxShadow> raised(BuildContext context) => [
+        BoxShadow(
+          color: context.colors.shadow,
+          blurRadius: 20,
+          offset: const Offset(0, 6),
+        ),
+      ];
 }
 
 /// Estilos de texto del mockup (Montserrat). Los tamaños son los del HTML.
@@ -255,6 +290,37 @@ abstract final class AppText {
       );
 
   /// Cifras grandes (marcadores, posiciones), con números tabulares.
+  /// Texto en extra negrita (800) de tamaño libre: nombres en cabeceras,
+  /// títulos de tarjetas, etiquetas sobre imágenes.
+  static TextStyle heavy(
+    BuildContext context, {
+    double size = 15,
+    Color? color,
+    double? height,
+    double letterSpacing = 0,
+  }) =>
+      TextStyle(
+        fontFamily: AppFonts.family,
+        fontSize: size,
+        fontWeight: FontWeight.w800,
+        height: height,
+        letterSpacing: letterSpacing,
+        color: color ?? context.colors.text,
+      );
+
+  /// Enlace de texto (13/800), subrayado si se indica.
+  static TextStyle link(BuildContext context, {bool underline = false}) {
+    final color = context.colors.text;
+    return TextStyle(
+      fontFamily: AppFonts.family,
+      fontSize: 13,
+      fontWeight: FontWeight.w800,
+      color: color,
+      decoration: underline ? TextDecoration.underline : null,
+      decorationColor: color,
+    );
+  }
+
   static TextStyle number(BuildContext context, {double size = 26, Color? color}) =>
       TextStyle(
         fontFamily: AppFonts.family,

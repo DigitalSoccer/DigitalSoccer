@@ -20,7 +20,7 @@ Marca: amarillo `#FFC700`, negro `#111111`, Montserrat (incluida, OFL).
    y repositorio, componentes compartidos, etiqueta "Datos de ejemplo".
 2. **Navegación y perfiles** (hecha): ingreso simulado, visitante que elige
    club, barra de 5 pestañas y "Más" según el perfil.
-3. Pantallas públicas.
+3. Pantallas públicas (en curso): **Inicio** hecha.
 4. Turno y papeleta.
 5. Administrador.
 
@@ -80,8 +80,29 @@ Marca: amarillo `#FFC700`, negro `#111111`, Montserrat (incluida, OFL).
     Reglamento.
 - **"Ver la app como"** (Suscriptor / Turno / Administrador) es el modo
   demostración del mockup; aparece solo con cuenta.
-- Las pestañas Inicio, Partidos, Tabla y Equipos y las pantallas de Más
-  muestran un marcador temporal hasta su etapa.
+- Las pestañas Partidos, Tabla y Equipos y las pantallas de Más muestran un
+  marcador temporal hasta su etapa.
+
+## Inicio (etapa 3)
+
+- Como el mockup (aprobado sin cambios). Serie de "tu equipo": la del
+  jugador de la cuenta; si no hay, Primera (TODO(decisión)).
+- Casos que el mockup no dibuja (TODO(decisión), texto mínimo): visitante
+  sin club (aviso para elegirlo en Más), administrador (sin "tu equipo" ni
+  aviso), club libre o sin partido en la próxima fecha, club sin equipo en
+  la serie y "líder" en vez de "a 0 del líder".
+- "Hazte suscriptor" solo para visitante y jugador sin suscripción (igual
+  que Más).
+
+## Agentes del proyecto
+
+`CLAUDE.md` tiene las reglas y `.claude/agents/` cuatro agentes por rol:
+constructor-pantallas, revisor-fidelidad (solo lectura), datos-dummy y
+revisor-calidad (lee y corre análisis y pruebas, sin editar). Se cargan al
+abrir una sesión de Claude Code dentro de este repositorio. Probados con
+Inicio (2026-11-26): los hallazgos se corrigieron (franjas a 135° como el
+mockup, paleta oscura con más separación entre cabecera y tarjetas, estilos
+y radios desde el tema) y los agentes se ajustaron.
 
 ## Preguntas abiertas con la asociación (TODO en el código)
 

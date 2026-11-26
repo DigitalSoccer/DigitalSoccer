@@ -10,6 +10,8 @@ class ClubShield extends StatelessWidget {
   final double size;
 
   /// Anillo alrededor (blanco sobre la cabecera negra, amarillo en fichas).
+  /// Por fuera del círculo y sin ocupar espacio, como el
+  /// `box-shadow: 0 0 0 2px` del mockup.
   final Color? ringColor;
   final double ringWidth;
 
@@ -20,6 +22,16 @@ class ClubShield extends StatelessWidget {
     this.ringColor,
     this.ringWidth = 2,
   });
+
+  /// Letra de las iniciales según el tamaño del escudo (valores del mockup:
+  /// 26–32 → 9–10/700, 44 → 15/800, 52 → 16/800).
+  static TextStyle initialsStyle(double size) => TextStyle(
+        fontFamily: AppFonts.family,
+        fontSize: size >= 48 ? size * 0.31 : size * 0.34,
+        fontWeight: size <= 32 ? FontWeight.w700 : FontWeight.w800,
+        height: 1,
+        color: Colors.white,
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -33,20 +45,14 @@ class ClubShield extends StatelessWidget {
         decoration: BoxDecoration(
           color: club.color,
           shape: BoxShape.circle,
-          border: ringColor == null
+          boxShadow: ringColor == null
               ? null
-              : Border.all(color: ringColor!, width: ringWidth),
+              : [BoxShadow(color: ringColor!, spreadRadius: ringWidth)],
         ),
         child: Text(
           club.initials,
           maxLines: 1,
-          style: TextStyle(
-            fontFamily: AppFonts.family,
-            fontSize: size * 0.34,
-            fontWeight: FontWeight.w800,
-            height: 1,
-            color: Colors.white,
-          ),
+          style: initialsStyle(size),
         ),
       ),
     );
