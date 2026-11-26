@@ -71,8 +71,9 @@ class AppBottomNav extends StatelessWidget {
               width: 52,
               height: 30,
               decoration: BoxDecoration(
-                color: active ? c.brand : Colors.transparent,
-                borderRadius: BorderRadius.circular(15),
+                // La inactiva es el mismo amarillo transparente (se anima).
+                color: active ? c.brand : c.brand.withValues(alpha: 0),
+                borderRadius: BorderRadius.circular(AppRadius.navPill),
               ),
               child: Icon(
                 active ? item.selectedIcon : item.icon,
@@ -83,12 +84,7 @@ class AppBottomNav extends StatelessWidget {
             const SizedBox(height: 3),
             Text(
               item.label,
-              style: TextStyle(
-                fontFamily: AppFonts.family,
-                fontSize: 11,
-                fontWeight: active ? FontWeight.w800 : FontWeight.w600,
-                color: active ? c.text : c.textMuted,
-              ),
+              style: AppText.navLabel(context, active: active),
             ),
           ],
         ),

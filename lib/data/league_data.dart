@@ -139,6 +139,29 @@ class LeagueData {
             m,
       ];
 
+  /// Fixture de una serie en una fecha: primero el sábado y luego el
+  /// domingo, cada día por hora (con la misma hora, en el orden del archivo).
+  List<Match> fixture(int round, String serieId) {
+    final list = matchesOf(round: round, serieId: serieId);
+    final order = {for (var i = 0; i < list.length; i++) list[i]: i};
+    return list
+      ..sort((a, b) {
+        if (a.saturday != b.saturday) return a.saturday ? -1 : 1;
+        final byTime = minutesOf(a.time).compareTo(minutesOf(b.time));
+        return byTime != 0 ? byTime : order[a]!.compareTo(order[b]!);
+      });
+  }
+
+  /// Minutos desde la medianoche de una hora "H:MM" o "HH:MM"; una hora
+  /// ilegible va al final del día.
+  static int minutesOf(String time) {
+    final parts = time.split(':');
+    final h = parts.isNotEmpty ? int.tryParse(parts[0].trim()) : null;
+    final m = parts.length > 1 ? int.tryParse(parts[1].trim()) : 0;
+    if (h == null || m == null) return 24 * 60;
+    return h * 60 + m;
+  }
+
   /// Clubes con equipo en la serie.
   List<Club> clubsIn(String serieId) =>
       [for (final c in clubs) if (c.seriesIds.contains(serieId)) c];

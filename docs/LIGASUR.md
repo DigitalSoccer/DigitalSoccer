@@ -20,7 +20,7 @@ Marca: amarillo `#FFC700`, negro `#111111`, Montserrat (incluida, OFL).
    y repositorio, componentes compartidos, etiqueta "Datos de ejemplo".
 2. **Navegación y perfiles** (hecha): ingreso simulado, visitante que elige
    club, barra de 5 pestañas y "Más" según el perfil.
-3. Pantallas públicas (en curso): **Inicio** hecha.
+3. Pantallas públicas (en curso): **Inicio** y **Partidos** hechas.
 4. Turno y papeleta.
 5. Administrador.
 
@@ -93,6 +93,28 @@ Marca: amarillo `#FFC700`, negro `#111111`, Montserrat (incluida, OFL).
   la serie y "líder" en vez de "a 0 del líder".
 - "Hazte suscriptor" solo para visitante y jugador sin suscripción (igual
   que Más).
+
+## Partidos (etapa 3)
+
+- Como el mockup: chips de serie, fecha con flechas, tarjeta "Turno de la
+  fecha" y fixture con hora, cruce y cancha; el partido del club propio
+  lleva la franja amarilla y el suspendido, su etiqueta.
+- **Cambio pedido**: sábado y domingo se separan con una cabecera de día
+  fija ("SÁBADO 14 DE NOVIEMBRE") que queda arriba mientras se desplazan
+  los partidos de ese día; la del domingo empuja a la del sábado.
+- Esqueleto mientras llega el fixture, error con "Reintentar" y vacío. El
+  fixture se pide al repositorio (`LeagueRepository.fixture`): la
+  implementación de muestra responde desde la memoria, al instante; con la
+  API oficial se pedirá por fecha. Si se cambia de serie o de fecha antes de
+  la respuesta, la vieja se descarta. Las flechas van a la fecha anterior o
+  siguiente que exista.
+- Tocar un partido abre "Detalle del partido" desde un único punto
+  (`openMatchDetail`), hoy un marcador.
+- TODO(decisión): fecha con que abre (la próxima, como Inicio), serie por
+  defecto (la de tu equipo; si no, Primera), "Buscar equipo" (solo avisa),
+  fecha sin turno ("Por asignar"), serie sin partidos en la fecha, liga sin
+  fechas ni series ("Aún no hay fechas programadas."), error de carga y
+  marcador en fechas ya jugadas (el mockup solo muestra la hora).
 
 ## Agentes del proyecto
 

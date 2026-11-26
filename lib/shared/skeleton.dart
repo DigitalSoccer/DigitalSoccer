@@ -39,7 +39,7 @@ class _SkeletonState extends State<Skeleton>
             shaderCallback: (rect) => LinearGradient(
               begin: Alignment(-1 + 3 * t - 1, 0),
               end: Alignment(-1 + 3 * t, 0),
-              colors: [c.surfaceMuted, c.divider, c.surfaceMuted],
+              colors: [c.skeleton, c.skeletonHighlight, c.skeleton],
             ).createShader(rect),
             child: child,
           );
@@ -69,7 +69,7 @@ class SkeletonBox extends StatelessWidget {
       width: width,
       height: height,
       decoration: BoxDecoration(
-        color: context.colors.surfaceMuted,
+        color: context.colors.skeleton,
         borderRadius: BorderRadius.circular(radius),
       ),
     );

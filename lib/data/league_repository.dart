@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../core/config.dart';
@@ -10,6 +11,11 @@ import 'league_data.dart';
 /// datos oficiales (la app nunca se conecta directo a la base de datos).
 abstract interface class LeagueRepository {
   Future<LeagueData> load();
+
+  /// Fixture de una serie en una fecha (ver [LeagueData.fixture]). Con la
+  /// API oficial se pide por fecha; mientras llega, Partidos muestra el
+  /// esqueleto.
+  Future<List<Match>> fixture(int round, String serieId);
 }
 
 /// Datos de MUESTRA (DUMMY) desde `assets/data/sample_data.json`.
@@ -18,9 +24,20 @@ class SampleLeagueRepository implements LeagueRepository {
 
   SampleLeagueRepository([AssetBundle? bundle]) : bundle = bundle ?? rootBundle;
 
+  LeagueData? _data;
+
   @override
   Future<LeagueData> load() async {
     final text = await bundle.loadString(kSampleDataAsset);
-    return LeagueData.fromJson(jsonDecode(text) as Map<String, dynamic>);
+    return _data = LeagueData.fromJson(jsonDecode(text) as Map<String, dynamic>);
+  }
+
+  /// Desde la memoria: si los datos ya se cargaron, responde al instante
+  /// (sin pasar por el esqueleto).
+  @override
+  Future<List<Match>> fixture(int round, String serieId) {
+    final data = _data;
+    if (data != null) return SynchronousFuture(data.fixture(round, serieId));
+    return load().then((d) => d.fixture(round, serieId));
   }
 }

@@ -38,6 +38,47 @@ void main() {
     }
   });
 
+  test('la tarjeta negra se distingue y su texto se lee en claro y oscuro', () {
+    for (final (name, c) in [('claro', AppColors.light), ('oscuro', AppColors.dark)]) {
+      for (final (label, text) in [
+        ('blanco', c.onHeader),
+        ('secundario', c.onHeaderMuted),
+        ('amarillo', c.brand),
+      ]) {
+        expect(contrast(text, c.blackCard), greaterThanOrEqualTo(4.5),
+            reason: '$name: $label sobre tarjeta negra');
+      }
+      // Forma visible (3:1, componente de interfaz) sobre el fondo y sobre
+      // las tarjetas (píldora "Suspendido"): por el relleno o por el borde.
+      for (final (label, under) in [
+        ('fondo', c.background),
+        ('tarjeta', c.surface),
+      ]) {
+        final best = [contrast(c.blackCard, under), contrast(c.blackCardBorder, under)]
+            .reduce((a, b) => a > b ? a : b);
+        expect(best, greaterThanOrEqualTo(3), reason: '$name: sobre $label');
+      }
+    }
+  });
+
+  test('el brillo del esqueleto se nota en claro y oscuro', () {
+    for (final (name, c) in [('claro', AppColors.light), ('oscuro', AppColors.dark)]) {
+      expect(contrast(c.skeleton, c.skeletonHighlight), greaterThan(1.1),
+          reason: name);
+      expect(c.skeletonHighlight.computeLuminance(),
+          greaterThan(c.skeleton.computeLuminance()),
+          reason: name);
+    }
+  });
+
+  test('iniciales del escudo con los tamaños del mockup', () {
+    expect(AppText.shieldInitialsSize(26), closeTo(9, 0.2));
+    expect(AppText.shieldInitialsSize(28), 10);
+    expect(AppText.shieldInitialsSize(32), 10);
+    expect(AppText.shieldInitialsSize(44), closeTo(15, 0.1));
+    expect(AppText.shieldInitialsSize(52), closeTo(16, 0.2));
+  });
+
   test('montos en pesos chilenos', () {
     expect(formatClp(BusinessRules.clubInscription), r'$50.000');
     expect(formatClp(BusinessRules.playerSubscription), r'$1.000');

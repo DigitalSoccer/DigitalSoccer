@@ -23,16 +23,6 @@ class ClubShield extends StatelessWidget {
     this.ringWidth = 2,
   });
 
-  /// Letra de las iniciales según el tamaño del escudo (valores del mockup:
-  /// 26–32 → 9–10/700, 44 → 15/800, 52 → 16/800).
-  static TextStyle initialsStyle(double size) => TextStyle(
-        fontFamily: AppFonts.family,
-        fontSize: size >= 48 ? size * 0.31 : size * 0.34,
-        fontWeight: size <= 32 ? FontWeight.w700 : FontWeight.w800,
-        height: 1,
-        color: Colors.white,
-      );
-
   @override
   Widget build(BuildContext context) {
     return Semantics(
@@ -52,7 +42,7 @@ class ClubShield extends StatelessWidget {
         child: Text(
           club.initials,
           maxLines: 1,
-          style: initialsStyle(size),
+          style: AppText.shieldInitials(context, size),
         ),
       ),
     );

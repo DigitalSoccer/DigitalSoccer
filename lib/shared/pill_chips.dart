@@ -39,15 +39,14 @@ class PillChips extends StatelessWidget {
             customBorder: const StadiumBorder(),
             onTap: () => onSelected(option),
             child: Container(
-              constraints: const BoxConstraints(minHeight: 44),
+              // 40 de alto como el mockup (`min-height: 40px`).
+              constraints: const BoxConstraints(minHeight: 40),
               alignment: Alignment.center,
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Text(
                 option,
-                style: TextStyle(
-                  fontFamily: AppFonts.family,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
+                style: AppText.chip(
+                  context,
                   color: isSelected ? c.onInverse : c.text,
                 ),
               ),

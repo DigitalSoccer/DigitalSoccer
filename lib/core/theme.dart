@@ -58,6 +58,19 @@ class AppColors extends ThemeExtension<AppColors> {
 
   final Color shadow;
 
+  /// Tarjeta negra sobre el fondo ("Turno de la fecha", píldora
+  /// "Suspendido"). En oscuro lleva borde para distinguirse del fondo y de
+  /// las tarjetas.
+  final Color blackCard;
+  final Color blackCardBorder;
+
+  /// Esqueleto de carga: bloque y brillo que lo recorre.
+  final Color skeleton;
+  final Color skeletonHighlight;
+
+  /// Texto sobre el color de un club (iniciales del escudo).
+  final Color onClub;
+
   const AppColors({
     required this.brand,
     required this.onBrand,
@@ -84,6 +97,11 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.anfaBlue,
     required this.anfaGold,
     required this.shadow,
+    required this.blackCard,
+    required this.blackCardBorder,
+    required this.skeleton,
+    required this.skeletonHighlight,
+    required this.onClub,
   });
 
   static const light = AppColors(
@@ -112,6 +130,11 @@ class AppColors extends ThemeExtension<AppColors> {
     anfaBlue: Color(0xFF1B2A7A),
     anfaGold: Color(0xFFFFE27A),
     shadow: Color(0x1A111111),
+    blackCard: Color(0xFF111111),
+    blackCardBorder: Color(0xFF111111),
+    skeleton: Color(0xFFE8E6DF),
+    skeletonHighlight: Color(0xFFF7F6F2),
+    onClub: Color(0xFFFFFFFF),
   );
 
   static const dark = AppColors(
@@ -140,6 +163,11 @@ class AppColors extends ThemeExtension<AppColors> {
     anfaBlue: Color(0xFF2A3C9E),
     anfaGold: Color(0xFFFFE27A),
     shadow: Color(0x66000000),
+    blackCard: Color(0xFF000000),
+    blackCardBorder: Color(0xFF75716A),
+    skeleton: Color(0xFF2F2C27),
+    skeletonHighlight: Color(0xFF47433C),
+    onClub: Color(0xFFFFFFFF),
   );
 
   static AppColors of(BuildContext context) =>
@@ -178,6 +206,11 @@ class AppColors extends ThemeExtension<AppColors> {
       anfaBlue: l(anfaBlue, other.anfaBlue),
       anfaGold: l(anfaGold, other.anfaGold),
       shadow: l(shadow, other.shadow),
+      blackCard: l(blackCard, other.blackCard),
+      blackCardBorder: l(blackCardBorder, other.blackCardBorder),
+      skeleton: l(skeleton, other.skeleton),
+      skeletonHighlight: l(skeletonHighlight, other.skeletonHighlight),
+      onClub: l(onClub, other.onClub),
     );
   }
 }
@@ -215,6 +248,12 @@ abstract final class AppSpacing {
   static const double screen = 16;
   static const double xl = 20;
   static const double xxl = 24;
+
+  /// Separación entre elementos de una tarjeta o fila (`gap: 10px`).
+  static const double gap = 10;
+
+  /// Relleno interior de las tarjetas de partido y de turno (14).
+  static const double card = 14;
 }
 
 /// Radios del mockup.
@@ -227,6 +266,9 @@ abstract final class AppRadius {
   /// Tarjetas destacadas ("Hazte suscriptor", menú de Más).
   static const double card = 18;
   static const double pill = 999;
+
+  /// Píldora amarilla de la pestaña activa (52×30).
+  static const double navPill = 15;
 }
 
 /// Sombras del mockup.
@@ -289,7 +331,16 @@ abstract final class AppText {
         color: color ?? context.colors.textMuted,
       );
 
-  /// Cifras grandes (marcadores, posiciones), con números tabulares.
+  /// Texto de apoyo en peso medio (500), p. ej. "Descansa y anota los
+  /// resultados".
+  static TextStyle body(BuildContext context, {double size = 12, Color? color}) =>
+      TextStyle(
+        fontFamily: AppFonts.family,
+        fontSize: size,
+        fontWeight: FontWeight.w500,
+        color: color ?? context.colors.textMuted,
+      );
+
   /// Texto en extra negrita (800) de tamaño libre: nombres en cabeceras,
   /// títulos de tarjetas, etiquetas sobre imágenes.
   static TextStyle heavy(
@@ -308,6 +359,52 @@ abstract final class AppText {
         color: color ?? context.colors.text,
       );
 
+  /// Altura de línea del rótulo de día (fija: la cabecera de día tiene un
+  /// alto calculado).
+  static const double dayLabelHeight = 1.25;
+  static const double dayLabelSize = 12;
+
+  /// Rótulo de día en mayúsculas (12/800, espaciado 0,08em), p. ej.
+  /// "SÁBADO 14 DE NOVIEMBRE".
+  static TextStyle dayLabel(BuildContext context, {Color? color}) => TextStyle(
+        fontFamily: AppFonts.family,
+        fontSize: dayLabelSize,
+        fontWeight: FontWeight.w800,
+        height: dayLabelHeight,
+        letterSpacing: 0.96,
+        color: color ?? context.colors.textMuted,
+      );
+
+  /// Texto de un chip (13/700).
+  static TextStyle chip(BuildContext context, {Color? color}) =>
+      strong(context, size: 13, color: color);
+
+  /// Etiqueta de la barra inferior (11; 800 la activa, 600 las demás).
+  static TextStyle navLabel(BuildContext context, {required bool active}) =>
+      TextStyle(
+        fontFamily: AppFonts.family,
+        fontSize: 11,
+        fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+        color: active ? context.colors.text : context.colors.textMuted,
+      );
+
+  /// Iniciales del escudo según su tamaño (valores del mockup: 26 → 9,
+  /// 28–32 → 10, ambas 700; 44 → 15/800, 52 → 16/800).
+  static TextStyle shieldInitials(BuildContext context, double size) =>
+      TextStyle(
+        fontFamily: AppFonts.family,
+        fontSize: shieldInitialsSize(size),
+        fontWeight: size <= 32 ? FontWeight.w700 : FontWeight.w800,
+        height: 1,
+        color: context.colors.onClub,
+      );
+
+  static double shieldInitialsSize(double size) {
+    if (size <= 26) return size * 0.35;
+    if (size <= 32) return 10;
+    return size >= 48 ? size * 0.31 : size * 0.34;
+  }
+
   /// Enlace de texto (13/800), subrayado si se indica.
   static TextStyle link(BuildContext context, {bool underline = false}) {
     final color = context.colors.text;
@@ -321,6 +418,7 @@ abstract final class AppText {
     );
   }
 
+  /// Cifras grandes (marcadores, posiciones, horas), con números tabulares.
   static TextStyle number(BuildContext context, {double size = 26, Color? color}) =>
       TextStyle(
         fontFamily: AppFonts.family,

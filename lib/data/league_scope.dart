@@ -39,7 +39,11 @@ class _LeagueLoaderState extends State<LeagueLoader> {
         }
         final data = snapshot.data;
         if (data == null) return widget.loading;
-        return LeagueScope(data: data, child: widget.child);
+        return LeagueScope(
+          data: data,
+          repository: widget.repository,
+          child: widget.child,
+        );
       },
     );
   }
@@ -48,13 +52,25 @@ class _LeagueLoaderState extends State<LeagueLoader> {
 class LeagueScope extends InheritedWidget {
   final LeagueData data;
 
-  const LeagueScope({super.key, required this.data, required super.child});
+  /// Para las consultas que se piden aparte (p. ej. el fixture por fecha).
+  final LeagueRepository repository;
+
+  const LeagueScope({
+    super.key,
+    required this.data,
+    required this.repository,
+    required super.child,
+  });
 
   static LeagueData of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<LeagueScope>()!.data;
 
+  static LeagueRepository repositoryOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<LeagueScope>()!.repository;
+
   @override
-  bool updateShouldNotify(LeagueScope oldWidget) => data != oldWidget.data;
+  bool updateShouldNotify(LeagueScope oldWidget) =>
+      data != oldWidget.data || repository != oldWidget.repository;
 }
 
 class _LoadError extends StatelessWidget {
