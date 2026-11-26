@@ -11,6 +11,7 @@ import '../../shared/segmented.dart';
 import '../../shared/striped_header.dart';
 import '../jugador/jugador_route.dart';
 import '../noticias/noticias_route.dart';
+import '../reglamento/reglamento_route.dart';
 import '../suscripcion/suscripcion_route.dart';
 
 /// Pestaña Más (mockup "Más"). Cambio pedido: la pantalla varía según el
@@ -108,7 +109,7 @@ class MasPage extends StatelessWidget {
       Icons.menu_book_outlined,
       'Reglamento',
       'Normas por serie y del campeonato',
-      () => open('Reglamento', 3),
+      () => openRules(context),
     );
     final playerId = session.account?.playerId;
     final hasPlayer = playerId != null;

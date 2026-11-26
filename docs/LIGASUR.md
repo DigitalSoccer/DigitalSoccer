@@ -22,7 +22,7 @@ Marca: amarillo `#FFC700`, negro `#111111`, Montserrat (incluida, OFL).
    club, barra de 5 pestañas y "Más" según el perfil.
 3. Pantallas públicas (en curso): **Inicio**, **Partidos**, **Detalle del
    partido**, **Clasificación**, **Equipos**, **Detalle del equipo**,
-   **Perfil de jugador** y **Noticias y anuncios** hechas.
+   **Perfil de jugador**, **Noticias y anuncios** y **Reglamento** hechas.
 4. Turno y papeleta.
 5. Administrador.
 
@@ -38,7 +38,24 @@ Marca: amarillo `#FFC700`, negro `#111111`, Montserrat (incluida, OFL).
 - La tabla y las estadísticas se **calculan** desde los resultados
   (`LeagueData.standings`, `playerStats`); nunca se escriben a mano.
 - La etiqueta "Datos de ejemplo" se apaga con `kUsingSampleData`
-  (`lib/core/config.dart`).
+  (`lib/core/config.dart`). Va arriba al centro, en una **franja propia**
+  que se suma a la zona segura superior (`MediaQuery.padding.top`): las
+  cabeceras, que ya la respetan, bajan su contenido y su fondo pasa por
+  detrás de la etiqueta, así no tapa títulos ni botones (antes chocaba con
+  el título de las pantallas con "Volver"). El alto de la franja se mide
+  con la letra del usuario. Al apagar la bandera la franja desaparece y las
+  pantallas quedan con las medidas del mockup. Sus medidas vienen del tema.
+- **Lector de pantalla**: las filas y botones que se anuncian con una sola
+  etiqueta (`excludeSemantics`) llevan también la acción de toque en esa
+  etiqueta; si no, con TalkBack o VoiceOver el doble toque no hacía nada
+  (tarjetas de Equipos, filas de la Tabla, del plantel, de Partidos y del
+  Reglamento, barra inferior, selector de club, redes, campana y botones
+  redondos).
+- **Enlaces externos**: un solo lanzador para toda la app
+  (`ExternalLinks.launcher` y `openExternal`, `lib/shared/external_link.dart`),
+  usado por las redes del club y los documentos del reglamento. Las pruebas
+  lo reemplazan en ese único punto. Si la pantalla se cierra antes de que
+  termine, no avisa.
 
 ### Decisiones sobre los datos dummy (2026-11-09)
 
@@ -308,7 +325,9 @@ Marca: amarillo `#FFC700`, negro `#111111`, Montserrat (incluida, OFL).
 - Modo oscuro: la tarjeta del jugador (y la de "Próximo partido" de
   Inicio) lleva un borde por fuera (`AppColors.raisedBorder`,
   transparente en claro) para separarse del fondo; el aviso de suspensión
-  dibuja su borde por fuera, así el relleno es 12/14 como el mockup. Los
+  (como toda tarjeta negra, `AppBorders.blackCard`) lleva borde solo en
+  oscuro y por fuera, así el relleno es 12/14 como el mockup; en claro no
+  tiene borde y mide lo del mockup. Los
   cuadros de la asistencia bloqueada usan `AppColors.lockedBox`, que se ve
   tras la atenuación.
 - Escudos (`ClubShield`, todos): las iniciales nunca se parten; con letra
@@ -353,6 +372,46 @@ Marca: amarillo `#FFC700`, negro `#111111`, Montserrat (incluida, OFL).
 - TODO(decisión), texto mínimo (lista en "Decisiones pendientes del
   equipo").
 
+## Reglamento (etapa 3)
+
+- Como el mockup "Reglamento" (aprobado sin cambios: "Buscador,
+  Descargable de reglamentos"): cabecera blanca con "Volver", el título y
+  el buscador "Buscar en el reglamento"; tarjeta negra "Reglamento
+  Caupolicán Chiguayante" y la lista de documentos con su ícono, el nombre,
+  "Actualizado el 15 mar 2019" y la flecha de descarga (íconos de libro
+  cerrado y de flecha sobre una línea, los más cercanos del mockup). La
+  tarjeta negra mide 358 a 390 px y lo mismo en claro y en oscuro (en
+  oscuro suma su borde por fuera).
+- Muestra los 12 documentos de los datos (los 6 del mockup más una versión
+  por serie), en el orden del archivo. La fecha va como el mockup ("12 sep
+  2019", `dayMonthYear`); la fecha corta de Inicio sigue con "sept".
+- Los documentos ya vienen cargados con la liga (sección `documentos`): no
+  hay esqueleto ni error de carga propios, como en Equipos.
+- **Buscador**: filtra mientras se escribe, solo por el título, sin
+  distinguir mayúsculas, tildes ni puntuación (`matchesSearch`, el mismo de
+  Equipos). La tarjeta negra no cambia al buscar. El campo es el mismo
+  componente que el de Equipos (`SearchField`, `lib/shared/`).
+- **Descarga**: tocar un documento abre su archivo fuera de la app con
+  el lanzador compartido (`openExternal`: navegador o visor de PDF); la
+  app no descarga ni genera nada. Una URL vacía o con solo espacios cuenta
+  como sin archivo (`RuleDocument.hasFile`). Las URL son de ejemplo
+  (`example.com`). Si no se puede abrir, avisa "No pudimos abrir el
+  enlace.". Femenina y Valor del arbitraje no tienen archivo: la fila se
+  ve igual y al tocarla avisa "Este documento aún no está disponible.".
+  TODO(asociación): documentos oficiales por recibir; cuando lleguen solo
+  cambian los datos.
+- Se abre desde un único punto (`openRules`): Más → "Reglamento", para
+  todos los perfiles, **siempre dentro de la pestaña Más** con la barra a
+  la vista (como Noticias). "Volver", el atrás del teléfono y tocar Más
+  vuelven al menú; cambiar de pestaña conserva la pantalla y la búsqueda.
+  El panel de administración del mockup también enlaza aquí ("Subir y
+  actualizar documentos"); se conecta en su etapa.
+- El mockup no tiene lector ni detalle de artículos, así que no se
+  implementa.
+- Con letra grande las filas crecen en alto (mínimo 68, como el mockup).
+- TODO(decisión), texto mínimo (lista en "Decisiones pendientes del
+  equipo").
+
 ## Agentes del proyecto
 
 `CLAUDE.md` tiene las reglas y `.claude/agents/` cuatro agentes por rol:
@@ -367,7 +426,8 @@ y radios desde el tema) y los agentes se ajustaron.
 
 Significado de los 0 en Honor, criterio de desempate (hoy: comparten
 posición y se ordenan por nombre), fixture real, puntos de las otras
-series, acceso del turno, medio de pago, escudos oficiales, si un
+series, acceso del turno, medio de pago, escudos oficiales, documentos
+oficiales del reglamento (hoy URL de ejemplo), si un
 resultado "por validar" se muestra al público en el detalle del partido
 (hoy sí, con la etiqueta "POR VALIDAR") y las fechas de suspensión por roja
 y por acumulación de amarillas (hoy: una fecha por roja, en el partido
@@ -467,3 +527,17 @@ defecto):
   y ANUNCIO).
 - Tono amarillo (no está en el mockup): la etiqueta va invertida, negra
   con texto amarillo, para que se vea sobre el afiche.
+
+Reglamento (casos que el mockup no dibuja, con opción por defecto):
+
+- Búsqueda solo por el título. Para buscar por tema ("tarjeta roja" →
+  "Campeonato") harían falta palabras clave por documento en los datos.
+- Documento sin archivo: la fila se ve igual (con la flecha) y al tocarla
+  avisa "Este documento aún no está disponible."; el lector de pantalla
+  anuncia "Aún no disponible" en vez de "Descargar".
+- Archivo que no se puede abrir: "No pudimos abrir el enlace." (como las
+  redes del club).
+- Búsqueda sin resultados: "Sin resultados" y "Ningún documento coincide
+  con "…".", con el diseño del aviso vacío, bajo la tarjeta negra.
+- Sin documentos: "Aún no hay documentos" y "Aquí aparecerán los
+  reglamentos de la liga.", bajo la tarjeta negra.

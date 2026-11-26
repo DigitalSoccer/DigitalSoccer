@@ -30,6 +30,8 @@ class RoundIconButton extends StatelessWidget {
       enabled: enabled,
       label: label,
       excludeSemantics: true,
+      // La acción de toque va aquí: `excludeSemantics` descarta la del hijo.
+      onTap: onTap,
       child: Material(
         color: c.surface,
         shape: CircleBorder(side: BorderSide(color: c.borderStrong)),

@@ -6,7 +6,7 @@ import '../../data/league_scope.dart';
 import '../../shared/club_shield.dart';
 import '../../shared/empty_notice.dart';
 import '../../shared/fitted_name.dart';
-import '../../shared/focus_outline.dart';
+import '../../shared/search_field.dart';
 import '../../shared/text_search.dart';
 import '../club/club_route.dart';
 import '../inicio/inicio_page.dart';
@@ -221,70 +221,16 @@ class _Header extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: AppSpacing.md),
-                _SearchField(query: query, focusNode: focusNode),
+                // Buscador "Buscar club" (mismo componente que el reglamento).
+                SearchField(
+                  fieldKey: const ValueKey('equipos-buscador'),
+                  controller: query,
+                  focusNode: focusNode,
+                  hintText: 'Buscar club',
+                ),
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Buscador "Buscar club": fondo como la pantalla, borde de 1,5, lupa a la
-/// izquierda. Busca mientras se escribe.
-class _SearchField extends StatelessWidget {
-  final TextEditingController query;
-  final FocusNode focusNode;
-
-  const _SearchField({required this.query, required this.focusNode});
-
-  /// Ancho de la lupa con su margen: el texto empieza a 42 dentro del borde
-  /// de 1,5 (`padding-left: 42px`, 43,5 desde afuera); Material 3 agrega
-  /// `AppSizes.inputPrefixGap` entre la lupa y el texto.
-  static const double _prefixWidth =
-      AppSizes.searchBorder + AppSpacing.searchIndent - AppSizes.inputPrefixGap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    // Radio y borde vienen del tema. Con el foco, el borde no cambia y se
-    // agrega el contorno por fuera, como en el mockup.
-    final border = Theme.of(context).inputDecorationTheme.enabledBorder;
-    return FocusOutline(
-      focusNode: focusNode,
-      radius: AppRadius.md,
-      child: TextField(
-        key: const ValueKey('equipos-buscador'),
-        controller: query,
-        focusNode: focusNode,
-        autocorrect: false,
-        textInputAction: TextInputAction.search,
-        textAlignVertical: TextAlignVertical.center,
-        style: AppText.searchField(context),
-        onSubmitted: (_) => focusNode.unfocus(),
-        decoration: InputDecoration(
-          hintText: 'Buscar club',
-          hintStyle: AppText.searchField(context, color: c.textFaint),
-          fillColor: c.background,
-          constraints: const BoxConstraints(minHeight: AppSizes.searchField),
-          contentPadding: const EdgeInsetsDirectional.only(end: AppSpacing.lg),
-          prefixIcon: Padding(
-            padding: const EdgeInsetsDirectional.only(
-              start: AppSpacing.card,
-              end: _prefixWidth - AppSpacing.card - AppSizes.searchIcon,
-            ),
-            child: Icon(
-              Icons.search_rounded,
-              size: AppSizes.searchIcon,
-              color: c.textMuted,
-            ),
-          ),
-          prefixIconConstraints: const BoxConstraints(
-            minWidth: _prefixWidth,
-            minHeight: AppSizes.searchField,
-          ),
-          focusedBorder: border,
         ),
       ),
     );
@@ -376,6 +322,8 @@ class _ClubCard extends StatelessWidget {
       button: true,
       label: club.name,
       excludeSemantics: true,
+      // La acción de toque va aquí: `excludeSemantics` descarta la del hijo.
+      onTap: onTap,
       child: Material(
         color: c.surface,
         clipBehavior: Clip.antiAlias,

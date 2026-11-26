@@ -453,6 +453,8 @@ class _Row extends StatelessWidget {
       button: true,
       label: label,
       excludeSemantics: true,
+      // La acción de toque va aquí: `excludeSemantics` descarta la del hijo.
+      onTap: onTap,
       child: Material(
         type: own ? MaterialType.canvas : MaterialType.transparency,
         color: own ? c.ownTeam : null,

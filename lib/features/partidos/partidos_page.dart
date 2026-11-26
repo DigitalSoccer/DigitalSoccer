@@ -607,6 +607,8 @@ class _MatchCard extends StatelessWidget {
       button: true,
       label: label,
       excludeSemantics: true,
+      // La acción de toque va aquí: `excludeSemantics` descarta la del hijo.
+      onTap: onTap,
       child: ClipRRect(
         borderRadius: radius,
         child: Stack(

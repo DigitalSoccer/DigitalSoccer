@@ -284,6 +284,9 @@ void main() {
 
     final target = find.text('Hazte suscriptor');
     await tester.scrollUntilVisible(target, 200, scrollable: mainScroll);
+    // Construido en el área de caché no basta: se trae a la vista.
+    await tester.ensureVisible(target);
+    await tester.pumpAndSettle();
     await tester.tap(target);
     await tester.pumpAndSettle();
     final page = find.byType(ComingSoon);

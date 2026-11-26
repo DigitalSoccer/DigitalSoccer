@@ -40,17 +40,31 @@ class RuleDocument {
   final String title;
   final DateTime updated;
 
+  /// Archivo del documento: opcional (DUMMY, URL ficticia en example.com).
+  /// `null` si aún no hay archivo.
+  /// TODO(asociación): documentos oficiales por recibir.
+  final String? url;
+
   const RuleDocument({
     required this.id,
     required this.title,
     required this.updated,
+    this.url,
   });
 
-  factory RuleDocument.fromJson(Map<String, dynamic> json) => RuleDocument(
-        id: json['id'] as String,
-        title: json['titulo'] as String,
-        updated: DateTime.parse(json['actualizado'] as String),
-      );
+  /// Tiene archivo: una URL vacía o con solo espacios cuenta como sin
+  /// archivo, también si el objeto se arma directo (sin `fromJson`).
+  bool get hasFile => url?.trim().isNotEmpty ?? false;
+
+  factory RuleDocument.fromJson(Map<String, dynamic> json) {
+    final url = (json['url'] as String?)?.trim();
+    return RuleDocument(
+      id: json['id'] as String,
+      title: json['titulo'] as String,
+      updated: DateTime.parse(json['actualizado'] as String),
+      url: url == null || url.isEmpty ? null : url,
+    );
+  }
 }
 
 /// Perfiles de la app. El visitante no tiene cuenta.

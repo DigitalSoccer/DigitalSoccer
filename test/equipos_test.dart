@@ -328,6 +328,25 @@ void main() {
       expect(shownIds(tester), ['ja']);
     });
 
+    testWidgets('con el lector de pantalla, el doble toque abre el club',
+        (tester) async {
+      final handle = tester.ensureSemantics();
+      visitor('bo');
+      phone(tester);
+      await openEquipos(tester);
+      await type(tester, 'jack');
+
+      final club = data.club('ja')!;
+      tester.semantics.tap(find.semantics.byPredicate(
+          (n) => n.label == club.name && n.getSemanticsData().hasAction(
+              SemanticsAction.tap)));
+      await tester.pumpAndSettle();
+      final detail = find.byType(ClubPage);
+      expect(detail, findsOneWidget);
+      expect(tester.widget<ClubPage>(detail).club.id, 'ja');
+      handle.dispose();
+    });
+
     testWidgets('el atrás del teléfono y la pestaña Equipos vuelven a la '
         'grilla', (tester) async {
       visitor('bo');

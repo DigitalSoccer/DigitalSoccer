@@ -67,6 +67,8 @@ class AppBottomNav extends StatelessWidget {
       selected: active,
       label: item.label,
       excludeSemantics: true,
+      // La acción de toque va aquí: `excludeSemantics` descarta la del hijo.
+      onTap: () => onSelected(index),
       child: InkWell(
         onTap: () => onSelected(index),
         child: Column(

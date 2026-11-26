@@ -1,6 +1,6 @@
 {
   "_nota": "Datos de MUESTRA de la app Liga SUR, generados por tool/generate_sample_data.dart (semilla 2026). Todo es DUMMY salvo lo indicado en \"origen\". Reemplazar por los datos oficiales detrás de la capa de repositorio.",
-  "origen": {"real":["clubes: nombre, nombreCompleto, iniciales y color (mockup aprobado)","puntosReales: Honor, Primera, Segunda y Senior (planilla ANFA)"],"porConfirmar":["clubes.cancha (planilla anterior)"],"dummy":["fechas, partidos, resultados, goles y tarjetas","jugadores (nombres ficticios), alineaciones y asistencia (el expulsado no juega el partido siguiente de su equipo)","árbitros, noticias, documentos, usuarios, inscripciones","clubes.redes: opcionales (solo algunos clubes, algunos con una sola red); URL ficticias en example.com, no son cuentas reales","usuarios.suscripcion: estado de la suscripción de las cuentas con jugador (activa | ninguna), separado del perfil; pago simulado","usuarios.jugador de la cuenta de turno: un jugador ficticio del club en turno","beneficios: catálogo de la suscripción con los textos de los mockups Suscripción (resumen) y Jugador (titulo, detalle); por confirmar"],"calculado":["tabla, posición y diferencia con el líder: desde los partidos finalizados","jugadores suspendidos: expulsados en el último partido finalizado de su equipo en la serie que aún no juegan un partido posterior (por validar o pendiente de papeleta); el turno y un partido suspendido no cumplen la fecha"]},
+  "origen": {"real":["clubes: nombre, nombreCompleto, iniciales y color (mockup aprobado)","puntosReales: Honor, Primera, Segunda y Senior (planilla ANFA)"],"porConfirmar":["clubes.cancha (planilla anterior)"],"dummy":["fechas, partidos, resultados, goles y tarjetas","jugadores (nombres ficticios), alineaciones y asistencia (el expulsado no juega el partido siguiente de su equipo)","árbitros, noticias, documentos, usuarios, inscripciones","clubes.redes: opcionales (solo algunos clubes, algunos con una sola red); URL ficticias en example.com, no son cuentas reales","usuarios.suscripcion: estado de la suscripción de las cuentas con jugador (activa | ninguna), separado del perfil; pago simulado","usuarios.jugador de la cuenta de turno: un jugador ficticio del club en turno","documentos.url: opcional (casi todos; algunos sin archivo); URL ficticias en example.com, no son los documentos oficiales","beneficios: catálogo de la suscripción con los textos de los mockups Suscripción (resumen) y Jugador (titulo, detalle); por confirmar"],"calculado":["tabla, posición y diferencia con el líder: desde los partidos finalizados","jugadores suspendidos: expulsados en el último partido finalizado de su equipo en la serie que aún no juegan un partido posterior (por validar o pendiente de papeleta); el turno y un partido suspendido no cumplen la fecha"]},
   "meta": {"temporada":2026,"fechasTotales":34,"fechasValidadas":20,"fechaEnCarga":21},
   "series": [
     {"id":"honor","nombre":"Honor","orden":1},
@@ -5107,17 +5107,17 @@
     {"id":"n6","tipo":"noticia","tono":"azul","fecha":"2026-10-26","titulo":"Taller para turnos y delegados","resumen":"La directiva capacita a los clubes en el uso de la papeleta digital."}
   ],
   "documentos": [
-    {"id":"d1","titulo":"Segunda Infantil","actualizado":"2019-03-15"},
-    {"id":"d2","titulo":"Primera Infantil","actualizado":"2019-06-23"},
-    {"id":"d3","titulo":"Juveniles","actualizado":"2019-09-12"},
-    {"id":"d4","titulo":"Serie Honor","actualizado":"2019-09-12"},
-    {"id":"d5","titulo":"Primera","actualizado":"2019-09-12"},
-    {"id":"d6","titulo":"Segunda","actualizado":"2019-09-12"},
-    {"id":"d7","titulo":"Senior","actualizado":"2019-09-12"},
-    {"id":"d8","titulo":"S. Senior","actualizado":"2019-09-12"},
-    {"id":"d9","titulo":"H. Ortiz","actualizado":"2019-09-12"},
+    {"id":"d1","titulo":"Segunda Infantil","actualizado":"2019-03-15","url":"https://example.com/reglamento/ligasur-d1-ejemplo.pdf"},
+    {"id":"d2","titulo":"Primera Infantil","actualizado":"2019-06-23","url":"https://example.com/reglamento/ligasur-d2-ejemplo.pdf"},
+    {"id":"d3","titulo":"Juveniles","actualizado":"2019-09-12","url":"https://example.com/reglamento/ligasur-d3-ejemplo.pdf"},
+    {"id":"d4","titulo":"Serie Honor","actualizado":"2019-09-12","url":"https://example.com/reglamento/ligasur-d4-ejemplo.pdf"},
+    {"id":"d5","titulo":"Primera","actualizado":"2019-09-12","url":"https://example.com/reglamento/ligasur-d5-ejemplo.pdf"},
+    {"id":"d6","titulo":"Segunda","actualizado":"2019-09-12","url":"https://example.com/reglamento/ligasur-d6-ejemplo.pdf"},
+    {"id":"d7","titulo":"Senior","actualizado":"2019-09-12","url":"https://example.com/reglamento/ligasur-d7-ejemplo.pdf"},
+    {"id":"d8","titulo":"S. Senior","actualizado":"2019-09-12","url":"https://example.com/reglamento/ligasur-d8-ejemplo.pdf"},
+    {"id":"d9","titulo":"H. Ortiz","actualizado":"2019-09-12","url":"https://example.com/reglamento/ligasur-d9-ejemplo.pdf"},
     {"id":"d10","titulo":"Femenina","actualizado":"2020-03-02"},
-    {"id":"d11","titulo":"Campeonato","actualizado":"2019-09-12"},
+    {"id":"d11","titulo":"Campeonato","actualizado":"2019-09-12","url":"https://example.com/reglamento/ligasur-d11-ejemplo.pdf"},
     {"id":"d12","titulo":"Valor del arbitraje","actualizado":"2019-09-12"}
   ],
   "beneficios": [

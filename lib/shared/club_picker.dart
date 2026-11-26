@@ -66,6 +66,8 @@ class _ClubOption extends StatelessWidget {
       selected: selected,
       label: club.name,
       excludeSemantics: true,
+      // La acción de toque va aquí: `excludeSemantics` descarta la del hijo.
+      onTap: onTap,
       child: Material(
         color: selected ? c.brandSoft : c.surface,
         shape: RoundedRectangleBorder(

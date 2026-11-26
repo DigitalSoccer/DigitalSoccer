@@ -495,6 +495,39 @@ void main() {
     expect(turno.clubId, data.round(data.currentRound)!.turnoClubId);
   });
 
+  group('reglamento', () {
+    test('documentos: URL ficticias, algunos con archivo y otros sin él', () {
+      final withUrl = data.documents.where((d) => d.url != null).toList();
+      expect(withUrl, isNotEmpty);
+      expect(data.documents.where((d) => d.url == null), isNotEmpty);
+      for (final d in withUrl) {
+        expect(d.hasFile, isTrue);
+        final uri = Uri.parse(d.url!);
+        expect(uri.scheme, 'https', reason: d.url);
+        expect(uri.host, 'example.com', reason: 'URL ficticia: ${d.url}');
+      }
+      // Sin archivo = sin la clave en el JSON.
+      for (final raw
+          in (json['documentos'] as List).cast<Map<String, dynamic>>()) {
+        final doc = data.documents.firstWhere((d) => d.id == raw['id']);
+        expect(raw.containsKey('url'), doc.hasFile, reason: doc.id);
+      }
+      final dummy = ((json['origen'] as Map)['dummy'] as List).join(' ');
+      expect(dummy, contains('documentos.url'));
+    });
+
+    test('una URL vacía o con espacios se lee como sin archivo', () {
+      RuleDocument parse(Object? url) => RuleDocument.fromJson({
+            'id': 'x', 'titulo': 'X', 'actualizado': '2019-09-12',
+            if (url != null) 'url': url,
+          });
+      expect(parse(null).url, isNull);
+      expect(parse('   ').url, isNull);
+      expect(parse(' https://example.com/a.pdf ').url,
+          'https://example.com/a.pdf');
+    });
+  });
+
   group('perfil de jugador y suscripción', () {
     UserAccount account(Profile profile) =>
         data.users.firstWhere((u) => u.profile == profile);

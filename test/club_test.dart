@@ -15,6 +15,7 @@ import 'package:anfa_chiguayante/shared/app_bottom_nav.dart';
 import 'package:anfa_chiguayante/shared/club_shield.dart';
 import 'package:anfa_chiguayante/shared/coming_soon.dart';
 import 'package:anfa_chiguayante/shared/empty_notice.dart';
+import 'package:anfa_chiguayante/shared/external_link.dart';
 import 'package:anfa_chiguayante/shared/pill_chips.dart';
 import 'package:anfa_chiguayante/shared/skeleton.dart';
 import 'package:anfa_chiguayante/shared/striped_header.dart';
@@ -302,18 +303,19 @@ void main() {
     final launched = <Uri>[];
     var launchResult = true;
     var launchError = false;
-    final original = ClubPage.launchSocial;
+    // Se corta en el único lanzador de la app (`ExternalLinks`).
+    final original = ExternalLinks.launcher;
     setUp(() {
       launched.clear();
       launchResult = true;
       launchError = false;
-      ClubPage.launchSocial = (url) async {
+      ExternalLinks.launcher = (url) async {
         launched.add(url);
         if (launchError) throw Exception('sin navegador');
         return launchResult;
       };
     });
-    tearDown(() => ClubPage.launchSocial = original);
+    tearDown(() => ExternalLinks.launcher = original);
 
     testWidgets('con las dos: Facebook y luego Instagram', (tester) async {
       phone(tester);
@@ -403,6 +405,32 @@ void main() {
       expect(find.text(ClubPage.socialNotice), findsOneWidget);
       await tester.pumpAndSettle();
       expect(page, findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('si se sale antes de que termine, no avisa ni falla', (
+      tester,
+    ) async {
+      final pending = Completer<bool>();
+      ExternalLinks.launcher = (url) {
+        launched.add(url);
+        return pending.future;
+      };
+      visitor('bo');
+      phone(tester);
+      await pumpApp(tester);
+      await openFromTeams(tester, 'mg');
+      await tester.tap(social(SocialNetwork.facebook));
+      await tester.pump();
+      expect(launched, hasLength(1));
+
+      // Atrás del teléfono antes de que el lanzador responda.
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(page, findsNothing);
+      pending.complete(false);
+      await tester.pumpAndSettle();
+      expect(find.text(ClubPage.socialNotice), findsNothing);
       expect(tester.takeException(), isNull);
     });
 

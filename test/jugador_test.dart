@@ -716,6 +716,9 @@ void main() {
     final deco = notice.decoration! as BoxDecoration;
     expect(deco.color, AppColors.dark.blackCard);
     expect(deco.border, isNotNull);
+    final darkBorder = deco.border! as Border;
+    expect(darkBorder.top.color, AppColors.dark.blackCardBorder);
+    expect(darkBorder.top.strokeAlign, BorderSide.strokeAlignOutside);
     expect(tester.takeException(), isNull);
   });
 
@@ -955,9 +958,10 @@ void main() {
       );
       expect(text.top - box.top, greaterThanOrEqualTo(AppSpacing.md));
       expect(box.bottom - text.bottom, greaterThanOrEqualTo(AppSpacing.md));
+      // En claro no lleva borde (mide lo del mockup); en oscuro va por fuera.
       final border = (container.decoration! as BoxDecoration).border!
           as Border;
-      expect(border.top.strokeAlign, BorderSide.strokeAlignOutside);
+      expect(border, const Border());
     });
 
     testWidgets('tarjeta del jugador: borde solo en oscuro, mismas medidas',

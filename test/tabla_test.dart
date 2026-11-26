@@ -527,6 +527,30 @@ void main() {
     expect(page, findsOneWidget);
   });
 
+  testWidgets('con el lector de pantalla, el doble toque abre el club', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    visitor('bo');
+    phone(tester);
+    await openTabla(tester);
+
+    final leader = data.standings('primera').first;
+    tester.semantics.tap(
+      find.semantics.byPredicate(
+        (n) =>
+            n.label.startsWith('Posición ${leader.position}. '
+                '${leader.club.name}. ') &&
+            n.getSemanticsData().hasAction(SemanticsAction.tap),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final detail = find.byType(ClubPage);
+    expect(detail, findsOneWidget);
+    expect(tester.widget<ClubPage>(detail).club.id, leader.club.id);
+    handle.dispose();
+  });
+
   testWidgets('"Ver tabla completa" de Inicio abre la tabla', (tester) async {
     visitor('bo');
     phone(tester);

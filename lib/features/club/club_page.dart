@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/session.dart';
 import '../../core/theme.dart';
@@ -7,6 +6,7 @@ import '../../data/league_data.dart';
 import '../../data/league_scope.dart';
 import '../../shared/club_shield.dart';
 import '../../shared/empty_notice.dart';
+import '../../shared/external_link.dart';
 import '../../shared/fitted_name.dart';
 import '../../shared/header_back_button.dart';
 import '../../shared/pill_chips.dart';
@@ -46,15 +46,6 @@ class ClubPage extends StatefulWidget {
   /// Aviso si la red social no se pudo abrir.
   /// TODO(decisión): texto mínimo; el mockup no dibuja el error.
   static const String socialNotice = 'No pudimos abrir el enlace.';
-
-  /// Abre el enlace de una red social fuera de la app (navegador o la app de
-  /// la red). Devuelve `false` si no se pudo. Se reemplaza en las pruebas.
-  /// Hoy las URL son de ejemplo (dummy, `example.com`): cuando existan las
-  /// cuentas reales de los clubes, solo cambian los datos.
-  static Future<bool> Function(Uri url) launchSocial = _launchExternal;
-
-  static Future<bool> _launchExternal(Uri url) =>
-      launchUrl(url, mode: LaunchMode.externalApplication);
 
   /// TODO(decisión): el mockup no dibuja un plantel vacío; texto mínimo (el
   /// pie del mockup ya explica cuándo se carga).
@@ -174,22 +165,12 @@ class _ClubPageState extends State<ClubPage> {
 
   void _retry() => setState(_load);
 
-  Future<void> _openSocial(SocialLink link) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final url = Uri.tryParse(link.url);
-    var opened = false;
-    if (url != null) {
-      try {
-        opened = await ClubPage.launchSocial(url);
-      } catch (_) {
-        opened = false;
-      }
-    }
-    if (opened || !mounted) return;
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text(ClubPage.socialNotice)));
-  }
+  /// Abre la red fuera de la app (navegador o la app de la red) con el
+  /// lanzador compartido (`openExternal`). Hoy las URL son de ejemplo
+  /// (dummy, `example.com`): cuando existan las cuentas reales de los
+  /// clubes, solo cambian los datos.
+  Future<void> _openSocial(SocialLink link) =>
+      openExternal(context, link.url, ClubPage.socialNotice);
 
   @override
   Widget build(BuildContext context) {
@@ -470,6 +451,8 @@ class _SocialButton extends StatelessWidget {
       button: true,
       label: '${link.label} de $clubName',
       excludeSemantics: true,
+      // La acción de toque va aquí: `excludeSemantics` descarta la del hijo.
+      onTap: onTap,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
@@ -829,6 +812,8 @@ class _PlayerRow extends StatelessWidget {
         if (entry.suspended) 'Suspendido',
       ].join('. '),
       excludeSemantics: true,
+      // La acción de toque va aquí: `excludeSemantics` descarta la del hijo.
+      onTap: onTap,
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(

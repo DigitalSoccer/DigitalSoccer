@@ -345,6 +345,8 @@ class _BellButton extends StatelessWidget {
       button: true,
       label: 'Noticias y anuncios',
       excludeSemantics: true,
+      // La acción de toque va aquí: `excludeSemantics` descarta la del hijo.
+      onTap: onTap,
       child: Material(
         color: Colors.transparent,
         shape: CircleBorder(side: BorderSide(color: c.headerLine)),
@@ -869,6 +871,8 @@ class _SubscribeCard extends StatelessWidget {
         label: 'Hazte suscriptor. Tu perfil con foto y estadísticas, y '
             'acceso a premios.',
         excludeSemantics: true,
+        // La acción de toque va aquí: `excludeSemantics` descarta la del hijo.
+        onTap: onTap,
         child: Material(
           color: c.brand,
           borderRadius: BorderRadius.circular(AppRadius.card),

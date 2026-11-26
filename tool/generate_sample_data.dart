@@ -763,6 +763,29 @@ const documents = [
   ['d12', 'Valor del arbitraje', '2019-09-12'],
 ];
 
+/// Archivo de cada documento: DUMMY, URL ficticia en el dominio reservado
+/// example.com (como las redes de los clubes). Casi todos lo tienen; estos
+/// quedan sin archivo (sin la clave en el JSON) para probar el aviso.
+/// TODO(asociación): documentos oficiales por recibir.
+const documentsWithoutFile = {'d10', 'd12'};
+
+String fakeDocumentUrl(String id) =>
+    'https://example.com/reglamento/ligasur-$id-ejemplo.pdf';
+
+void verifyDocuments() {
+  final ids = {for (final d in documents) d[0]};
+  if (!ids.containsAll(documentsWithoutFile) ||
+      documentsWithoutFile.isEmpty ||
+      documentsWithoutFile.length >= documents.length) {
+    throw StateError('Documentos: deben quedar algunos con y sin archivo');
+  }
+  for (final id in ids.difference(documentsWithoutFile)) {
+    if (Uri.parse(fakeDocumentUrl(id)).host != 'example.com') {
+      throw StateError('URL de documento real: $id');
+    }
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Beneficios de la suscripción: DUMMY. Una sola lista para las dos pantallas
 // que los muestran, con los textos EXACTOS de los mockups:
@@ -946,6 +969,7 @@ void main() {
   final freePlayer = squads['ap|femenina']![3];
   final turnoPlayer = pickTurnoPlayer(turnoClub);
   verifyBenefits();
+  verifyDocuments();
 
   // Cuentas de PRUEBA para el ingreso simulado (no hay autenticación real).
   // `suscripcion` (DUMMY, solo en cuentas con jugador) va separada del
@@ -995,6 +1019,8 @@ void main() {
             'jugador (activa | ninguna), separado del perfil; pago simulado',
         'usuarios.jugador de la cuenta de turno: un jugador ficticio del '
             'club en turno',
+        'documentos.url: opcional (casi todos; algunos sin archivo); URL '
+            'ficticias en example.com, no son los documentos oficiales',
         'beneficios: catálogo de la suscripción con los textos de los '
             'mockups Suscripción (resumen) y Jugador (titulo, detalle); '
             'por confirmar',
@@ -1079,7 +1105,13 @@ void main() {
     'noticias': news,
     'documentos': [
       for (final d in documents)
-        {'id': d[0], 'titulo': d[1], 'actualizado': d[2]},
+        {
+          'id': d[0],
+          'titulo': d[1],
+          'actualizado': d[2],
+          // DUMMY. TODO(asociación): documentos oficiales por recibir.
+          if (!documentsWithoutFile.contains(d[0])) 'url': fakeDocumentUrl(d[0]),
+        },
     ],
     'beneficios': benefits,
     'usuarios': users,

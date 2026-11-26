@@ -378,6 +378,17 @@ abstract final class AppSpacing {
 
   /// Sobre la sección "Noticias y anuncios" de Inicio (`padding-top: 22px`).
   static const double homeNewsTop = 22;
+
+  /// Reglamento: relleno de la fila de un documento (`padding: 0 16px`) y
+  /// separación entre filas (`gap: 10px`), las del mockup.
+  static const double documentX = lg;
+  static const double documentGap = gap;
+
+  /// Etiqueta "Datos de ejemplo": relleno de la píldora (10 a los lados, 4
+  /// arriba y abajo) y margen sobre y bajo ella dentro de su franja.
+  static const double sampleBadgeX = 10;
+  static const double sampleBadgeY = 4;
+  static const double sampleBadgeMargin = 4;
 }
 
 /// Opacidades del mockup.
@@ -389,6 +400,9 @@ abstract final class AppOpacity {
   /// (bloqueados). No está en el mockup; se usa la misma atenuación.
   /// TODO(decisión): cómo se ve lo bloqueado sin suscripción.
   static const double locked = dimmed;
+
+  /// Fondo de la etiqueta "Datos de ejemplo" (el color invertido, al 85 %).
+  static const double sampleBadge = 0.85;
 }
 
 /// Tamaños fijos del mockup (alto mínimo de filas, anchos de columnas,
@@ -547,6 +561,16 @@ abstract final class AppSizes {
   /// Tarjeta de noticia de Inicio: ancho (220) y alto del afiche (96).
   static const double homeNewsCard = 220;
   static const double homeNewsImage = 96;
+
+  /// Reglamento: círculo amarillo de la tarjeta negra (44, ícono 22), fila
+  /// de un documento (alto mínimo 68), su cuadro amarillo suave (40, ícono
+  /// 20) y la flecha de descarga (20).
+  static const double rulesHeroCircle = 44;
+  static const double rulesHeroIcon = 22;
+  static const double documentRow = 68;
+  static const double documentIconBox = 40;
+  static const double documentIcon = 20;
+  static const double downloadIcon = 20;
 }
 
 /// Radios del mockup.
@@ -579,6 +603,10 @@ abstract final class AppRadius {
   /// Cuadro de una fecha en la asistencia (8) y muestra de la leyenda (4).
   static const double attendanceBox = 8;
   static const double legendSwatch = 4;
+
+  /// Cuadro del ícono de un documento del reglamento (`border-radius:
+  /// 12px`).
+  static const double iconBox = 12;
 }
 
 /// Bordes que no están en el mockup claro y separan en oscuro.
@@ -591,14 +619,18 @@ abstract final class AppBorders {
         strokeAlign: BorderSide.strokeAlignOutside,
       );
 
-  /// Borde de la tarjeta negra ([AppColors.blackCardBorder], igual al
-  /// relleno en claro), por fuera: el relleno interior sigue siendo el del
-  /// mockup.
-  static Border blackCard(BuildContext context) => Border.all(
-        color: context.colors.blackCardBorder,
-        width: AppSizes.cardBorder,
-        strokeAlign: BorderSide.strokeAlignOutside,
-      );
+  /// Borde de la tarjeta negra: solo en oscuro ([AppColors.blackCardBorder],
+  /// por fuera, para separarla del fondo; el relleno interior sigue siendo
+  /// el del mockup). En claro no lleva borde, así mide lo del mockup (358 de
+  /// ancho a 390 px).
+  static Border blackCard(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+          ? Border.all(
+              color: context.colors.blackCardBorder,
+              width: AppSizes.cardBorder,
+              strokeAlign: BorderSide.strokeAlignOutside,
+            )
+          : const Border();
 }
 
 /// Sombras del mockup.
@@ -909,6 +941,36 @@ abstract final class AppText {
   /// Resumen de una noticia (13/500, interlineado 1,45, apagado).
   static TextStyle newsBody(BuildContext context) =>
       body(context, size: 13, height: 1.45);
+
+  /// Título de la tarjeta negra del reglamento (15/800, blanco):
+  /// "Reglamento Caupolicán Chiguayante".
+  static TextStyle rulesHeroTitle(BuildContext context) =>
+      heavy(context,
+          size: 15, height: normalLineHeight, color: context.colors.onHeader);
+
+  /// Texto de la tarjeta negra del reglamento (12/500, interlineado 1,4).
+  static TextStyle rulesHeroBody(BuildContext context) => body(context,
+      height: 1.4, color: context.colors.onHeaderMuted);
+
+  /// Nombre de un documento del reglamento (15/700), p. ej. "Juveniles".
+  static TextStyle documentTitle(BuildContext context) =>
+      strong(context, size: 15).copyWith(height: normalLineHeight);
+
+  /// "Actualizado el 12 sep 2019" bajo el nombre del documento (12/600).
+  static TextStyle documentDate(BuildContext context) =>
+      muted(context).copyWith(height: normalLineHeight);
+
+  /// Etiqueta "Datos de ejemplo" (11/700, espaciado 0,4, sobre el color
+  /// invertido). Sin subrayado: va sobre la app, fuera de un `Material`.
+  static TextStyle sampleBadge(BuildContext context) => TextStyle(
+        fontFamily: AppFonts.family,
+        fontSize: 11,
+        fontWeight: FontWeight.w700,
+        height: normalLineHeight,
+        letterSpacing: 0.4,
+        color: context.colors.onInverse,
+        decoration: TextDecoration.none,
+      );
 
   /// Texto en extra negrita (800) de tamaño libre: nombres en cabeceras,
   /// títulos de tarjetas, etiquetas sobre imágenes.

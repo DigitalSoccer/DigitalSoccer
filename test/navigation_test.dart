@@ -13,6 +13,7 @@ import 'helpers.dart';
 /// "Más" según el perfil.
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+  _bottomNavSemantics();
 
   Future<void> login(WidgetTester tester, String profile) async {
     final account = testAccount(profile);
@@ -271,5 +272,32 @@ void main() {
         expect(tester.takeException(), isNull, reason: item.label);
       }
     });
+  });
+}
+
+/// La barra inferior con el lector de pantalla (TalkBack, VoiceOver).
+void _bottomNavSemantics() {
+  testWidgets('barra inferior: el doble toque cambia de pestaña',
+      (tester) async {
+    final handle = tester.ensureSemantics();
+    SharedPreferences.setMockInitialValues(
+        {'session_kind': 'visitor', 'session_club': 'bo'});
+    phone(tester);
+    await pumpApp(tester);
+
+    String selected() {
+      final nav = tester.widget<AppBottomNav>(find.byType(AppBottomNav));
+      return nav.items[nav.selectedIndex].label;
+    }
+
+    expect(selected(), 'Inicio');
+    for (final tab in ['Tabla', 'Más', 'Partidos']) {
+      tester.semantics.tap(find.semantics.byPredicate((n) =>
+          n.label == tab &&
+          n.getSemanticsData().hasAction(SemanticsAction.tap)));
+      await tester.pumpAndSettle();
+      expect(selected(), tab);
+    }
+    handle.dispose();
   });
 }
