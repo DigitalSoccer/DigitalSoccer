@@ -77,6 +77,43 @@ void main() {
     expect(contrast(c.raisedBorder, c.header), greaterThanOrEqualTo(3));
   });
 
+  test('la tarjeta de noticia se distingue del fondo en oscuro', () {
+    // En claro, el borde de las tarjetas del mockup.
+    expect(AppColors.light.newsCardBorder, AppColors.light.border);
+    final c = AppColors.dark;
+    // El afiche de tono oscuro empieza casi del color del fondo, y el borde
+    // de las tarjetas no basta para separarlo...
+    final (darkStart, _, _) = AppNewsTones.of('oscuro');
+    expect(contrast(darkStart, c.background), lessThan(1.5));
+    expect(contrast(c.border, c.background), lessThan(3));
+    // ...el de la tarjeta de noticia, sí (3:1, componente de interfaz),
+    // también contra el afiche oscuro que rodea.
+    expect(c.newsCardBorder.a, 1);
+    expect(contrast(c.newsCardBorder, c.background), greaterThanOrEqualTo(3));
+    expect(contrast(c.newsCardBorder, darkStart), greaterThanOrEqualTo(3));
+  });
+
+  testWidgets('la etiqueta de noticia usa los colores de la marca del tema',
+      (tester) async {
+    for (final (brightness, c) in [
+      (Brightness.light, AppColors.light),
+      (Brightness.dark, AppColors.dark),
+    ]) {
+      late BuildContext context;
+      await tester.pumpWidget(MaterialApp(
+        theme: buildAppTheme(brightness),
+        home: Builder(builder: (ctx) {
+          context = ctx;
+          return const SizedBox();
+        }),
+      ));
+      expect(AppNewsTones.tag(context, 'azul'), (c.brand, c.onBrand));
+      expect(AppNewsTones.tag(context, 'amarillo'), (c.onBrand, c.brand));
+      // Se lee sobre la etiqueta.
+      expect(contrast(c.onBrand, c.brand), greaterThanOrEqualTo(4.5));
+    }
+  });
+
   test('el cuadro bloqueado de la asistencia se ve tras la atenuación', () {
     for (final (name, c) in [('claro', AppColors.light), ('oscuro', AppColors.dark)]) {
       final seen = Color.alphaBlend(

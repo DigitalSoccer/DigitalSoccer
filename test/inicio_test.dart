@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:anfa_chiguayante/core/session.dart';
 import 'package:anfa_chiguayante/data/league_data.dart';
 import 'package:anfa_chiguayante/features/inicio/inicio_page.dart';
+import 'package:anfa_chiguayante/features/noticias/noticias_page.dart';
 import 'package:anfa_chiguayante/shared/striped_header.dart';
 import 'package:anfa_chiguayante/shared/app_bottom_nav.dart';
 import 'package:anfa_chiguayante/shared/coming_soon.dart';
@@ -248,30 +249,47 @@ void main() {
     expect(selectedTab(tester), 2);
   });
 
-  testWidgets('campana, noticias y suscripción abren su marcador',
+  testWidgets('campana, "Ver todas" y noticias abren Noticias en Más',
       (tester) async {
     visitor('bo');
     phone(tester);
     await pumpApp(tester);
 
-    Future<void> expectOpens(Finder target, String title) async {
+    Future<void> expectOpensNews(Finder target) async {
       // La lista es perezosa: se desplaza hasta que el destino exista.
       await tester.scrollUntilVisible(target, 200, scrollable: mainScroll);
       await tester.tap(target);
       await tester.pumpAndSettle();
-      final page = find.byType(ComingSoon);
-      expect(page, findsOneWidget);
-      expect(tester.widget<ComingSoon>(page).title, title);
-      expect(tester.widget<ComingSoon>(page).pushed, isTrue);
-      await tester.pageBack();
+      expect(find.byType(NoticiasPage), findsOneWidget);
+      // Dentro de Más, con la barra a la vista (mockup "Noticias").
+      expect(selectedTab(tester), 4);
+      // "Volver" lleva al menú de Más; se vuelve a Inicio con la barra.
+      await tester.tap(find.bySemanticsLabel('Volver'));
+      await tester.pumpAndSettle();
+      expect(find.byType(NoticiasPage), findsNothing);
+      await tester.tap(find.text('Inicio').last);
       await tester.pumpAndSettle();
     }
 
-    await expectOpens(find.byIcon(Icons.notifications_none_rounded),
-        'Noticias y anuncios');
-    await expectOpens(find.text('Ver todas'), 'Noticias y anuncios');
-    await expectOpens(find.text(data.news.first.title), 'Noticias y anuncios');
-    await expectOpens(find.text('Hazte suscriptor'), 'Suscripción');
+    await expectOpensNews(find.byIcon(Icons.notifications_none_rounded));
+    await expectOpensNews(find.text('Ver todas'));
+    await expectOpensNews(find.descendant(
+        of: find.byType(InicioPage), matching: find.text(data.news.first.title)));
+  });
+
+  testWidgets('"Hazte suscriptor" abre su marcador', (tester) async {
+    visitor('bo');
+    phone(tester);
+    await pumpApp(tester);
+
+    final target = find.text('Hazte suscriptor');
+    await tester.scrollUntilVisible(target, 200, scrollable: mainScroll);
+    await tester.tap(target);
+    await tester.pumpAndSettle();
+    final page = find.byType(ComingSoon);
+    expect(page, findsOneWidget);
+    expect(tester.widget<ComingSoon>(page).title, 'Suscripción');
+    expect(tester.widget<ComingSoon>(page).pushed, isTrue);
   });
 
   for (final size in const [Size(320, 640), Size(1280, 800)]) {

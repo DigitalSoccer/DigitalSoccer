@@ -6,6 +6,7 @@ import '../../data/league_data.dart';
 import '../../data/league_scope.dart';
 import '../../shared/club_shield.dart';
 import '../../shared/empty_notice.dart';
+import '../../shared/error_notice.dart';
 import '../../shared/fitted_name.dart';
 import '../../shared/series_header.dart';
 import '../../shared/skeleton.dart';
@@ -29,6 +30,10 @@ class TablaPage extends StatefulWidget {
   static const double maxContentWidth = InicioPage.maxContentWidth;
 
   /// Pie de la tabla (texto del mockup).
+  /// Error al pedir la tabla.
+  /// TODO(decisión): el mockup no dibuja el error; texto mínimo.
+  static const String loadError = 'No pudimos cargar la tabla.';
+
   static const String legend =
       'V ganados · E empatados · D perdidos. Los clubes con igual puntaje '
       'comparten posición hasta aplicar el desempate del reglamento.';
@@ -123,7 +128,8 @@ class _TablaPageState extends State<TablaPage> {
     } else {
       content = switch (_status) {
         _Status.loading => const _TableSkeleton(),
-        _Status.error => _TableError(onRetry: _retry),
+        _Status.error =>
+          ErrorNotice(message: TablaPage.loadError, onRetry: _retry),
         _Status.ready when TablaPage.isEmpty(_rows) => const _EmptyTable(),
         _Status.ready => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -521,33 +527,3 @@ class _EmptyTable extends StatelessWidget {
       );
 }
 
-class _TableError extends StatelessWidget {
-  final VoidCallback onRetry;
-
-  const _TableError({required this.onRetry});
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    // TODO(decisión): el mockup no dibuja el error; texto mínimo, con el
-    // mismo diseño que el error de Partidos.
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-          AppSpacing.sm, AppSpacing.xxxl, AppSpacing.sm, 0),
-      child: Column(
-        children: [
-          Icon(Icons.cloud_off_rounded,
-              size: AppSizes.noticeIcon, color: c.textMuted),
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            'No pudimos cargar la tabla.',
-            textAlign: TextAlign.center,
-            style: AppText.strong(context, size: 15),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          FilledButton(onPressed: onRetry, child: const Text('Reintentar')),
-        ],
-      ),
-    );
-  }
-}

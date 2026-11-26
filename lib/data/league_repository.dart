@@ -21,6 +21,11 @@ abstract interface class LeagueRepository {
   /// [LeagueData.standings]). Mientras llega, Clasificación muestra el
   /// esqueleto.
   Future<List<StandingRow>> standings(String serieId);
+
+  /// Noticias, anuncios y eventos, de la más nueva a la más antigua; [type]
+  /// deja solo las de ese tipo (ver [LeagueData.newsOf]). Mientras llegan,
+  /// "Noticias y anuncios" muestra el esqueleto.
+  Future<List<NewsItem>> news([NewsType? type]);
 }
 
 /// Datos de MUESTRA (DUMMY) desde `assets/data/sample_data.json`.
@@ -52,5 +57,13 @@ class SampleLeagueRepository implements LeagueRepository {
     final data = _data;
     if (data != null) return SynchronousFuture(data.standings(serieId));
     return load().then((d) => d.standings(serieId));
+  }
+
+  /// Desde la memoria, igual que [fixture].
+  @override
+  Future<List<NewsItem>> news([NewsType? type]) {
+    final data = _data;
+    if (data != null) return SynchronousFuture(data.newsOf(type));
+    return load().then((d) => d.newsOf(type));
   }
 }

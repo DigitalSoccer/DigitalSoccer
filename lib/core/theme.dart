@@ -97,6 +97,11 @@ class AppColors extends ThemeExtension<AppColors> {
   /// ve gris aun con la atenuación de [AppOpacity.locked].
   final Color lockedBox;
 
+  /// Borde de una tarjeta de noticia (Noticias y anuncios, Inicio). En claro
+  /// es el de las tarjetas del mockup ([border]); en oscuro se aclara, porque
+  /// el afiche de tono oscuro (`#111111`) se confundiría con el fondo.
+  final Color newsCardBorder;
+
   const AppColors({
     required this.brand,
     required this.onBrand,
@@ -134,6 +139,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.avatar,
     required this.raisedBorder,
     required this.lockedBox,
+    required this.newsCardBorder,
   });
 
   static const light = AppColors(
@@ -173,6 +179,7 @@ class AppColors extends ThemeExtension<AppColors> {
     avatar: Color(0xFFF0EEE8),
     raisedBorder: Color(0x00000000),
     lockedBox: Color(0xFF7A776F),
+    newsCardBorder: Color(0xFFE8E6DF),
   );
 
   static const dark = AppColors(
@@ -212,6 +219,7 @@ class AppColors extends ThemeExtension<AppColors> {
     avatar: Color(0xFF2F2C27),
     raisedBorder: Color(0xFF6B675E),
     lockedBox: Color(0xFF8E8A80),
+    newsCardBorder: Color(0xFF6B675E),
   );
 
   static AppColors of(BuildContext context) =>
@@ -261,6 +269,7 @@ class AppColors extends ThemeExtension<AppColors> {
       avatar: l(avatar, other.avatar),
       raisedBorder: l(raisedBorder, other.raisedBorder),
       lockedBox: l(lockedBox, other.lockedBox),
+      newsCardBorder: l(newsCardBorder, other.newsCardBorder),
     );
   }
 }
@@ -287,6 +296,20 @@ abstract final class AppNewsTones {
           ),
         _ => (const Color(0xFF111111), const Color(0xFF57534E), _white),
       };
+
+  /// Etiqueta de la tarjeta ("EVENTO", "ANUNCIO"): (fondo, texto). En el
+  /// mockup va en amarillo con texto negro sobre los tonos azul, violeta y
+  /// oscuro. Sobre el tono amarillo (que no está en el mockup) se
+  /// invierte, negra con texto amarillo, para que se vea. Salen del tema
+  /// (`brand` y `onBrand`, iguales en claro y oscuro).
+  /// TODO(decisión): etiqueta sobre el tono amarillo.
+  static (Color, Color) tag(BuildContext context, String tone) {
+    final c = context.colors;
+    return switch (tone) {
+      'amarillo' => (c.onBrand, c.brand),
+      _ => (c.brand, c.onBrand),
+    };
+  }
 }
 
 /// Espaciados del mockup (márgenes de pantalla de 16 y 20).
@@ -352,6 +375,9 @@ abstract final class AppSpacing {
 
   /// Bajo la cifra de una tarjeta del perfil (`margin-top: 5px`).
   static const double statLabelTop = 5;
+
+  /// Sobre la sección "Noticias y anuncios" de Inicio (`padding-top: 22px`).
+  static const double homeNewsTop = 22;
 }
 
 /// Opacidades del mockup.
@@ -512,6 +538,15 @@ abstract final class AppSizes {
   /// Candado de la asistencia bloqueada sin suscripción (no está en el
   /// mockup; del tamaño del ícono de un beneficio).
   static const double lockIcon = benefitIcon;
+
+  /// Afiche de una tarjeta de "Noticias y anuncios": alto (170; con letra
+  /// grande crece lo necesario) y ancho máximo del texto encima (260).
+  static const double newsImage = 170;
+  static const double newsPosterMaxWidth = 260;
+
+  /// Tarjeta de noticia de Inicio: ancho (220) y alto del afiche (96).
+  static const double homeNewsCard = 220;
+  static const double homeNewsImage = 96;
 }
 
 /// Radios del mockup.
@@ -842,6 +877,38 @@ abstract final class AppText {
   /// Leyenda de la asistencia (11/600), p. ej. "Asistió".
   static TextStyle legend(BuildContext context) =>
       muted(context, size: 11, color: context.colors.textSoft);
+
+  /// Título de una tarjeta de noticia de Inicio (14/700, interlineado 1,3).
+  static TextStyle homeNewsTitle(BuildContext context) =>
+      strong(context).copyWith(height: 1.3);
+
+  /// Mensaje de un aviso de error de carga (15/700), p. ej. "No pudimos
+  /// cargar la tabla.".
+  static TextStyle errorMessage(BuildContext context) =>
+      strong(context, size: 15);
+
+  /// Título de una pantalla abierta con "Volver" sobre la cabecera blanca
+  /// (22/800, interlineado normal del `h1`), p. ej. "Noticias y anuncios".
+  static TextStyle subpageTitle(BuildContext context) =>
+      heavy(context, size: 22, height: normalLineHeight);
+
+  /// Etiqueta sobre el afiche de una noticia (11/800, espaciado 0,08em),
+  /// p. ej. "EVENTO". [color] según el tono ([AppNewsTones.tag]).
+  static TextStyle newsTag(BuildContext context, {required Color color}) =>
+      heavy(context, size: 11, letterSpacing: 0.88, color: color);
+
+  /// Texto grande sobre el afiche de una noticia (22/800, interlineado
+  /// 1,15). [color] según el tono ([AppNewsTones.of]).
+  static TextStyle newsPoster(BuildContext context, {required Color color}) =>
+      heavy(context, size: 22, height: 1.15, color: color);
+
+  /// Título de una noticia bajo el afiche (16/800, interlineado 1,3).
+  static TextStyle newsTitle(BuildContext context) =>
+      heavy(context, size: 16, height: 1.3);
+
+  /// Resumen de una noticia (13/500, interlineado 1,45, apagado).
+  static TextStyle newsBody(BuildContext context) =>
+      body(context, size: 13, height: 1.45);
 
   /// Texto en extra negrita (800) de tamaño libre: nombres en cabeceras,
   /// títulos de tarjetas, etiquetas sobre imágenes.

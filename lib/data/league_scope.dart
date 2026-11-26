@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme.dart';
+import '../shared/error_notice.dart';
 import 'league_data.dart';
 import 'league_repository.dart';
 
@@ -79,28 +80,13 @@ class _LoadError extends StatelessWidget {
   const _LoadError({required this.onRetry});
 
   @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return Scaffold(
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.xxl),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.cloud_off_rounded, size: 40, color: c.textMuted),
-              const SizedBox(height: AppSpacing.md),
-              Text(
-                'No pudimos cargar los datos de la liga.',
-                textAlign: TextAlign.center,
-                style: AppText.strong(context, size: 15),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              FilledButton(onPressed: onRetry, child: const Text('Reintentar')),
-            ],
+  Widget build(BuildContext context) => Scaffold(
+        body: Center(
+          child: ErrorNotice(
+            message: 'No pudimos cargar los datos de la liga.',
+            onRetry: onRetry,
+            padding: const EdgeInsets.all(AppSpacing.xxl),
           ),
         ),
-      ),
-    );
-  }
+      );
 }

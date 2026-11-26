@@ -5,6 +5,7 @@ import '../../core/theme.dart';
 import '../../data/league_data.dart';
 import '../../data/league_scope.dart';
 import '../../shared/club_shield.dart';
+import '../../shared/error_notice.dart';
 import '../../shared/round_icon_button.dart';
 import '../../shared/series_header.dart';
 import '../../shared/skeleton.dart';
@@ -46,6 +47,10 @@ class PartidosPage extends StatefulWidget {
 
   /// Ancho máximo del contenido en pantallas anchas (igual que Inicio).
   static const double maxContentWidth = InicioPage.maxContentWidth;
+
+  /// Error al pedir el fixture.
+  /// TODO(decisión): el mockup no dibuja el error; texto mínimo.
+  static const String loadError = 'No pudimos cargar los partidos.';
 
   /// Fecha con que abre la pantalla: la próxima a jugarse (la misma del
   /// "Próximo partido" de Inicio); si ya no quedan, la última.
@@ -243,7 +248,12 @@ class _PartidosPageState extends State<PartidosPage> {
       case _Status.loading:
         return const [SliverToBoxAdapter(child: _FixtureSkeleton())];
       case _Status.error:
-        return [SliverToBoxAdapter(child: _FixtureError(onRetry: _retry))];
+        return [
+          SliverToBoxAdapter(
+            child: ErrorNotice(
+                message: PartidosPage.loadError, onRetry: _retry),
+          ),
+        ];
       case _Status.ready:
         if (_matches.isEmpty) {
           // TODO(decisión): el mockup no dibuja una fecha sin partidos.
@@ -656,36 +666,6 @@ class _FixtureSkeleton extends StatelessWidget {
   }
 }
 
-class _FixtureError extends StatelessWidget {
-  final VoidCallback onRetry;
-
-  const _FixtureError({required this.onRetry});
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    // TODO(decisión): el mockup no dibuja el error; texto mínimo, con el
-    // mismo diseño que el error de carga de la app.
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-          AppSpacing.xxl, AppSpacing.xxxl, AppSpacing.xxl, 0),
-      child: Column(
-        children: [
-          Icon(Icons.cloud_off_rounded,
-              size: AppSizes.noticeIcon, color: c.textMuted),
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            'No pudimos cargar los partidos.',
-            textAlign: TextAlign.center,
-            style: AppText.strong(context, size: 15),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          FilledButton(onPressed: onRetry, child: const Text('Reintentar')),
-        ],
-      ),
-    );
-  }
-}
 
 class _Message extends StatelessWidget {
   final String text;

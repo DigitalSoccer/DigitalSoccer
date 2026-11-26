@@ -1046,4 +1046,8 @@ class _TestRepository implements LeagueRepository {
   @override
   Future<List<StandingRow>> standings(String serieId) =>
       SynchronousFuture(data.standings(serieId));
+
+  @override
+  Future<List<NewsItem>> news([NewsType? type]) =>
+      SynchronousFuture(data.newsOf(type));
 }

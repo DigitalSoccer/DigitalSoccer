@@ -21,8 +21,8 @@ Marca: amarillo `#FFC700`, negro `#111111`, Montserrat (incluida, OFL).
 2. **Navegación y perfiles** (hecha): ingreso simulado, visitante que elige
    club, barra de 5 pestañas y "Más" según el perfil.
 3. Pantallas públicas (en curso): **Inicio**, **Partidos**, **Detalle del
-   partido**, **Clasificación**, **Equipos**, **Detalle del equipo** y
-   **Perfil de jugador** hechas.
+   partido**, **Clasificación**, **Equipos**, **Detalle del equipo**,
+   **Perfil de jugador** y **Noticias y anuncios** hechas.
 4. Turno y papeleta.
 5. Administrador.
 
@@ -318,6 +318,41 @@ Marca: amarillo `#FFC700`, negro `#111111`, Montserrat (incluida, OFL).
 - TODO(decisión), texto mínimo (lista en "Decisiones pendientes del
   equipo").
 
+## Noticias y anuncios (etapa 3)
+
+- Como el mockup "Noticias" (aprobado sin cambios: "Chips variados,
+  Eventos y Anuncios"): cabecera blanca con "Volver" y el título, chips
+  Todo, Noticias, Anuncios y Eventos, tarjetas con el afiche (degradado
+  del tono, etiqueta amarilla y título grande), el título y el resumen
+  debajo, y el pie "Los afiches y avisos los publica la directiva desde su
+  panel.". La captura muestra las tarjetas sin título ni resumen porque el
+  HTML las encoge (cajas flexibles con `overflow: hidden`); se sigue el
+  HTML, que sí los tiene.
+- Se pide al repositorio por chip (`LeagueRepository.news`, como
+  `fixture` y `standings`): esqueleto mientras llega, error con
+  "Reintentar" y aviso vacío, en general y por chip. Si se cambia de chip
+  antes de la respuesta, la vieja se descarta. De la más nueva a la más
+  antigua; con la misma fecha, en el orden del archivo
+  (`LeagueData.newsOf`).
+- Se abre desde un único punto (`openNews`): Más → "Noticias y anuncios"
+  y, en Inicio, la campana, "Ver todas" y las tarjetas (en el mockup las
+  tres enlazan a "Noticias"). **Siempre dentro de la pestaña Más**, con la
+  barra a la vista y Más activa, como el mockup (y como el detalle del
+  club, que siempre se abre en Equipos). "Volver", el atrás del teléfono y
+  tocar Más vuelven al menú de Más; abrirla desde Inicio cierra lo que
+  hubiera abierto antes en Más.
+- Igual para todos los perfiles.
+- Con letra grande el afiche crece en vez de desbordarse.
+- Modo oscuro: las tarjetas de noticia (aquí y en Inicio) llevan un borde
+  más claro (`AppColors.newsCardBorder`, 3:1 contra el fondo), porque el
+  afiche de tono oscuro se confundía con el fondo; en claro es el borde
+  del mockup y las medidas no cambian.
+- El error de carga es el mismo componente en toda la app
+  (`ErrorNotice`, `lib/shared/`): carga de la liga, Partidos,
+  Clasificación y Noticias, cada uno con su texto.
+- TODO(decisión), texto mínimo (lista en "Decisiones pendientes del
+  equipo").
+
 ## Agentes del proyecto
 
 `CLAUDE.md` tiene las reglas y `.claude/agents/` cuatro agentes por rol:
@@ -416,3 +451,19 @@ no dibuja, con opción por defecto):
   partidos, goles y tarjetas".
 - Beneficios: catálogo DUMMY por confirmar (los del perfil y los de
   Suscripción salen de la misma lista).
+
+Noticias y anuncios (casos que el mockup no dibuja, con opción por
+defecto):
+
+- Detalle de una noticia: el mockup no lo dibuja (la tarjeta enlaza a
+  "#"), así que tocar una tarjeta no hace nada.
+- Desde Inicio se abre en Más (como el mockup) y "Volver" lleva al menú de
+  Más, no a Inicio.
+- Aviso vacío: "Aún no hay noticias ni anuncios" (Todo), "Aún no hay
+  noticias", "Aún no hay anuncios" y "Aún no hay eventos", con el diseño
+  del aviso vacío y el pie del mockup debajo.
+- Error de carga: "No pudimos cargar las noticias." con "Reintentar".
+- Etiqueta "NOTICIA" para el tipo noticia (el mockup solo muestra EVENTO
+  y ANUNCIO).
+- Tono amarillo (no está en el mockup): la etiqueta va invertida, negra
+  con texto amarillo, para que se vea sobre el afiche.

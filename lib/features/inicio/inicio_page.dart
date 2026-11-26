@@ -5,10 +5,11 @@ import '../../core/theme.dart';
 import '../../data/league_data.dart';
 import '../../data/league_scope.dart';
 import '../../shared/club_shield.dart';
-import '../../shared/coming_soon.dart';
 import '../../shared/date_format.dart';
 import '../../shared/liga_logo.dart';
 import '../../shared/striped_header.dart';
+import '../noticias/noticias_page.dart';
+import '../noticias/noticias_route.dart';
 import '../suscripcion/suscripcion_route.dart';
 import 'overlap_layout.dart';
 
@@ -58,13 +59,6 @@ class InicioPage extends StatelessWidget {
         Profile.turno || Profile.admin => false,
       };
 
-  void _open(BuildContext context, String title) => Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => ComingSoon(title: title, stage: 3, pushed: true),
-        ),
-      );
-
   @override
   Widget build(BuildContext context) {
     final session = SessionScope.of(context).session!;
@@ -80,7 +74,7 @@ class InicioPage extends StatelessWidget {
       standing: standing,
       leaderPoints: data.standings(serie.id).firstOrNull?.points,
       teams: data.standings(serie.id).length,
-      onBell: () => _open(context, 'Noticias y anuncios'),
+      onBell: () => openNews(context),
     );
 
     return ListView(
@@ -113,7 +107,7 @@ class InicioPage extends StatelessWidget {
         _Constrained(
           child: _NewsSection(
             news: data.news.take(3).toList(),
-            onOpen: () => _open(context, 'Noticias y anuncios'),
+            onOpen: () => openNews(context),
           ),
         ),
         if (InicioPage.invitesToSubscribe(session))
@@ -750,24 +744,16 @@ class _NewsSection extends StatelessWidget {
 
   const _NewsSection({required this.news, required this.onOpen});
 
-  /// Etiqueta de la tarjeta. El mockup usa una etiqueta libre por noticia
-  /// ("SELECCIONES", "A BENEFICIO"…); los datos solo traen el tipo.
-  /// TODO(decisión): agregar la etiqueta a las noticias si se quiere igual.
-  static String tag(NewsType type) => switch (type) {
-        NewsType.news => 'NOTICIA',
-        NewsType.announcement => 'ANUNCIO',
-        NewsType.event => 'EVENTO',
-      };
-
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(top: 22, left: 16),
+      padding: const EdgeInsets.only(
+          top: AppSpacing.homeNewsTop, left: AppSpacing.screen),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.only(right: 16),
+            padding: const EdgeInsets.only(right: AppSpacing.screen),
             child: _SectionTitle(
               title: 'Noticias y anuncios',
               link: 'Ver todas',
@@ -776,7 +762,7 @@ class _NewsSection extends StatelessWidget {
           ),
           if (news.isEmpty)
             Padding(
-              padding: const EdgeInsets.only(right: 16),
+              padding: const EdgeInsets.only(right: AppSpacing.screen),
               child: Text(
                 'No hay noticias por ahora.',
                 style: AppText.muted(context, size: 14),
@@ -785,13 +771,14 @@ class _NewsSection extends StatelessWidget {
           else
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.only(right: 16, bottom: 4),
+              padding: const EdgeInsets.only(
+                  right: AppSpacing.screen, bottom: AppSpacing.xs),
               child: IntrinsicHeight(
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     for (var i = 0; i < news.length; i++) ...[
-                      if (i > 0) const SizedBox(width: 12),
+                      if (i > 0) const SizedBox(width: AppSpacing.md),
                       _NewsCard(item: news[i], onTap: onOpen),
                     ],
                   ],
@@ -816,13 +803,13 @@ class _NewsCard extends StatelessWidget {
     final (start, end, onTone) = AppNewsTones.of(item.tone);
 
     return SizedBox(
-      width: 220,
+      width: AppSizes.homeNewsCard,
       child: Material(
         color: c.surface,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.lg),
-          side: BorderSide(color: c.border),
+          side: BorderSide(color: c.newsCardBorder),
         ),
         child: InkWell(
           onTap: onTap,
@@ -830,9 +817,10 @@ class _NewsCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Container(
-                height: 96,
+                height: AppSizes.homeNewsImage,
                 alignment: Alignment.bottomLeft,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md, vertical: AppSpacing.gap),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
@@ -841,18 +829,18 @@ class _NewsCard extends StatelessWidget {
                   ),
                 ),
                 child: Text(
-                  _NewsSection.tag(item.type),
-                  style: AppText.heavy(context,
-                      size: 11, letterSpacing: 0.88, color: onTone),
+                  NoticiasPage.tag(item.type),
+                  style: AppText.newsTag(context, color: onTone),
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+                padding: const EdgeInsets.fromLTRB(AppSpacing.card,
+                    AppSpacing.md, AppSpacing.card, AppSpacing.card),
                 child: Text(
                   item.title,
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
-                  style: AppText.strong(context).copyWith(height: 1.3),
+                  style: AppText.homeNewsTitle(context),
                 ),
               ),
             ],

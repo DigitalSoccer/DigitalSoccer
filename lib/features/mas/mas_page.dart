@@ -10,6 +10,7 @@ import '../../shared/coming_soon.dart';
 import '../../shared/segmented.dart';
 import '../../shared/striped_header.dart';
 import '../jugador/jugador_route.dart';
+import '../noticias/noticias_route.dart';
 import '../suscripcion/suscripcion_route.dart';
 
 /// Pestaña Más (mockup "Más"). Cambio pedido: la pantalla varía según el
@@ -101,7 +102,7 @@ class MasPage extends StatelessWidget {
       Icons.newspaper_outlined,
       'Noticias y anuncios',
       'Avisos y eventos de la liga',
-      () => open('Noticias y anuncios', 3),
+      () => openNews(context),
     );
     final rules = _MenuItem(
       Icons.menu_book_outlined,

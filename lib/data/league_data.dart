@@ -141,6 +141,8 @@ class LeagueData {
   final List<Round> rounds;
   final List<Match> matches;
   final List<Player> players;
+  /// Noticias, anuncios y eventos, de la más nueva a la más antigua (se
+  /// ordenan al crear los datos; ver [newestFirst]).
   final List<NewsItem> news;
   final List<RuleDocument> documents;
   final List<UserAccount> users;
@@ -162,13 +164,14 @@ class LeagueData {
     required this.rounds,
     required this.matches,
     required this.players,
-    required this.news,
+    required List<NewsItem> news,
     required this.documents,
     required this.users,
     this.benefits = const [],
   })  : _clubs = {for (final c in clubs) c.id: c},
         _series = {for (final s in series) s.id: s},
-        _players = {for (final p in players) p.id: p};
+        _players = {for (final p in players) p.id: p},
+        news = newestFirst(news);
 
   factory LeagueData.fromJson(Map<String, dynamic> json) {
     final meta = json['meta'] as Map<String, dynamic>;
@@ -186,8 +189,7 @@ class LeagueData {
       rounds: list('fechas', Round.fromJson),
       matches: list('partidos', Match.fromJson),
       players: list('jugadores', Player.fromJson),
-      news: list('noticias', NewsItem.fromJson)
-        ..sort((a, b) => b.date.compareTo(a.date)),
+      news: list('noticias', NewsItem.fromJson),
       documents: list('documentos', RuleDocument.fromJson),
       users: list('usuarios', UserAccount.fromJson),
       benefits: list('beneficios', Benefit.fromJson),
@@ -216,6 +218,25 @@ class LeagueData {
               (clubId == null || m.involves(clubId)))
             m,
       ];
+
+  /// Noticias, anuncios y eventos de la directiva (DUMMY), de la más nueva a
+  /// la más antigua; [type] deja solo las de ese tipo (chips de "Noticias y
+  /// anuncios"). Las de la misma fecha van en el orden del archivo.
+  /// [news] ya viene ordenada, así que solo se filtra.
+  List<NewsItem> newsOf([NewsType? type]) => type == null
+      ? List.unmodifiable(news)
+      : [for (final n in news) if (n.type == type) n];
+
+  /// Copia de [items] de la más nueva a la más antigua; con la misma fecha,
+  /// en el orden en que llegaron. No cambia [items].
+  static List<NewsItem> newestFirst(List<NewsItem> items) {
+    final order = [for (var i = 0; i < items.length; i++) i]
+      ..sort((a, b) {
+        final byDate = items[b].date.compareTo(items[a].date);
+        return byDate != 0 ? byDate : a.compareTo(b);
+      });
+    return [for (final i in order) items[i]];
+  }
 
   /// Fixture de una serie en una fecha: primero el sábado y luego el
   /// domingo, cada día por hora (con la misma hora, en el orden del archivo).

@@ -39,8 +39,9 @@ class _MainShellState extends State<MainShell> {
   final _partidosNavigator = GlobalKey<NavigatorState>();
   final _equiposNavigator = GlobalKey<NavigatorState>();
 
-  /// Navegador de Más: "Mi perfil de jugador" se abre dentro de la pestaña
-  /// con la barra a la vista y Más activa (mockup "Jugador").
+  /// Navegador de Más: "Mi perfil de jugador" y "Noticias y anuncios" se
+  /// abren dentro de la pestaña con la barra a la vista y Más activa
+  /// (mockups "Jugador" y "Noticias").
   final _masNavigator = GlobalKey<NavigatorState>();
 
   /// Buscador de Equipos, que "Buscar equipo" enfoca.
@@ -94,6 +95,14 @@ class _MainShellState extends State<MainShell> {
     _show(MainShell.equiposTab);
   }
 
+  /// Abre [route] dentro de Más, sobre el menú (así "atrás" vuelve a Más,
+  /// como "Volver" del mockup "Noticias", que tiene Más activa).
+  void _openInMore(Route<void> route) {
+    _popToRoot(MainShell.masTab);
+    _masNavigator.currentState?.push(route);
+    _show(MainShell.masTab);
+  }
+
   /// "Buscar equipo" de Partidos y Clasificación: la grilla de Equipos con
   /// el buscador enfocado. Se enfoca después de mostrar la pestaña (las
   /// pestañas ocultas no reciben el foco).
@@ -109,6 +118,7 @@ class _MainShellState extends State<MainShell> {
   Widget build(BuildContext context) {
     return ShellActions(
       openInTeams: _openInTeams,
+      openInMore: _openInMore,
       searchTeams: _searchTeams,
       child: Scaffold(
         // Cada pestaña conserva su estado al cambiar de una a otra.
