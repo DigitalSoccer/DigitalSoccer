@@ -101,7 +101,8 @@ Marca: amarillo `#FFC700`, negro `#111111`, Montserrat (incluida, OFL).
 - **"Ver la app como"** (Suscriptor / Turno / Administrador) es el modo
   demostración del mockup; aparece solo con cuenta.
 - Desde la etapa 3 solo el Panel del turno y el Panel de administración
-  muestran un marcador temporal (etapas 4 y 5).
+  muestran un marcador temporal (etapas 4 y 5). En la etapa 4 el Panel del
+  turno abre "Papeletas de la fecha".
 - **Navegadores por pestaña** (etapa 3): Partidos, Equipos y Más tienen su
   propio navegador, así el detalle se abre con la barra a la vista y la
   pestaña activa del mockup. El detalle del club se abre siempre en
@@ -508,6 +509,39 @@ Marca: amarillo `#FFC700`, negro `#111111`, Montserrat (incluida, OFL).
   de las tarjetas negras (`AppBorders.blackCard`).
 - TODO(decisión), texto mínimo (lista en "Decisiones pendientes del
   equipo").
+
+## Papeletas de la fecha (etapa 4)
+
+- Como el mockup "Turno" (aprobado sin cambios): cabecera negra con
+  franjas, "Volver", "PERFIL TURNO · FECHA n", "Papeletas de la fecha",
+  "Club en turno: …" y "Avance de carga" con "N de M" y la barra amarilla;
+  una tarjeta por partido con hora, día (SÁB/DOM), local y visita y su
+  etiqueta ("Enviada" negra con texto amarillo, "Pendiente" con borde,
+  "Suspendido" gris), y el aviso amarillo final.
+- Se abre desde Más → "Panel del turno" con un único punto (`openTurno`,
+  `lib/features/turno/turno_route.dart`), siempre dentro de la pestaña Más.
+- **Cambio pedido: las 10 series** con los mismos chips de Partidos y
+  Tabla, bajo la cabecera. Abre en la primera serie (orden de los chips)
+  con papeletas pendientes; si no hay, la primera. El avance es el de la
+  serie elegida y no cuenta los suspendidos (`scoresheetProgress`).
+- Fixture desde el repositorio, como Partidos: esqueleto, error con
+  "Reintentar" ("No pudimos cargar las papeletas.") y vacío ("Sin
+  partidos"). Si los datos cambian (papeleta enviada) se vuelve a pedir sin
+  esqueleto: la tarjeta pasa a "Enviada" y el avance sube. **Partidos**
+  hace lo mismo (antes quedaba con el partido viejo).
+- **Quién edita** (una sola regla, `ScoresheetAccess`,
+  `lib/features/turno/turno_access.dart`, que usará también la papeleta):
+  la cuenta turno actúa con su club y edita solo si está en turno en la
+  fecha en carga; "Ver la app como" Turno con otra cuenta actúa como el
+  club en turno (demostración); el administrador ve en solo lectura
+  ("ADMINISTRACIÓN · FECHA n", TODO(decisión)). Un turno fuera de turno ve
+  la lista en solo lectura con un aviso (TODO(asociación): acceso del
+  turno).
+- Qué abre cada tarjeta: las enviadas, para todos (solo lectura); las
+  pendientes, solo quien puede llenarlas (TODO(decisión): el
+  administrador no abre las pendientes); los suspendidos nunca (el lector
+  de pantalla dice "No lleva papeleta"). La papeleta digital se abre con
+  `openScoresheet` (por ahora, un marcador temporal).
 
 ## Agentes del proyecto
 

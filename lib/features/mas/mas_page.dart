@@ -13,6 +13,7 @@ import '../jugador/jugador_route.dart';
 import '../noticias/noticias_route.dart';
 import '../reglamento/reglamento_route.dart';
 import '../suscripcion/suscripcion_route.dart';
+import '../turno/turno_route.dart';
 
 /// Pestaña Más (mockup "Más"). Cambio pedido: la pantalla varía según el
 /// perfil (visitante, jugador, suscriptor, turno, administrador). "Ver la
@@ -137,7 +138,7 @@ class MasPage extends StatelessWidget {
       Icons.assignment_outlined,
       'Panel del turno',
       'Papeletas de la fecha ${data.currentRound}',
-      () => open('Papeletas de la fecha', 4),
+      () => openTurno(context),
     );
     final admin = _MenuItem(
       Icons.verified_user_outlined,

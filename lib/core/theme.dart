@@ -401,6 +401,15 @@ abstract final class AppSpacing {
 
   /// Bajo la última sección de Suscripción (`padding-bottom: 28px`).
   static const double subscriptionBottom = 28;
+
+  /// Papeletas de la fecha: relleno inferior de la cabecera negra
+  /// (`padding: 12px 20px 22px 12px`, como la del detalle del equipo).
+  static const double turnoHeaderBottom = clubHeaderBottom;
+
+  /// Etiqueta de estado de una papeleta ("Enviada", "Pendiente",
+  /// "Suspendido"): relleno (`padding: 5px 10px`).
+  static const double statusTagX = 10;
+  static const double statusTagY = 5;
 }
 
 /// Opacidades del mockup.
@@ -607,6 +616,25 @@ abstract final class AppSizes {
   /// Indicador de "procesando" dentro del botón amarillo (20, trazo 2,4).
   static const double buttonProgress = 20;
   static const double buttonProgressStroke = 2.4;
+
+  /// Papeletas de la fecha: alto mínimo de la tarjeta de un partido (68),
+  /// columna de la hora y el día (50; con letra grande crece), barra del
+  /// "Avance de carga" (8 de alto), borde de la etiqueta "Pendiente" (1,5)
+  /// e ícono del aviso amarillo (18).
+  static const double scoresheetRow = 68;
+  static const double scoresheetTimeColumn = 50;
+  static const double progressBar = 8;
+  static const double statusTagBorder = 1.5;
+  static const double infoNoticeIcon = 18;
+
+  /// Ícono del aviso bajado 1 px para alinearlo con la primera línea
+  /// (`margin-top: 1px`).
+  static const double infoNoticeIconTop = 1;
+
+  /// Lo más ancha que puede ser la etiqueta de estado de una papeleta,
+  /// como fracción de la fila: en pantallas angostas o con letra grande se
+  /// achica para dejar sitio a los clubes (en la del mockup no llega).
+  static const double statusTagMaxFraction = 0.36;
 }
 
 /// Radios del mockup.
@@ -647,6 +675,9 @@ abstract final class AppRadius {
   /// Tarjeta del plan de Suscripción sobre la cabecera (22, como la del
   /// jugador).
   static const double planCard = profileCard;
+
+  /// Barra del "Avance de carga" (`border-radius: 4px`).
+  static const double progressBar = 4;
 }
 
 /// Bordes que no están en el mockup claro y separan en oscuro.
@@ -1043,6 +1074,42 @@ abstract final class AppText {
   /// Botón de contorno con el texto del mockup (15/800): "Ver mi perfil".
   static TextStyle secondaryButton(BuildContext context) =>
       heavy(context);
+
+  /// Papeletas de la fecha: "Club en turno: A. Prat" bajo el título
+  /// (13/500, sobre la cabecera negra).
+  static TextStyle turnoClub(BuildContext context) =>
+      body(context, size: 13, color: context.colors.onHeaderMuted);
+
+  /// "Avance de carga" y "1 de 7" sobre la cabecera negra (12/700, blanco).
+  static TextStyle progressLabel(BuildContext context) =>
+      strong(context, size: 12, color: context.colors.onHeader);
+
+  /// Hora de un partido en su tarjeta de papeleta (14/800, tabulares).
+  static TextStyle scoresheetTime(BuildContext context) =>
+      number(context, size: 14).copyWith(height: normalLineHeight);
+
+  /// Día bajo la hora ("SÁB", "DOM"; 10/700, apagado).
+  static TextStyle scoresheetDay(BuildContext context) =>
+      strong(context, size: 10, color: context.colors.textMuted);
+
+  /// Tamaño del nombre de un club en la tarjeta de papeleta (14/700); si
+  /// una palabra no cabe se achica como mucho al 70 %.
+  static const double scoresheetTeamSize = 14;
+
+  /// Nombre de un club en la tarjeta de papeleta, del tamaño ya ajustado.
+  static TextStyle scoresheetTeam(BuildContext context,
+          {double size = scoresheetTeamSize}) =>
+      strong(context, size: size).copyWith(height: normalLineHeight);
+
+  /// Etiqueta de estado de una papeleta (11/800): "Enviada", "Pendiente",
+  /// "Suspendido". [color] según el estado.
+  static TextStyle statusTag(BuildContext context, {required Color color}) =>
+      heavy(context, size: 11, color: color);
+
+  /// Aviso sobre el amarillo suave (12/600, interlineado 1,45): "Puedes
+  /// cargar sin señal; …".
+  static TextStyle infoNotice(BuildContext context) =>
+      muted(context, color: context.colors.text).copyWith(height: 1.45);
 
   /// Etiqueta "Datos de ejemplo" (11/700, espaciado 0,4, sobre el color
   /// invertido). Sin subrayado: va sobre la app, fuera de un `Material`.

@@ -100,11 +100,24 @@ class _PartidosPageState extends State<PartidosPage> {
   List<Match> _matches = const [];
   int _request = 0;
 
+  /// Datos con que se pidió el fixture: si cambian (p. ej. al enviar una
+  /// papeleta) se vuelve a pedir, así la tarjeta no queda con el estado
+  /// viejo.
+  LeagueData? _source;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_serieId != null) return;
     final data = LeagueScope.of(context);
+    if (_serieId != null) {
+      if (!identical(data, _source)) {
+        _source = data;
+        // Sin pasar por el esqueleto: la lista sigue a la vista hasta que
+        // llega la nueva.
+        _load(quiet: true);
+      }
+      return;
+    }
     final session = SessionScope.of(context).session;
     if (data.series.isEmpty || data.rounds.isEmpty) return;
     // Serie de "tu equipo", igual que Inicio (si no hay, Primera).
@@ -112,13 +125,16 @@ class _PartidosPageState extends State<PartidosPage> {
         ? (data.serie('primera') ?? data.series.first).id
         : InicioPage.serieFor(session, data).id;
     _round = PartidosPage.initialRound(data);
+    _source = data;
     _load();
   }
 
   /// Pide el fixture de la serie y fecha elegidas. Si llega al instante
   /// (datos en memoria) no pasa por el esqueleto. Una respuesta que llega
-  /// después de cambiar de serie o de fecha se descarta.
-  void _load() {
+  /// después de cambiar de serie o de fecha se descarta. Con [quiet] (los
+  /// datos cambiaron) la lista ya mostrada sigue a la vista mientras llega
+  /// la nueva.
+  void _load({bool quiet = false}) {
     final id = ++_request;
     var sync = true;
     void apply(VoidCallback change) {
@@ -126,7 +142,7 @@ class _PartidosPageState extends State<PartidosPage> {
       sync ? change() : setState(change);
     }
 
-    _status = _Status.loading;
+    if (!quiet || _status != _Status.ready) _status = _Status.loading;
     try {
       LeagueScope.repositoryOf(context).fixture(_round!, _serieId!).then(
             (matches) => apply(() {

@@ -437,6 +437,44 @@ void main() {
       expect(data.match(pending.id)!.status, MatchStatus.pendingReport);
     });
 
+    test('dos envíos a la vez de partidos distintos no se pisan', () async {
+      final other = data.fixture(current, pending.serieId).firstWhere(
+          (m) => m.id != pending.id && m.status == MatchStatus.pendingReport);
+      final repo = SampleLeagueRepository(DiskBundle());
+      await repo.load();
+
+      // Sin esperar entre uno y otro.
+      final a = repo.submitScoresheet(sampleSheet(pending));
+      final b = repo.submitScoresheet(sampleSheet(other));
+      await Future.wait([a, b]);
+
+      final after = repo.latest.value!;
+      expect(after.match(pending.id)!.status, MatchStatus.pendingValidation);
+      expect(after.match(other.id)!.status, MatchStatus.pendingValidation);
+      // La hora de envío se pone al enviar.
+      expect(after.scoresheet(pending.id)!.sentAt, isNotNull);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getStringList(SampleLeagueRepository.storageKey),
+          hasLength(2));
+    });
+
+    test('una guardada que ya no calza se descarta y no se vuelve a guardar',
+        () async {
+      // Guardada para un partido suspendido: no se puede aplicar.
+      SharedPreferences.setMockInitialValues({
+        SampleLeagueRepository.storageKey: [
+          jsonEncode(sampleSheet(suspended).toJson()),
+        ],
+      });
+      final repo = SampleLeagueRepository(DiskBundle());
+      await repo.load();
+      await repo.submitScoresheet(sampleSheet(pending));
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getStringList(SampleLeagueRepository.storageKey)!;
+      expect(saved, hasLength(1));
+      expect(saved.single, contains(pending.id));
+    });
+
     test('rechaza suspendido, duplicado y fecha que no está en carga',
         () async {
       final repo = SampleLeagueRepository(DiskBundle());

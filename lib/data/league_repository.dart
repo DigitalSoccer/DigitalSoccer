@@ -105,12 +105,13 @@ class SampleLeagueRepository implements LeagueRepository {
     final saved = await _readSaved();
     // Las de esta sesión (que quizá no se pudieron guardar) mandan.
     _sheets.addAll({...saved, ..._sheets});
-    for (final sheet in _sheets.values) {
+    for (final sheet in [..._sheets.values]) {
       try {
         data = data.withScoresheet(sheet);
       } on ScoresheetRejected {
         // Ya no calza con los datos del archivo (p. ej. se regeneró): se
-        // ignora y el partido queda como viene.
+        // descarta (no se vuelve a guardar) y el partido queda como viene.
+        _sheets.remove(sheet.matchId);
       }
     }
     _latest.value = data;
@@ -166,10 +167,24 @@ class SampleLeagueRepository implements LeagueRepository {
     // Se revisa al empezar (para avisar de inmediato) y al terminar.
     (_data ?? await load()).checkScoresheet(sheet);
     if (_sendingTime > Duration.zero) await Future<void>.delayed(_sendingTime);
-    final updated = (_data ?? await load()).withScoresheet(sheet);
-    _sheets[sheet.matchId] = sheet;
+    final sent = sheet.sentAt != null
+        ? sheet
+        : Scoresheet(
+            matchId: sheet.matchId,
+            homeGoals: sheet.homeGoals,
+            awayGoals: sheet.awayGoals,
+            home: sheet.home,
+            away: sheet.away,
+            report: sheet.report,
+            sentAt: DateTime.now(),
+          );
+    final current = _data ?? await load();
+    // Se aplica y publica sin esperas de por medio, así dos envíos
+    // simultáneos de partidos distintos no se pisan: cada uno parte de los
+    // datos que ya incluyen al otro.
+    _latest.value = current.withScoresheet(sent);
+    _sheets[sent.matchId] = sent;
     await _save();
-    _latest.value = updated;
   }
 
   Future<Map<String, Scoresheet>> _readSaved() async {
