@@ -24,7 +24,9 @@ Marca: amarillo `#FFC700`, negro `#111111`, Montserrat (incluida, OFL).
    partido**, **Clasificación**, **Equipos**, **Detalle del equipo**,
    **Perfil de jugador**, **Noticias y anuncios**, **Reglamento** y
    **Suscripción** (pago simulado).
-4. Turno y papeleta.
+4. Turno y papeleta (hecha): **Papeletas de la fecha** y **Papeleta
+   digital**, con envío simulado (se guarda en el teléfono; la tabla no
+   cambia hasta que la asociación valide).
 5. Administrador.
 
 ## Datos
@@ -100,9 +102,8 @@ Marca: amarillo `#FFC700`, negro `#111111`, Montserrat (incluida, OFL).
     Reglamento.
 - **"Ver la app como"** (Suscriptor / Turno / Administrador) es el modo
   demostración del mockup; aparece solo con cuenta.
-- Desde la etapa 3 solo el Panel del turno y el Panel de administración
-  muestran un marcador temporal (etapas 4 y 5). En la etapa 4 el Panel del
-  turno abre "Papeletas de la fecha".
+- Desde la etapa 4 solo el Panel de administración muestra un marcador
+  temporal (etapa 5). El Panel del turno abre "Papeletas de la fecha".
 - **Navegadores por pestaña** (etapa 3): Partidos, Equipos y Más tienen su
   propio navegador, así el detalle se abre con la barra a la vista y la
   pestaña activa del mockup. El detalle del club se abre siempre en
@@ -631,8 +632,24 @@ forma de volver a "Jugador" sin cerrar sesión.
 
 Para abrir enlaces se agregó `url_launcher` (autorizado por Diego). En
 Windows, compilar con plugins pide activar el Modo de desarrollador
-(enlaces simbólicos); mientras no esté activo, los registrantes de plugins
-de Windows, Linux y macOS no se regeneran.
+(enlaces simbólicos). Los registrantes de plugins de Windows, Linux y macOS
+ya incluyen `url_launcher` (commit aparte al empezar la etapa 4).
+
+Etapa 4 (2026-11-27): mismo flujo. Antes de construir, Diego aprobó:
+chips de serie en "Papeletas de la fecha" con "N de M" sin suspendidos;
+goles por jugador que no suman el marcador solo se avisan (no bloquean);
+solo edita el club en turno de la fecha en carga ("Ver la app como →
+Turno" actúa como ese club; administrador y turno fuera de turno, solo
+lectura); plantel completo con todos presentes al abrir; árbitro asignado
+por el generador; borrador solo en memoria. Un commit para la capa de datos
+y uno por pantalla. Hallazgos medios corregidos: una carrera entre dos
+envíos simultáneos, un tamaño de letra escrito a mano y pruebas que
+faltaban. Quedan anotados sin corregir: con una API real la barra de
+avance podría adelantarse a la lista tras un envío, falta una prueba de
+recarga lenta en la lista, y las papeletas enviadas quedan en el teléfono
+aunque se cierre sesión (la demostración del envío no se puede repetir en
+el mismo navegador). Cambio visible en otra pantalla: en "Ver la app como"
+la opción no elegida pasó al gris #3B3A37 del mockup de Más.
 
 ## Preguntas abiertas con la asociación (TODO en el código)
 
@@ -644,7 +661,8 @@ oficiales del reglamento (hoy URL de ejemplo), si un
 resultado "por validar" se muestra al público en el detalle del partido
 (hoy sí, con la etiqueta "POR VALIDAR") y las fechas de suspensión por roja
 y por acumulación de amarillas (hoy: una fecha por roja, en el partido
-siguiente del equipo en la serie).
+siguiente del equipo en la serie). Envío y validación reales de las
+papeletas con la API oficial (hoy simulado y guardado en el teléfono).
 
 ## Decisiones pendientes del equipo (TODO, con opción por defecto)
 
