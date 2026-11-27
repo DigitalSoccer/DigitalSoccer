@@ -836,7 +836,7 @@ void main() {
 typedef NewsRequest = Future<List<NewsItem>> Function(NewsType? type);
 
 /// Repositorio de prueba: las noticias las responde la prueba.
-class _TestRepository implements LeagueRepository {
+class _TestRepository with NoScoresheets implements LeagueRepository {
   final LeagueData data;
   final NewsRequest onNews;
 

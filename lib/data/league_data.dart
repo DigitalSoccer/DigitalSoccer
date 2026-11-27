@@ -1,10 +1,12 @@
 import 'models/club.dart';
 import 'models/content.dart';
 import 'models/league.dart';
+import 'models/scoresheet.dart';
 
 export 'models/club.dart';
 export 'models/content.dart';
 export 'models/league.dart';
+export 'models/scoresheet.dart';
 
 /// Fila de la tabla de posiciones de una serie.
 class StandingRow {
@@ -153,6 +155,12 @@ class LeagueData {
   final Map<String, Club> _clubs;
   final Map<String, Serie> _series;
   final Map<String, Player> _players;
+  final Map<String, Match> _matches;
+
+  /// Papeletas enviadas desde este teléfono (envío SIMULADO de los datos de
+  /// muestra), por partido. Sus partidos ya vienen aplicados en [matches]
+  /// (ver [withScoresheet]).
+  final Map<String, Scoresheet> _sentScoresheets;
   final Map<String, List<StandingRow>> _standingsCache = {};
 
   LeagueData({
@@ -168,7 +176,10 @@ class LeagueData {
     required this.documents,
     required this.users,
     this.benefits = const [],
+    Map<String, Scoresheet> sentScoresheets = const {},
   })  : _clubs = {for (final c in clubs) c.id: c},
+        _matches = {for (final m in matches) m.id: m},
+        _sentScoresheets = Map.unmodifiable(sentScoresheets),
         _series = {for (final s in series) s.id: s},
         _players = {for (final p in players) p.id: p},
         news = newestFirst(news);
@@ -443,5 +454,241 @@ class LeagueData {
       attendance: attendance,
       suspended: isSuspended(playerId),
     );
+  }
+
+  // -------------------------------------------------------------------------
+  // Turno y papeleta (etapa 4).
+  // -------------------------------------------------------------------------
+
+  /// Partido por su id, o `null` si no existe.
+  Match? match(String? id) => id == null ? null : _matches[id];
+
+  /// Si [clubId] puede llenar las papeletas de la fecha [round]: es el club
+  /// en turno de esa fecha y la fecha es la que está en carga. No considera
+  /// el perfil ni el modo demostración ("Ver la app como"), que resuelve la
+  /// sesión.
+  /// TODO(asociación): acceso del turno (hoy, el club que descansa).
+  bool canFillScoresheets(String? clubId, int round) =>
+      clubId != null &&
+      round == currentRound &&
+      this.round(round)?.turnoClubId == clubId;
+
+  /// Si el partido admite una papeleta nueva: es de la fecha en carga y
+  /// espera su papeleta ([MatchStatus.pendingReport]). Un suspendido, uno ya
+  /// enviado (por validar o validado) o de otra fecha, no.
+  bool canSubmitScoresheet(String matchId) => _matchProblem(matchId) == null;
+
+  /// Revisa una papeleta antes de enviarla; lanza [ScoresheetRejected] con
+  /// un mensaje que se puede mostrar si no se puede enviar:
+  ///
+  /// - el partido no existe, no es de la fecha en carga, está suspendido, ya
+  ///   tiene papeleta o aún no espera la suya;
+  /// - el marcador o los goles de un jugador son negativos;
+  /// - un jugador no es del plantel de su lado (club y serie del partido) o
+  ///   aparece dos veces;
+  /// - un ausente tiene goles o tarjetas.
+  ///
+  /// Que los goles de los jugadores no sumen el marcador NO bloquea el envío
+  /// (decisión aprobada: solo se avisa, ver [scoresheetGoalWarnings]); lo
+  /// revisa la asociación al validar. Un jugador suspendido se puede marcar
+  /// presente por la misma razón.
+  void checkScoresheet(Scoresheet sheet) {
+    final problem = _matchProblem(sheet.matchId);
+    if (problem != null) throw ScoresheetRejected(problem);
+    final m = _matches[sheet.matchId]!;
+    if (sheet.homeGoals < 0 || sheet.awayGoals < 0) {
+      throw const ScoresheetRejected('El marcador no puede ser negativo.');
+    }
+    final seen = <String>{};
+    for (final (clubId, lines) in [
+      (m.homeId, sheet.home),
+      (m.awayId, sheet.away),
+    ]) {
+      final clubName = club(clubId)?.name ?? clubId;
+      for (final line in lines) {
+        final p = _players[line.playerId];
+        if (p == null || p.clubId != clubId || p.serieId != m.serieId) {
+          throw ScoresheetRejected('Un jugador de la papeleta no es del '
+              'plantel de $clubName en ${serie(m.serieId)?.name ?? m.serieId}.');
+        }
+        if (!seen.add(line.playerId)) {
+          throw ScoresheetRejected(
+              '${p.name} aparece dos veces en la papeleta.');
+        }
+        if (line.goals < 0) {
+          throw ScoresheetRejected(
+              'Los goles de ${p.name} no pueden ser negativos.');
+        }
+        if (!line.present && line.hasEvents) {
+          throw ScoresheetRejected(
+              '${p.name} no asistió: no puede tener goles ni tarjetas.');
+        }
+      }
+    }
+  }
+
+  /// Avisos (no bloquean el envío) cuando los goles anotados a los jugadores
+  /// de un equipo no suman su marcador, p. ej. "Los goles de A. Prat suman
+  /// 1; el marcador dice 2." Vacía si todo cuadra o el partido no existe.
+  List<String> scoresheetGoalWarnings(Scoresheet sheet) {
+    final m = _matches[sheet.matchId];
+    if (m == null) return const [];
+    return [
+      for (final (clubId, lines, score) in [
+        (m.homeId, sheet.home, sheet.homeGoals),
+        (m.awayId, sheet.away, sheet.awayGoals),
+      ])
+        if (lines.fold<int>(0, (sum, l) => sum + l.goals) case final goals
+            when goals != score)
+          'Los goles de ${club(clubId)?.name ?? clubId} suman $goals; '
+              'el marcador dice $score.',
+    ];
+  }
+
+  /// Por qué el partido no admite una papeleta nueva, o `null` si la admite.
+  String? _matchProblem(String matchId) {
+    final m = _matches[matchId];
+    if (m == null) return 'No encontramos este partido.';
+    if (m.round != currentRound) {
+      return 'Solo se cargan papeletas de la fecha en carga '
+          '(fecha $currentRound).';
+    }
+    return switch (m.status) {
+      MatchStatus.pendingReport => null,
+      MatchStatus.suspended => 'El partido está suspendido: no lleva papeleta.',
+      MatchStatus.pendingValidation ||
+      MatchStatus.finished =>
+        'La papeleta de este partido ya se envió.',
+      MatchStatus.scheduled => 'Este partido aún no se juega.',
+    };
+  }
+
+  /// Los datos con la papeleta aplicada: el partido pasa a "por validar"
+  /// con el marcador, las alineaciones (los presentes, por número), el
+  /// árbitro que ya tenía y los goles y tarjetas de cada jugador, sin minuto.
+  /// No cambia estos datos. Revisa la papeleta antes ([checkScoresheet]).
+  ///
+  /// La tabla, las estadísticas y las suspensiones no cambian: solo cuentan
+  /// partidos validados, y para la suspensión un partido por validar ya
+  /// contaba como jugado (igual que uno pendiente de papeleta).
+  LeagueData withScoresheet(Scoresheet sheet) {
+    checkScoresheet(sheet);
+    final m = _matches[sheet.matchId]!;
+    final applied = _applyScoresheet(m, sheet);
+    return LeagueData(
+      season: season,
+      validatedRounds: validatedRounds,
+      currentRound: currentRound,
+      series: series,
+      clubs: clubs,
+      rounds: rounds,
+      matches: [for (final x in matches) x.id == m.id ? applied : x],
+      players: players,
+      news: news,
+      documents: documents,
+      users: users,
+      benefits: benefits,
+      sentScoresheets: {..._sentScoresheets, sheet.matchId: sheet},
+    );
+  }
+
+  Match _applyScoresheet(Match m, Scoresheet sheet) {
+    List<String> byNumber(List<String> ids) => [...ids]..sort(
+        (a, b) => (_players[a]?.number ?? 0).compareTo(_players[b]?.number ?? 0));
+    final lines = sheet.lines;
+    return Match(
+      id: m.id,
+      round: m.round,
+      serieId: m.serieId,
+      homeId: m.homeId,
+      awayId: m.awayId,
+      saturday: m.saturday,
+      time: m.time,
+      field: m.field,
+      status: MatchStatus.pendingValidation,
+      homeGoals: sheet.homeGoals,
+      awayGoals: sheet.awayGoals,
+      referee: m.referee,
+      homeLineup: byNumber(sheet.homePresent),
+      awayLineup: byNumber(sheet.awayPresent),
+      // Sin minuto: primero los goles, luego las amarillas y las rojas;
+      // cada grupo, local y visita en el orden de la papeleta.
+      events: [
+        for (final l in lines)
+          for (var i = 0; i < l.goals; i++)
+            MatchEvent(type: EventType.goal, playerId: l.playerId),
+        for (final l in lines)
+          if (l.yellow) MatchEvent(type: EventType.yellow, playerId: l.playerId),
+        for (final l in lines)
+          if (l.red) MatchEvent(type: EventType.red, playerId: l.playerId),
+      ],
+    );
+  }
+
+  /// Papeleta de un partido que ya la tiene, para verla en solo lectura:
+  ///
+  /// - enviada desde este teléfono: la guardada, tal cual (con el informe y
+  ///   la hora de envío);
+  /// - "por validar" o validada en los datos: armada desde el partido (los
+  ///   presentes de la alineación y los goles y tarjetas de sus eventos),
+  ///   con todo el plantel de cada club por número (los demás, ausentes),
+  ///   sin informe ni hora de envío.
+  ///
+  /// `null` si el partido no existe o aún no tiene papeleta.
+  Scoresheet? scoresheet(String matchId) {
+    final sent = _sentScoresheets[matchId];
+    if (sent != null) return sent;
+    final m = _matches[matchId];
+    if (m == null ||
+        !m.hasScore ||
+        (m.status != MatchStatus.pendingValidation &&
+            m.status != MatchStatus.finished)) {
+      return null;
+    }
+    List<ScoresheetLine> side(String clubId, List<String> lineup) {
+      final ids = [
+        for (final p in squad(clubId, m.serieId)) p.id,
+        for (final id in lineup)
+          if (_players[id]?.clubId != clubId || _players[id]?.serieId != m.serieId)
+            id,
+      ];
+      return [
+        for (final id in ids)
+          ScoresheetLine(
+            playerId: id,
+            present: lineup.contains(id),
+            goals: m.events
+                .where((e) => e.playerId == id && e.type == EventType.goal)
+                .length,
+            yellow: m.events
+                .any((e) => e.playerId == id && e.type == EventType.yellow),
+            red: m.events.any((e) => e.playerId == id && e.type == EventType.red),
+          ),
+      ];
+    }
+
+    return Scoresheet(
+      matchId: m.id,
+      homeGoals: m.homeGoals!,
+      awayGoals: m.awayGoals!,
+      home: side(m.homeId, m.homeLineup),
+      away: side(m.awayId, m.awayLineup),
+    );
+  }
+
+  /// Avance de carga de una serie en una fecha ("Avance de carga N de M"):
+  /// papeletas enviadas (por validar o validadas) de los partidos que se
+  /// pueden llenar (los suspendidos no cuentan).
+  ScoresheetProgress scoresheetProgress(int round, String serieId) {
+    var sent = 0, total = 0;
+    for (final m in matchesOf(round: round, serieId: serieId)) {
+      if (m.status == MatchStatus.suspended) continue;
+      total++;
+      if (m.status == MatchStatus.pendingValidation ||
+          m.status == MatchStatus.finished) {
+        sent++;
+      }
+    }
+    return ScoresheetProgress(sent: sent, total: total);
   }
 }

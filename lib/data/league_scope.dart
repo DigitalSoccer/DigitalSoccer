@@ -7,6 +7,11 @@ import 'league_repository.dart';
 
 /// Carga los datos de la liga una vez y los entrega a toda la app con
 /// `LeagueScope.of(context)`. Mientras carga muestra [loading].
+///
+/// Escucha `LeagueRepository.latest`: cuando los datos cambian (p. ej. al
+/// enviar una papeleta) reconstruye con los nuevos, sin volver a cargar ni
+/// pasar por [loading]; las pantallas que leen `LeagueScope.of` se
+/// actualizan solas.
 class LeagueLoader extends StatefulWidget {
   final LeagueRepository repository;
   final Widget child;
@@ -26,6 +31,31 @@ class LeagueLoader extends StatefulWidget {
 class _LeagueLoaderState extends State<LeagueLoader> {
   late Future<LeagueData> _future = widget.repository.load();
 
+  @override
+  void initState() {
+    super.initState();
+    widget.repository.latest.addListener(_onLatest);
+  }
+
+  @override
+  void didUpdateWidget(LeagueLoader oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.repository != widget.repository) {
+      oldWidget.repository.latest.removeListener(_onLatest);
+      widget.repository.latest.addListener(_onLatest);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.repository.latest.removeListener(_onLatest);
+    super.dispose();
+  }
+
+  void _onLatest() {
+    if (mounted) setState(() {});
+  }
+
   void _retry() => setState(() {
         _future = widget.repository.load();
       });
@@ -38,8 +68,11 @@ class _LeagueLoaderState extends State<LeagueLoader> {
         if (snapshot.hasError) {
           return _LoadError(onRetry: _retry);
         }
-        final data = snapshot.data;
-        if (data == null) return widget.loading;
+        // Ya cargados, los más nuevos del repositorio (p. ej. con una
+        // papeleta recién enviada).
+        final loaded = snapshot.data;
+        if (loaded == null) return widget.loading;
+        final data = widget.repository.latest.value ?? loaded;
         return LeagueScope(
           data: data,
           repository: widget.repository,

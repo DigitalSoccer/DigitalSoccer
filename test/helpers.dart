@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:anfa_chiguayante/data/league_data.dart';
 import 'package:anfa_chiguayante/data/league_repository.dart';
 import 'package:anfa_chiguayante/main.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -42,4 +44,22 @@ void phone(WidgetTester tester, [Size size = const Size(390, 844)]) {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
+}
+
+/// Para los repositorios de prueba que no usan papeletas: datos que nunca
+/// cambian y envíos que fallan.
+mixin NoScoresheets implements LeagueRepository {
+  @override
+  final ValueListenable<LeagueData?> latest = ValueNotifier(null);
+
+  @override
+  final ValueListenable<Set<String>> submittingScoresheets =
+      ValueNotifier(const {});
+
+  @override
+  Future<void> submitScoresheet(Scoresheet sheet) =>
+      Future.error(UnsupportedError('Repositorio de prueba sin papeletas'));
+
+  @override
+  Future<void>? scoresheetSubmission(String matchId) => null;
 }

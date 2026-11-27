@@ -149,7 +149,7 @@ void main() {
 }
 
 /// Repositorio cuyos datos nunca llegan (la app queda cargando).
-class _NeverLoads implements LeagueRepository {
+class _NeverLoads with NoScoresheets implements LeagueRepository {
   @override
   Future<LeagueData> load() => Completer<LeagueData>().future;
 

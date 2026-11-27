@@ -890,7 +890,7 @@ void main() {
 typedef StandingsRequest = Future<List<StandingRow>> Function(String serieId);
 
 /// Repositorio de prueba: los datos de muestra y una tabla a pedido.
-class _TestRepository implements LeagueRepository {
+class _TestRepository with NoScoresheets implements LeagueRepository {
   final LeagueData data;
   final StandingsRequest onStandings;
 

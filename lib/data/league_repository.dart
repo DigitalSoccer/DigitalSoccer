@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/config.dart';
 import 'league_data.dart';
@@ -11,6 +13,11 @@ import 'league_data.dart';
 /// datos oficiales (la app nunca se conecta directo a la base de datos).
 abstract interface class LeagueRepository {
   Future<LeagueData> load();
+
+  /// Los últimos datos cargados (`null` mientras no hay), y aviso cuando
+  /// cambian: p. ej. al enviar una papeleta. `LeagueLoader` lo escucha y
+  /// entrega los datos nuevos a toda la app sin volver a cargar.
+  ValueListenable<LeagueData?> get latest;
 
   /// Fixture de una serie en una fecha (ver [LeagueData.fixture]). Con la
   /// API oficial se pide por fecha; mientras llega, Partidos muestra el
@@ -26,20 +33,88 @@ abstract interface class LeagueRepository {
   /// deja solo las de ese tipo (ver [LeagueData.newsOf]). Mientras llegan,
   /// "Noticias y anuncios" muestra el esqueleto.
   Future<List<NewsItem>> news([NewsType? type]);
+
+  /// Envía la papeleta del turno. Termina cuando quedó enviada: el partido
+  /// pasa a "por validar" y [latest] avisa con los datos nuevos. Falla con
+  /// [ScoresheetRejected] (mensaje para mostrar) si no se puede enviar: ver
+  /// [LeagueData.checkScoresheet], o si ya hay un envío en curso de ese
+  /// partido.
+  Future<void> submitScoresheet(Scoresheet sheet);
+
+  /// El envío en curso de la papeleta de [matchId], para esperarlo (p. ej.
+  /// al volver a abrir la papeleta mientras se envía), o `null` si no hay.
+  Future<void>? scoresheetSubmission(String matchId);
+
+  /// Partidos cuya papeleta se está enviando; avisa al empezar y al
+  /// terminar cada envío (también si falla).
+  ValueListenable<Set<String>> get submittingScoresheets;
 }
 
-/// Datos de MUESTRA (DUMMY) desde `assets/data/sample_data.json`.
+/// Datos de MUESTRA (DUMMY) desde `assets/data/sample_data.json`, más las
+/// papeletas enviadas desde este teléfono.
+///
+/// El envío de papeletas es SIMULADO: no hay backend; la papeleta se guarda
+/// en el teléfono (SharedPreferences, nunca en el archivo de datos) y se
+/// vuelve a aplicar sobre los datos del archivo en cada [load]. Si no se
+/// puede guardar, queda aplicada solo en memoria hasta cerrar la app (como
+/// la suscripción simulada).
+/// TODO(asociación): envío y validación reales (con la API oficial).
 class SampleLeagueRepository implements LeagueRepository {
   final AssetBundle bundle;
 
   SampleLeagueRepository([AssetBundle? bundle]) : bundle = bundle ?? rootBundle;
 
-  LeagueData? _data;
+  /// Clave en el teléfono de las papeletas enviadas (lista de JSON).
+  static const String storageKey = 'ligasur.papeletas';
+
+  /// Cuánto dura el envío simulado (el estado "enviando" de la pantalla).
+  /// TODO(decisión): el mockup no dibuja el estado intermedio.
+  static const Duration defaultSendingTime = Duration(milliseconds: 800);
+
+  static Duration _sendingTime = defaultSendingTime;
+
+  /// La demora del envío simulado que se usa.
+  static Duration get sendingTime => _sendingTime;
+
+  /// Cambia la demora del envío en las pruebas (p. ej. `Duration.zero`);
+  /// `null` vuelve a [defaultSendingTime].
+  @visibleForTesting
+  static void overrideSendingTimeForTesting(Duration? time) =>
+      _sendingTime = time ?? defaultSendingTime;
+
+  final _latest = ValueNotifier<LeagueData?>(null);
+  final _submitting = ValueNotifier<Set<String>>(const {});
+  final _submissions = <String, Future<void>>{};
+
+  /// Papeletas enviadas desde el teléfono (guardadas y de esta sesión), por
+  /// partido.
+  final _sheets = <String, Scoresheet>{};
+
+  LeagueData? get _data => _latest.value;
+
+  @override
+  ValueListenable<LeagueData?> get latest => _latest;
+
+  @override
+  ValueListenable<Set<String>> get submittingScoresheets => _submitting;
 
   @override
   Future<LeagueData> load() async {
     final text = await bundle.loadString(kSampleDataAsset);
-    return _data = LeagueData.fromJson(jsonDecode(text) as Map<String, dynamic>);
+    var data = LeagueData.fromJson(jsonDecode(text) as Map<String, dynamic>);
+    final saved = await _readSaved();
+    // Las de esta sesión (que quizá no se pudieron guardar) mandan.
+    _sheets.addAll({...saved, ..._sheets});
+    for (final sheet in _sheets.values) {
+      try {
+        data = data.withScoresheet(sheet);
+      } on ScoresheetRejected {
+        // Ya no calza con los datos del archivo (p. ej. se regeneró): se
+        // ignora y el partido queda como viene.
+      }
+    }
+    _latest.value = data;
+    return data;
   }
 
   /// Desde la memoria: si los datos ya se cargaron, responde al instante
@@ -65,5 +140,67 @@ class SampleLeagueRepository implements LeagueRepository {
     final data = _data;
     if (data != null) return SynchronousFuture(data.newsOf(type));
     return load().then((d) => d.newsOf(type));
+  }
+
+  @override
+  Future<void>? scoresheetSubmission(String matchId) => _submissions[matchId];
+
+  @override
+  Future<void> submitScoresheet(Scoresheet sheet) {
+    final id = sheet.matchId;
+    if (_submissions.containsKey(id)) {
+      return Future.error(const ScoresheetRejected(
+          'La papeleta de este partido ya se está enviando.'));
+    }
+    final future = _send(sheet);
+    _submissions[id] = future;
+    _submitting.value = {..._submitting.value, id};
+    future.whenComplete(() {
+      if (identical(_submissions[id], future)) _submissions.remove(id);
+      _submitting.value = {..._submitting.value}..remove(id);
+    }).ignore();
+    return future;
+  }
+
+  Future<void> _send(Scoresheet sheet) async {
+    // Se revisa al empezar (para avisar de inmediato) y al terminar.
+    (_data ?? await load()).checkScoresheet(sheet);
+    if (_sendingTime > Duration.zero) await Future<void>.delayed(_sendingTime);
+    final updated = (_data ?? await load()).withScoresheet(sheet);
+    _sheets[sheet.matchId] = sheet;
+    await _save();
+    _latest.value = updated;
+  }
+
+  Future<Map<String, Scoresheet>> _readSaved() async {
+    final List<String> saved;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      saved = prefs.getStringList(storageKey) ?? const [];
+    } catch (_) {
+      return const {};
+    }
+    final sheets = <String, Scoresheet>{};
+    for (final text in saved) {
+      try {
+        final sheet =
+            Scoresheet.fromJson(jsonDecode(text) as Map<String, dynamic>);
+        sheets[sheet.matchId] = sheet;
+      } catch (_) {
+        // Una guardada ilegible se descarta.
+      }
+    }
+    return sheets;
+  }
+
+  Future<void> _save() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(storageKey, [
+        for (final s in _sheets.values) jsonEncode(s.toJson()),
+      ]);
+    } catch (_) {
+      // Sin guardar: queda aplicada en memoria hasta cerrar la app.
+    }
   }
 }

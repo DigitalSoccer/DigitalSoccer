@@ -674,7 +674,7 @@ void main() {
 typedef FixtureRequest = Future<List<Match>> Function(int round, String serieId);
 
 /// Repositorio de prueba: los datos de muestra y un fixture a pedido.
-class _TestRepository implements LeagueRepository {
+class _TestRepository with NoScoresheets implements LeagueRepository {
   final LeagueData data;
   final FixtureRequest onFixture;
 

@@ -73,19 +73,40 @@ enum MatchStatus {
 
 enum EventType { goal, yellow, red }
 
+/// Gol o tarjeta de un jugador en un partido (DUMMY en los datos de muestra).
 class MatchEvent {
-  final int minute;
+  /// Minuto del partido, o `null` si no se registró: la papeleta del turno
+  /// no anota minutos, así que los eventos de una papeleta enviada no lo
+  /// tienen (el detalle del partido los muestra al final, sin minuto).
+  final int? minute;
   final EventType type;
   final String playerId;
 
   const MatchEvent({
-    required this.minute,
+    this.minute,
     required this.type,
     required this.playerId,
   });
 
+  /// Orden del resumen del partido: por minuto y, al final, los que no lo
+  /// tienen; con el mismo minuto (o sin él), en el orden en que llegaron.
+  /// No cambia [events].
+  static List<MatchEvent> chronological(List<MatchEvent> events) {
+    final order = [for (var i = 0; i < events.length; i++) i]
+      ..sort((a, b) {
+        final ma = events[a].minute, mb = events[b].minute;
+        if (ma != mb) {
+          if (ma == null) return 1;
+          if (mb == null) return -1;
+          return ma.compareTo(mb);
+        }
+        return a.compareTo(b);
+      });
+    return [for (final i in order) events[i]];
+  }
+
   factory MatchEvent.fromJson(Map<String, dynamic> json) => MatchEvent(
-        minute: json['min'] as int,
+        minute: json['min'] as int?,
         type: switch (json['tipo']) {
           'gol' => EventType.goal,
           'amarilla' => EventType.yellow,

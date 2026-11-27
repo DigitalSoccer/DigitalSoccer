@@ -1202,7 +1202,7 @@ void main() {
 }
 
 /// Repositorio de prueba: todo desde la memoria.
-class _TestRepository implements LeagueRepository {
+class _TestRepository with NoScoresheets implements LeagueRepository {
   final LeagueData data;
 
   _TestRepository(this.data);

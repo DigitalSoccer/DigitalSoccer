@@ -93,7 +93,9 @@ class _PartidoPageState extends State<PartidoPage> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final data = LeagueScope.of(context);
-    final match = widget.match;
+    // La versión más nueva del partido en los datos (p. ej. con la papeleta
+    // recién enviada por el turno); si no está, el que se abrió.
+    final match = data.match(widget.match.id) ?? widget.match;
     final home = data.club(match.homeId);
     final away = data.club(match.awayId);
 
@@ -486,8 +488,9 @@ class _Summary extends StatelessWidget {
       );
     }
 
-    final events = [...match.events]
-      ..sort((a, b) => a.minute.compareTo(b.minute));
+    // Por minuto; los que no lo tienen (papeleta del turno, sin minutos)
+    // van al final, en el orden de la papeleta.
+    final events = MatchEvent.chronological(match.events);
     int count(EventType t) => events.where((e) => e.type == t).length;
 
     return Column(
@@ -625,10 +628,14 @@ class _EventRow extends StatelessWidget {
         children: [
           SizedBox(
             width: AppSizes.minuteColumn,
-            child: Text(
-              "${event.minute}'",
-              style: AppText.heavy(context, size: 14),
-            ),
+            // Sin minuto (papeleta del turno) la columna queda vacía, así
+            // los eventos siguen alineados.
+            child: event.minute == null
+                ? null
+                : Text(
+                    "${event.minute}'",
+                    style: AppText.heavy(context, size: 14),
+                  ),
           ),
           const SizedBox(width: AppSpacing.md),
           switch (event.type) {
