@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../shared/coming_soon.dart';
+import '../../core/session.dart';
+import '../../data/league_data.dart';
+import '../../data/league_repository.dart';
+import '../../data/league_scope.dart';
+import '../papeleta/papeleta_page.dart';
 import '../shell/shell_actions.dart';
 import 'turno_page.dart';
 
@@ -23,20 +27,54 @@ void openTurno(BuildContext context) {
 
 /// Abre la papeleta digital de un partido (mockup "Papeleta"). Es el ÚNICO
 /// punto de navegación a ella, desde las tarjetas de "Papeletas de la
-/// fecha". Se abre sobre la lista, dentro de la misma pestaña, así "Volver"
-/// regresa a la lista (que ya muestra el estado nuevo tras enviar).
+/// fecha".
 ///
-/// TEMPORAL: la papeleta digital es la pantalla 2 de la etapa 4; mientras
-/// tanto se abre un marcador.
+/// El mockup no tiene barra inferior (abajo va la barra de envío): se abre
+/// a pantalla completa, sobre la barra (navegador raíz). "Volver" regresa a
+/// la lista del turno, con Más activa, que ya muestra el estado nuevo tras
+/// enviar.
 void openScoresheet(BuildContext context, String matchId) {
-  Navigator.of(context).push(
+  final repository = LeagueScope.repositoryOf(context);
+  final data = LeagueScope.of(context);
+  final session = SessionScope.of(context);
+  Navigator.of(context, rootNavigator: true).push(
     MaterialPageRoute<void>(
-      builder: (_) => ComingSoon(
-        key: ValueKey('papeleta-digital-$matchId'),
-        title: 'Papeleta digital',
-        stage: 4,
-        pushed: true,
+      builder: (_) => SessionScope(
+        controller: session,
+        child: _LeagueBridge(
+          repository: repository,
+          initial: data,
+          child: PapeletaPage(matchId: matchId),
+        ),
       ),
     ),
   );
+}
+
+/// El navegador raíz queda por encima de `LeagueLoader`: la papeleta recibe
+/// los mismos datos (y los nuevos, al enviar) del repositorio. La sesión se
+/// vuelve a entregar por si quien abre la papeleta la recibe por debajo del
+/// navegador raíz (en la app está por encima y es la misma).
+class _LeagueBridge extends StatelessWidget {
+  final LeagueRepository repository;
+  final LeagueData initial;
+  final Widget child;
+
+  const _LeagueBridge({
+    required this.repository,
+    required this.initial,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) =>
+      ValueListenableBuilder<LeagueData?>(
+        valueListenable: repository.latest,
+        builder: (context, latest, child) => LeagueScope(
+          data: latest ?? initial,
+          repository: repository,
+          child: child!,
+        ),
+        child: child,
+      );
 }

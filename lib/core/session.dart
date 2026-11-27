@@ -80,6 +80,11 @@ class SessionController extends ChangeNotifier {
   /// Sesión cuyo pago de la suscripción está en curso (`null`: ninguno).
   int? _paymentSession;
 
+  /// Borradores de la sesión, en MEMORIA (nunca en el teléfono): hoy, las
+  /// papeletas digitales a medio llenar, por partido. Se borran al entrar,
+  /// al salir y al cambiar de perfil en "Ver la app como" ([_clearDrafts]).
+  final Map<String, Object> _drafts = {};
+
   /// `null` mientras no se ingresa (se muestra la pantalla de ingreso).
   Session? get session => _session;
   bool get loaded => _loaded;
@@ -91,9 +96,25 @@ class SessionController extends ChangeNotifier {
   bool get subscribing =>
       _paymentSession != null && _paymentSession == _sessionId;
 
+  /// Borrador guardado con [key] (p. ej. el de una papeleta), o `null`.
+  T? draft<T extends Object>(String key) {
+    final value = _drafts[key];
+    return value is T ? value : null;
+  }
+
+  /// Guarda un borrador en memoria hasta que se descarte, se cierre sesión
+  /// o se cambie de perfil. No avisa a quienes escuchan la sesión.
+  void saveDraft(String key, Object draft) => _drafts[key] = draft;
+
+  /// Descarta el borrador de [key] (p. ej. al enviar la papeleta).
+  void discardDraft(String key) => _drafts.remove(key);
+
+  void _clearDrafts() => _drafts.clear();
+
   /// Recupera la sesión guardada en el teléfono.
   Future<void> restore(LeagueData data) async {
     _sessionId++;
+    _clearDrafts();
     final prefs = await SharedPreferences.getInstance();
     final kind = prefs.getString(_kind);
     final clubId = prefs.getString(_club);
@@ -134,6 +155,7 @@ class SessionController extends ChangeNotifier {
     if (account == null) return false;
 
     _sessionId++;
+    _clearDrafts();
     _session = Session(account: account, clubId: account.clubId);
     await persist();
     notifyListeners();
@@ -143,6 +165,7 @@ class SessionController extends ChangeNotifier {
   /// Entra sin cuenta; el visitante puede elegir su club (o ninguno).
   Future<void> enterAsVisitor(String? clubId) async {
     _sessionId++;
+    _clearDrafts();
     _session = Session(clubId: clubId);
     await persist();
     notifyListeners();
@@ -161,6 +184,8 @@ class SessionController extends ChangeNotifier {
   Future<void> viewAs(Profile profile) async {
     final s = _session;
     if (s == null || s.isVisitor) return;
+    // Otro perfil: los borradores del anterior se descartan.
+    if (profile != s.profile) _clearDrafts();
     _session = s._copyWith(clubId: s.clubId, viewAs: profile);
     await persist();
     notifyListeners();
@@ -217,6 +242,7 @@ class SessionController extends ChangeNotifier {
 
   Future<void> logout() async {
     _sessionId++;
+    _clearDrafts();
     _session = null;
     final prefs = await SharedPreferences.getInstance();
     for (final key in [_kind, _rut, _club, _view, _paid]) {

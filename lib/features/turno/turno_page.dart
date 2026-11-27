@@ -8,6 +8,7 @@ import '../../shared/empty_notice.dart';
 import '../../shared/error_notice.dart';
 import '../../shared/fitted_name.dart';
 import '../../shared/header_back_button.dart';
+import '../../shared/info_notice.dart';
 import '../../shared/pill_chips.dart';
 import '../../shared/skeleton.dart';
 import '../../shared/striped_header.dart';
@@ -218,7 +219,7 @@ class _TurnoPageState extends State<TurnoPage> {
             ),
           if (access.outOfTurn)
             section(
-              _InfoNotice(
+              InfoNotice(
                 key: const ValueKey('turno-fuera-de-turno'),
                 text: TurnoPage.outOfTurnNotice(roundNumber),
               ),
@@ -242,7 +243,7 @@ class _TurnoPageState extends State<TurnoPage> {
             ),
           ),
           section(
-            const _InfoNotice(
+            const InfoNotice(
               key: ValueKey('turno-aviso'),
               text: TurnoPage.offlineNotice,
             ),
@@ -640,47 +641,6 @@ class _StatusTag extends StatelessWidget {
         label,
         maxLines: 1,
         style: AppText.statusTag(context, color: text),
-      ),
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Aviso amarillo (`padding: 12px 14px; border-radius: 14px`).
-
-class _InfoNotice extends StatelessWidget {
-  final String text;
-
-  const _InfoNotice({super.key, required this.text});
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.card,
-        vertical: AppSpacing.md,
-      ),
-      decoration: BoxDecoration(
-        color: c.brandSoft,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ExcludeSemantics(
-            child: Padding(
-              padding: const EdgeInsets.only(top: AppSizes.infoNoticeIconTop),
-              child: Icon(
-                Icons.error_outline_rounded,
-                size: AppSizes.infoNoticeIcon,
-                color: c.text,
-              ),
-            ),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(child: Text(text, style: AppText.infoNotice(context))),
-        ],
       ),
     );
   }

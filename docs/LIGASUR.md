@@ -541,7 +541,74 @@ Marca: amarillo `#FFC700`, negro `#111111`, Montserrat (incluida, OFL).
   pendientes, solo quien puede llenarlas (TODO(decisión): el
   administrador no abre las pendientes); los suspendidos nunca (el lector
   de pantalla dice "No lleva papeleta"). La papeleta digital se abre con
-  `openScoresheet` (por ahora, un marcador temporal).
+  `openScoresheet` (ver "Papeleta digital").
+
+## Papeleta digital (etapa 4)
+
+- Como el mockup "Papeleta" (aprobado sin cambios): cabecera negra con
+  franjas, "Volver" ("Volver a la lista del turno"), "Papeleta digital ·
+  Fecha n", escudos de 48 con anillo blanco, nombres, marcador grande
+  "h – a" y el día, la fecha y la hora del partido ("Sáb 7 nov · 16:00");
+  "MARCADOR FINAL" con − y + por equipo (mínimo 0); ÁRBITRO (el del
+  partido, "Sin registro" si no hay) y TURNO (el club en turno de la
+  fecha); "Alineación y tarjetas" con "N de M presentes", una pestaña por
+  equipo (el mismo `SegmentedChoice` de "Ver la app como", con los radios
+  del mockup) y ASIST., GOLES, AMAR. y ROJA; el informe arbitral con su
+  indicación, y abajo "Enviar papeleta" o la barra negra "Papeleta enviada
+  / Queda pendiente de validación de la directiva / Volver".
+- Archivos: `lib/features/papeleta/` (pantalla, partes y borrador). Se
+  abre con `openScoresheet` (`lib/features/turno/turno_route.dart`) **a
+  pantalla completa, sobre la barra inferior** (navegador raíz; el mockup
+  no tiene barra): "Volver", el atrás del teléfono y "Volver" de la barra
+  negra regresan a la lista del turno con Más activa, que ya muestra
+  "Enviada" y el avance nuevo.
+- **Filas**: todo el plantel del club en la serie (`roster`), por número;
+  todos parten presentes (como el mockup). El ausente se atenúa (0,5) y sus
+  botones de gol y tarjetas se desactivan; al marcarlo ausente se le
+  borran goles y tarjetas (el envío no los acepta). Goles: uno por toque y
+  vuelve a 0 después de 3. Amarilla y roja se marcan y desmarcan cada una
+  (como el script del mockup). Si el nombre no cabe junto a los botones
+  (pantalla angosta o letra grande), los botones bajan a una segunda línea
+  en todas las filas.
+- **Avisos de goles**: si los goles por jugador no suman el marcador, solo
+  se avisa (`scoresheetGoalWarnings`), en el aviso amarillo sobre el botón
+  y de nuevo en la confirmación; no bloquea.
+- **Enviar** es la única acción con confirmación de la app (irreversible):
+  diálogo con el marcador, los avisos, "Cancelar" y "Enviar". Mientras se
+  envía, el botón queda deshabilitado con un indicador ("Enviando…") y los
+  controles también; no hay doble envío. Si el repositorio rechaza, se
+  muestra su mensaje sobre el botón y se puede reintentar; el mensaje va
+  en el borrador, así se ve al volver si el envío falló estando fuera, y
+  se limpia al reintentar. Si se sale y se vuelve durante el envío, la
+  pantalla retoma el estado (`scoresheetSubmission`). La barra "Papeleta
+  enviada" se anuncia al lector de pantalla solo cuando la papeleta pasa
+  a enviada en la misma pantalla, no al abrir una ya enviada.
+- **Solo lectura**: la papeleta enviada (por validar) o validada muestra
+  `LeagueData.scoresheet` sin −/+ y con las filas como dibujo (el lector
+  de pantalla lee cada fila con una sola etiqueta, sin botones), el
+  informe en su caja y la barra negra. Validada: "Papeleta validada / La
+  directiva ya la validó" (TODO(decisión)).
+- **Quién llena**: solo con `ScoresheetAccess.canFill` (la misma regla de
+  la lista). Administrador, turno fuera de turno y los demás perfiles ven
+  las enviadas en solo lectura; una pendiente, un suspendido o un partido
+  que no existe muestran un aviso corto en lugar del formulario (desde la
+  lista no se llega a ellos).
+- **Borrador**: en memoria por partido (`ScoresheetDraft`, guardado en la
+  sesión con `SessionController.saveDraft`), con el marcador, las filas,
+  el informe y la pestaña. Sobrevive a salir y volver; se borra al enviar,
+  al entrar, al cerrar sesión y al cambiar de perfil en "Ver la app como".
+  No se guarda en el teléfono. Salir sin enviar no pide confirmación. Si
+  la sesión cambia de perfil con la papeleta abierta, toma el borrador
+  nuevo; si se cierra la sesión, la papeleta se cierra.
+- "Alineación y tarjetas" y "N de M presentes" van alineados por la línea
+  base, como el mockup; si no caben en una línea, el conteo baja bajo el
+  título. La atenuación del ausente incluye el separador de su fila.
+- El aviso amarillo de "Papeletas de la fecha" pasó a `lib/shared/`
+  (`InfoNotice`) y lo usan ambas pantallas.
+- "Ver la app como" ahora dibuja la opción no elegida en `#3B3A37`, como
+  los mockups "Más" y "Papeleta" (antes iba en el color del texto).
+- Modo oscuro: la asistencia marcada usa la tarjeta negra con su borde
+  (como "Enviada" de la lista), igual que la barra "Papeleta enviada".
 
 ## Agentes del proyecto
 
@@ -711,3 +778,24 @@ defecto):
 - Visitante: "Inicia sesión para suscribirte", que lleva al ingreso.
 - Cuenta sin jugador: "La suscripción es para cuentas de jugador.", sin
   medio de pago, aviso ni botón.
+
+Papeleta digital (casos que el mockup no dibuja, con texto mínimo):
+
+- Confirmación: "¿Enviar papeleta?", el marcador ("A 2 – 1 B"), los
+  avisos de goles y "Una vez enviada no se puede modificar. Queda
+  pendiente de validación de la directiva.", con "Cancelar" y "Enviar".
+- Envío en curso: "Enviando…" con un indicador (0,8 s simulados).
+- Envío que falla sin mensaje del repositorio: "No pudimos enviar la
+  papeleta. Inténtalo de nuevo.".
+- Papeleta validada: "Papeleta validada / La directiva ya la validó".
+- Papeleta enviada sin informe: "Sin informe".
+- Club sin jugadores en la serie: "Sin jugadores inscritos".
+- Fecha sin turno asignado: "Por asignar" en TURNO.
+- Avisos en lugar del formulario: "El partido está suspendido: no lleva
+  papeleta.", "Este partido aún no se juega.", "La papeleta de este
+  partido aún no se envía." (pendiente para quien no la llena) y "No
+  encontramos este partido.".
+- Lector de pantalla en solo lectura: "7, Juan Pérez A., presente, 1 gol,
+  tarjeta amarilla".
+- Un jugador suspendido aparece presente como los demás (el mockup no
+  marca suspendidos; la asociación lo revisa al validar).

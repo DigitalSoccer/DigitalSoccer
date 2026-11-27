@@ -410,6 +410,10 @@ abstract final class AppSpacing {
   /// "Suspendido"): relleno (`padding: 5px 10px`).
   static const double statusTagX = 10;
   static const double statusTagY = 5;
+
+  /// Papeleta digital: sobre "Alineación y tarjetas" y el informe
+  /// (`padding: 18px 16px 0 16px`).
+  static const double scoresheetSectionTop = 18;
 }
 
 /// Opacidades del mockup.
@@ -424,6 +428,9 @@ abstract final class AppOpacity {
 
   /// Fondo de la etiqueta "Datos de ejemplo" (el color invertido, al 85 %).
   static const double sampleBadge = 0.85;
+
+  /// Jugador ausente en la papeleta digital (`opacity: 0.5`).
+  static const double absent = 0.5;
 }
 
 /// Tamaños fijos del mockup (alto mínimo de filas, anchos de columnas,
@@ -635,6 +642,40 @@ abstract final class AppSizes {
   /// como fracción de la fila: en pantallas angostas o con letra grande se
   /// achica para dejar sitio a los clubes (en la del mockup no llega).
   static const double statusTagMaxFraction = 0.36;
+
+  /// Papeleta digital: escudos de la cabecera (48, anillo blanco de 2) y
+  /// columna de cada club (96).
+  static const double scoresheetShield = 48;
+  static const double scoresheetShieldRing = 2;
+  static const double scoresheetTeamColumn = 96;
+
+  /// Botones − y + del marcador final (44) y borde del − (1,5).
+  static const double scoreStepper = touchTarget;
+  static const double scoreStepperBorder = 1.5;
+
+  /// Alineación y tarjetas: alto del encabezado (28) y de cada fila (48),
+  /// columna del número (22), botones (40, borde de 1,5), tick de la
+  /// asistencia (18, trazo 3) y tarjeta dibujada (14×19, borde de 1).
+  static const double lineupHead = 28;
+  static const double lineupPlayerRow = 48;
+  static const double scoresheetNumberColumn = 22;
+  static const double lineupButton = 40;
+  static const double lineupButtonBorder = 1.5;
+  static const double lineupCheck = 18;
+  static const double lineupCheckStroke = 3;
+  static const double bookingWidth = 14;
+  static const double bookingHeight = 19;
+  static const double bookingBorder = 1;
+
+  /// Informe arbitral: borde de 1,5 (`rows="3"`: tres líneas).
+  static const double reportBorder = 1.5;
+  static const int reportLines = 3;
+
+  /// Barra "Papeleta enviada": alto mínimo (56, el del botón) y tick (22,
+  /// trazo 3).
+  static const double sentBar = filledButton;
+  static const double sentCheck = 22;
+  static const double sentCheckStroke = 3;
 }
 
 /// Radios del mockup.
@@ -678,6 +719,17 @@ abstract final class AppRadius {
 
   /// Barra del "Avance de carga" (`border-radius: 4px`).
   static const double progressBar = 4;
+
+  /// Selector segmentado de "Ver la app como": pista (16) y opción (12).
+  static const double segmentedTrack = lg;
+  static const double segmentedOption = 12;
+
+  /// Pestañas de equipo de la papeleta: pista (14) y pestaña (11).
+  static const double scoresheetTabs = md;
+  static const double scoresheetTab = 11;
+
+  /// Botones de la alineación de la papeleta (12).
+  static const double lineupButton = iconBox;
 }
 
 /// Bordes que no están en el mockup claro y separan en oscuro.
@@ -1110,6 +1162,134 @@ abstract final class AppText {
   /// cargar sin señal; …".
   static TextStyle infoNotice(BuildContext context) =>
       muted(context, color: context.colors.text).copyWith(height: 1.45);
+
+  /// Opción del selector segmentado (13/700): "Ver la app como" y las
+  /// pestañas de equipo de la papeleta. [color] según si está elegida.
+  static TextStyle segmentedOption(BuildContext context,
+          {required Color color}) =>
+      strong(context, size: 13, color: color)
+          .copyWith(height: normalLineHeight);
+
+  /// Papeleta digital: "Papeleta digital · Fecha 6" (13/700, blanco).
+  static TextStyle scoresheetTitle(BuildContext context) =>
+      strong(context, size: 13, color: context.colors.onHeader)
+          .copyWith(height: normalLineHeight);
+
+  /// Tamaño del nombre de un club en la cabecera de la papeleta (12/700);
+  /// si una palabra no cabe se achica como mucho al 70 %.
+  static const double scoresheetHeaderTeamSize = 12;
+
+  /// Nombre de un club en la cabecera de la papeleta, del tamaño ajustado.
+  static TextStyle scoresheetHeaderTeam(BuildContext context,
+          {double size = scoresheetHeaderTeamSize}) =>
+      strong(context, size: size, color: context.colors.onHeader)
+          .copyWith(height: normalLineHeight);
+
+  /// Iniciales del escudo de 48 de la cabecera de la papeleta (15/800).
+  static const double scoresheetInitialsSize = 15;
+
+  /// Marcador grande de la cabecera de la papeleta (38/800, interlineado
+  /// 1, tabulares, blanco).
+  static TextStyle scoresheetScore(BuildContext context) =>
+      number(context, size: 38, color: context.colors.onHeader)
+          .copyWith(height: 1);
+
+  /// "Sáb 24 oct · 16:00" bajo el marcador (11/600, sobre la cabecera).
+  static TextStyle scoresheetDate(BuildContext context) =>
+      muted(context, size: 11, color: context.colors.onHeaderMuted)
+          .copyWith(height: normalLineHeight);
+
+  /// "MARCADOR FINAL" (11/700, espaciado 0,1em) y los rótulos "ÁRBITRO" y
+  /// "TURNO" (espaciado 0,08em) con su valor (14/700), con el interlineado
+  /// normal del mockup.
+  static TextStyle scoresheetEyebrow(BuildContext context) =>
+      eyebrow(context).copyWith(height: normalLineHeight);
+  static TextStyle scoresheetCardTitle(BuildContext context) =>
+      cardEyebrow(context).copyWith(height: normalLineHeight);
+  static TextStyle scoresheetCardValue(BuildContext context) =>
+      strong(context).copyWith(height: normalLineHeight);
+
+  /// Signo de los botones − y + del marcador final (22/800, interlineado 1).
+  static TextStyle stepperSign(BuildContext context, {required Color color}) =>
+      heavy(context, size: 22, height: 1, color: color);
+
+  /// Cifra del marcador final entre − y + (26/800, tabulares).
+  static TextStyle stepperValue(BuildContext context) => number(context);
+
+  /// Títulos de la papeleta (16/800): "Alineación y tarjetas" e "Informe
+  /// arbitral y conductas antirreglamentarias".
+  static TextStyle scoresheetSection(BuildContext context) =>
+      heavy(context, size: 16, height: normalLineHeight);
+
+  /// "11 de 11 presentes" (12/700, apagado).
+  static TextStyle presentCount(BuildContext context) =>
+      headerCount(context).copyWith(height: normalLineHeight);
+
+  /// Encabezado de la alineación (10/700, espaciado 0,06em): "ASIST.",
+  /// "GOLES", "AMAR.", "ROJA". [scale] (hasta 1) los achica a los cuatro
+  /// juntos cuando el más ancho no cabe en su columna.
+  static TextStyle lineupHead(BuildContext context, {double scale = 1}) =>
+      TextStyle(
+        fontFamily: AppFonts.family,
+        fontSize: 10 * scale,
+        fontWeight: FontWeight.w700,
+        height: normalLineHeight,
+        letterSpacing: 0.6 * scale,
+        color: context.colors.textMuted,
+      );
+
+  /// Número de camiseta en la alineación de la papeleta (12/800, apagado).
+  static TextStyle lineupNumber(BuildContext context) =>
+      number(context, size: 12, color: context.colors.textMuted);
+
+  /// Tamaño del nombre del jugador en la papeleta (13/700); si una palabra
+  /// no cabe se achica como mucho al 70 %.
+  static const double lineupNameSize = 13;
+
+  /// Nombre del jugador en la papeleta, del tamaño ya ajustado.
+  static TextStyle lineupName(BuildContext context,
+          {double size = lineupNameSize}) =>
+      strong(context, size: size).copyWith(height: normalLineHeight);
+
+  /// Plantel vacío en la alineación (13/500, apagado): "Sin jugadores
+  /// inscritos".
+  static TextStyle lineupEmpty(BuildContext context) =>
+      body(context, size: 13, height: normalLineHeight);
+
+  /// Goles en su botón (14/800, tabulares). [color] según si tiene goles.
+  static TextStyle lineupGoals(BuildContext context, {required Color color}) =>
+      number(context, size: 14, color: color);
+
+  /// Texto del informe arbitral (14/500) y su indicación, apagada.
+  static TextStyle reportField(BuildContext context, {Color? color}) =>
+      body(context,
+          size: 14,
+          color: color ?? context.colors.text,
+          height: normalLineHeight);
+
+  /// Barra "Papeleta enviada": título (14/800, blanco), línea de apoyo
+  /// (11/500) y "Volver" (13/800, amarillo).
+  static TextStyle sentTitle(BuildContext context) =>
+      heavy(context,
+          size: 14, height: normalLineHeight, color: context.colors.onHeader);
+  static TextStyle sentBody(BuildContext context) =>
+      body(context,
+          size: 11,
+          height: normalLineHeight,
+          color: context.colors.onHeaderMuted);
+  static TextStyle sentAction(BuildContext context) => heavy(context,
+      size: 13, height: normalLineHeight, color: context.colors.brand);
+
+  /// Diálogo de confirmación (no está en el mockup): título (18/800) y
+  /// texto (14/500, interlineado 1,5).
+  static TextStyle dialogTitle(BuildContext context) => section(context);
+  static TextStyle dialogBody(BuildContext context) => body(context,
+      size: 14, height: paragraph, color: context.colors.text);
+
+  /// Error junto a un botón (13/700, en el color de peligro): p. ej. el
+  /// rechazo del envío de la papeleta.
+  static TextStyle inlineError(BuildContext context) =>
+      strong(context, size: 13, color: context.colors.danger);
 
   /// Etiqueta "Datos de ejemplo" (11/700, espaciado 0,4, sobre el color
   /// invertido). Sin subrayado: va sobre la app, fuera de un `Material`.

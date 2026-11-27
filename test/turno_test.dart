@@ -9,12 +9,13 @@ import 'package:anfa_chiguayante/data/league_repository.dart';
 import 'package:anfa_chiguayante/data/league_scope.dart';
 import 'package:anfa_chiguayante/features/mas/mas_page.dart';
 import 'package:anfa_chiguayante/features/partido/partido_page.dart';
+import 'package:anfa_chiguayante/features/papeleta/papeleta_page.dart';
 import 'package:anfa_chiguayante/features/partidos/partidos_page.dart';
 import 'package:anfa_chiguayante/features/turno/turno_access.dart';
 import 'package:anfa_chiguayante/features/turno/turno_page.dart';
 import 'package:anfa_chiguayante/main.dart';
 import 'package:anfa_chiguayante/shared/app_bottom_nav.dart';
-import 'package:anfa_chiguayante/shared/coming_soon.dart';
+
 import 'package:anfa_chiguayante/shared/pill_chips.dart';
 import 'package:anfa_chiguayante/shared/skeleton.dart';
 import 'package:flutter/foundation.dart';
@@ -92,7 +93,9 @@ void main() {
   final progress = find.byKey(const ValueKey('turno-avance'));
   Finder inProgress(String text) =>
       find.descendant(of: progress, matching: find.text(text));
-  final placeholder = find.byType(ComingSoon);
+  final placeholder = find.byType(PapeletaPage);
+  String openedMatch(WidgetTester tester) =>
+      tester.widget<PapeletaPage>(placeholder).matchId;
 
   String selectedSerie(WidgetTester tester) => tester
       .widget<PillChips>(find.byKey(const ValueKey('turno-series')))
@@ -319,15 +322,13 @@ void main() {
 
       await tapCard(tester, pending);
       expect(placeholder, findsOneWidget);
-      expect(tester.widget<ComingSoon>(placeholder).key,
-          ValueKey('papeleta-digital-${pending.id}'));
-      await tester.pageBack();
+      expect(openedMatch(tester), pending.id);
+      await tester.tap(find.bySemanticsLabel(PapeletaPage.backLabel));
       await tester.pumpAndSettle();
 
       await tapCard(tester, sent);
-      expect(tester.widget<ComingSoon>(placeholder).key,
-          ValueKey('papeleta-digital-${sent.id}'));
-      await tester.pageBack();
+      expect(openedMatch(tester), sent.id);
+      await tester.tap(find.bySemanticsLabel(PapeletaPage.backLabel));
       await tester.pumpAndSettle();
 
       // Suspendido: no se abre.
@@ -347,8 +348,7 @@ void main() {
           findsOneWidget);
       expect(find.byKey(const ValueKey('turno-fuera-de-turno')), findsNothing);
       await tapCard(tester, pending);
-      expect(tester.widget<ComingSoon>(placeholder).key,
-          ValueKey('papeleta-digital-${pending.id}'));
+      expect(openedMatch(tester), pending.id);
     });
 
     testWidgets('administrador: abre las enviadas, no las pendientes',
@@ -365,8 +365,7 @@ void main() {
       expect(placeholder, findsNothing);
 
       await tapCard(tester, sent);
-      expect(tester.widget<ComingSoon>(placeholder).key,
-          ValueKey('papeleta-digital-${sent.id}'));
+      expect(openedMatch(tester), sent.id);
     });
 
     testWidgets('lector de pantalla: el suspendido no es un botón',
@@ -515,12 +514,12 @@ void main() {
       await selectSerie(tester, 'Primera');
       expect(inProgress('1 de 7'), findsOneWidget);
 
-      // Abre la papeleta (marcador temporal) y se envía mientras está abierta.
+      // Abre la papeleta y se envía mientras está abierta.
       await tapCard(tester, pending);
       expect(placeholder, findsOneWidget);
       await tester.runAsync(() => repo.submitScoresheet(sampleSheet(pending)));
       await tester.pumpAndSettle();
-      await tester.pageBack();
+      await tester.tap(find.bySemanticsLabel(PapeletaPage.backLabel));
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
