@@ -42,9 +42,9 @@ negro.
 4. Turno y papeleta (hecha): **Papeletas de la fecha** y **Papeleta
    digital**, con envío simulado (se guarda en el teléfono; la tabla no
    cambia hasta que la asociación valide).
-5. Administrador: **Panel de la liga**, con validación simulada de las
-   papeletas (se guarda en el teléfono; al validar cuentan en la tabla y
-   las estadísticas).
+5. Administrador (hecha): **Panel de la liga**, con validación simulada de
+   las papeletas (se guarda en el teléfono; al validar cuentan en la tabla
+   y las estadísticas). Las 15 pantallas del mockup están construidas.
 
 ## Datos
 
@@ -774,29 +774,70 @@ faltaban. Quedan anotados sin corregir: con una API real la barra de
 avance podría adelantarse a la lista tras un envío, falta una prueba de
 recarga lenta en la lista, y las papeletas enviadas quedan en el teléfono
 aunque se cierre sesión (la demostración del envío no se podía repetir en
-el mismo navegador; ahora se repite con Más → "Reiniciar demostración"). Cambio visible en otra pantalla: en "Ver la app como"
-la opción no elegida pasó al gris #3B3A37 del mockup de Más.
+el mismo navegador; ahora se repite con Más → "Reiniciar demostración").
+Cambio visible en otra pantalla: en "Ver la app como" la opción no elegida
+pasó al gris #3B3A37 del mockup de Más.
+
+Etapa 5 (2026-11-28): primero, las decisiones de Diego sobre la etapa 4
+(commit aparte): "Reiniciar demostración" en Más; marca "Suspendido" en la
+papeleta (`suspendedForMatch`); un árbitro por cruce y fecha sin choques
+de hora en toda la temporada (solo cambiaron árbitros; la tabla sigue
+cuadrando con los puntos reales); línea inferior de la cabecera en modo
+oscuro (contraste 3,4:1, con prueba). Después, la validación simulada y
+el Panel de la liga (un commit). Sin hallazgos altos ni medios en las
+revisiones del panel; se corrigieron: insignia "Suspendido" 2 px más
+grande en claro, reinicio que avisaba éxito sin borrar el teléfono, cifra
+"Por validar" que no calzaba con la lista, etiqueta del lector durante
+"Validando…" y error que podía quedar junto a "Validada". Para que se vea
+la validación, Tabla y el detalle del equipo ahora vuelven a pedir la
+tabla cuando cambian los datos. Quedan anotados sin corregir (bajos):
+- Panel: el separador bajo la última fila del mockup no se dibuja; en
+  oscuro, el botón deshabilitado ("Validando…", "Procesando pago…") se
+  distingue poco de la tarjeta (estilo compartido del tema); si se sale
+  del panel durante una validación que falla, al volver no hay aviso.
+- Datos: una validación o papeleta guardada que ya no calza se descarta
+  en memoria pero sigue en el teléfono hasta el próximo guardado.
+- Reinicio: si se baja la lista de Más mientras reinicia, el botón puede
+  volver a activarse (no daña datos); faltan pruebas del borrador abierto
+  en otra pestaña al reiniciar y de una falla al borrar el teléfono.
+- Insignia "Suspendido": ícono de 13 px (SVG de 12 en el mockup).
+- "Cerrar sesión" usa 16/800 (el mockup de Más dice 15/800).
+- De la etapa 3: "Ver tabla completa" abre la última serie elegida en la
+  Tabla; "Ver la app como" no vuelve a "Jugador" sin cerrar sesión.
 
 ## Preguntas abiertas con la asociación (TODO en el código)
 
-Significado de los 0 en Honor, criterio de desempate (hoy: comparten
-posición y se ordenan por nombre), fixture real, puntos de las otras
-series, acceso del turno, medio de pago (hoy la suscripción usa un pago
-simulado, sin proveedor), escudos oficiales, documentos
-oficiales del reglamento (hoy URL de ejemplo), si un
-resultado "por validar" se muestra al público en el detalle del partido
-(hoy sí, con la etiqueta "POR VALIDAR") y las fechas de suspensión por roja
-y por acumulación de amarillas (hoy: una fecha por roja, en el partido
-siguiente del equipo en la serie). Envío y validación reales de las
-papeletas con la API oficial (hoy simulado y guardado en el teléfono).
+- Significado de los 0 en Honor (hoy: esos 7 clubes no tienen equipo en
+  Honor).
+- Criterio de desempate (hoy: comparten posición y se ordenan por nombre).
+- Fixture real, puntos de las otras series y escudos oficiales.
+- Acceso del turno: hoy es el club que descansa; quién más puede cargar.
+- Fechas de suspensión por roja y por acumulación de amarillas (hoy: una
+  fecha por roja, en el partido siguiente del equipo en la serie).
+- Si un resultado "por validar" se muestra al público en el detalle del
+  partido (hoy sí, con la etiqueta "POR VALIDAR").
+- Envío y validación reales de las papeletas con la API oficial (hoy
+  simulados y guardados en el teléfono).
+- Medio de pago real de la suscripción (hoy pago simulado, sin proveedor).
+- Documentos oficiales del reglamento (hoy URL de ejemplo).
+- Inscripciones de los clubes: estado real (hoy dato de ejemplo).
 
 ## Decisiones pendientes del equipo (TODO, con opción por defecto)
 
-Redes sociales en el detalle del equipo (falta definir si los clubes
-tendrán redes; hoy son opcionales por club, se muestran solo si existen y
-abren el enlace con `url_launcher`; las URL son de ejemplo hasta tener las
-cuentas reales), diferencia del perfil de jugador con y sin suscripción, y
-suscripción con pago simulado (sin proveedor real).
+- Redes sociales en el detalle del equipo: si los clubes tendrán redes
+  (hoy opcionales por club, URL de ejemplo).
+- Diferencia del perfil de jugador con y sin suscripción.
+- Panel de la liga: las 6 tarjetas de Gestión muestran "Próximamente"
+  (no hay pantallas en el mockup); qué hacen las inscripciones pendientes
+  y las fechas sin turno más allá de informar; serie al inicio de la línea
+  de cada papeleta; textos de "Validando…", errores y avisos vacíos.
+- Papeleta: textos de la confirmación de envío y del estado "Enviando…";
+  demora simulada de envío y validación (800 ms; el mockup cambia al
+  instante).
+- "Reiniciar demostración": textos del botón, la confirmación y los
+  avisos.
+- Casos que el mockup no dibuja (textos mínimos por pantalla): ver las
+  listas siguientes.
 
 Detalle del partido (casos que el mockup no dibuja, con texto mínimo):
 
