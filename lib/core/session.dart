@@ -82,7 +82,8 @@ class SessionController extends ChangeNotifier {
 
   /// Borradores de la sesión, en MEMORIA (nunca en el teléfono): hoy, las
   /// papeletas digitales a medio llenar, por partido. Se borran al entrar,
-  /// al salir y al cambiar de perfil en "Ver la app como" ([_clearDrafts]).
+  /// al salir, al cambiar de perfil en "Ver la app como" y al reiniciar la
+  /// demostración ([_clearDrafts], [discardDrafts]).
   final Map<String, Object> _drafts = {};
 
   /// `null` mientras no se ingresa (se muestra la pantalla de ingreso).
@@ -108,6 +109,10 @@ class SessionController extends ChangeNotifier {
 
   /// Descarta el borrador de [key] (p. ej. al enviar la papeleta).
   void discardDraft(String key) => _drafts.remove(key);
+
+  /// Descarta todos los borradores de la sesión (p. ej. "Reiniciar
+  /// demostración" en Más). No avisa a quienes escuchan la sesión.
+  void discardDrafts() => _clearDrafts();
 
   void _clearDrafts() => _drafts.clear();
 

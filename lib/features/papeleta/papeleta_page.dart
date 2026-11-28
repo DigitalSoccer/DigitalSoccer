@@ -350,17 +350,25 @@ class _PapeletaPageState extends State<PapeletaPage> {
 
     // Filas de cada equipo: al llenar, todo el plantel por número con lo
     // marcado en el borrador; en solo lectura, las líneas de la papeleta.
+    // Un suspendido se puede marcar presente; su fila lleva la insignia
+    // "Suspendido" para que el turno lo vea y la asociación lo revise al
+    // validar.
     List<LineupEntry> entriesOf(String clubId, List<ScoresheetLine>? lines) {
+      final suspended = data.suspendedForMatch(match.id, clubId);
       if (lines != null) {
         return [
           for (final l in lines)
-            LineupEntry.fromLine(l, data.player(l.playerId)),
+            LineupEntry.fromLine(l, data.player(l.playerId),
+                suspended: suspended.contains(l.playerId)),
         ];
       }
       return [
         for (final r in data.roster(clubId, match.serieId))
           LineupEntry.fromLine(
-              draft!.line(r.player.id).toLine(r.player.id), r.player),
+            draft!.line(r.player.id).toLine(r.player.id),
+            r.player,
+            suspended: suspended.contains(r.player.id),
+          ),
       ];
     }
 

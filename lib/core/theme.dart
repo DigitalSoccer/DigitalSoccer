@@ -54,6 +54,15 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color onHeaderMuted;
   final Color headerLine;
 
+  /// Línea inferior de la cabecera negra ([StripedHeader]), dibujada por
+  /// dentro (no cambia las medidas). En claro es transparente: la cabecera
+  /// `#111111` ya contrasta con el fondo, como el mockup. En oscuro la
+  /// cabecera sigue negra (así el encabezado de la tabla y el texto encima
+  /// no cambian), pero casi no se distinguía del fondo (`#050505` sobre
+  /// `#0F0F0E`, 1,06:1); la línea marca dónde termina, con el mismo gris de
+  /// los bordes de las tarjetas en oscuro ([raisedBorder]).
+  final Color headerEdge;
+
   /// Borde de los botones sobre la cabecera negra (redes del club:
   /// `#5C5A53`). La cabecera sigue negra en oscuro, así que no cambia.
   final Color onHeaderBorder;
@@ -123,6 +132,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.onHeader,
     required this.onHeaderMuted,
     required this.headerLine,
+    required this.headerEdge,
     required this.onHeaderBorder,
     required this.ownTeam,
     required this.danger,
@@ -163,6 +173,7 @@ class AppColors extends ThemeExtension<AppColors> {
     onHeader: Color(0xFFFFFFFF),
     onHeaderMuted: Color(0xFFD9D6CE),
     headerLine: Color(0xFF3B3A37),
+    headerEdge: Color(0x00000000),
     onHeaderBorder: Color(0xFF5C5A53),
     ownTeam: Color(0xFFFFF3C2),
     danger: Color(0xFFC62828),
@@ -203,6 +214,7 @@ class AppColors extends ThemeExtension<AppColors> {
     onHeader: Color(0xFFFFFFFF),
     onHeaderMuted: Color(0xFFD9D6CE),
     headerLine: Color(0xFF3B3A37),
+    headerEdge: Color(0xFF6B675E),
     onHeaderBorder: Color(0xFF5C5A53),
     ownTeam: Color(0xFF3A3110),
     danger: Color(0xFFFF7A7A),
@@ -253,6 +265,7 @@ class AppColors extends ThemeExtension<AppColors> {
       onHeader: l(onHeader, other.onHeader),
       onHeaderMuted: l(onHeaderMuted, other.onHeaderMuted),
       headerLine: l(headerLine, other.headerLine),
+      headerEdge: l(headerEdge, other.headerEdge),
       onHeaderBorder: l(onHeaderBorder, other.onHeaderBorder),
       ownTeam: l(ownTeam, other.ownTeam),
       danger: l(danger, other.danger),
@@ -623,6 +636,10 @@ abstract final class AppSizes {
   /// Indicador de "procesando" dentro del botón amarillo (20, trazo 2,4).
   static const double buttonProgress = 20;
   static const double buttonProgressStroke = 2.4;
+
+  /// Indicador de "procesando" en un botón de texto ("Reiniciando…" de
+  /// Más), del alto de su ícono.
+  static const double textButtonProgress = 18;
 
   /// Papeletas de la fecha: alto mínimo de la tarjeta de un partido (68),
   /// columna de la hora y el día (50; con letra grande crece), barra del

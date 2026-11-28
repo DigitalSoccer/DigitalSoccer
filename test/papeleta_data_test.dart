@@ -69,7 +69,7 @@ void main() {
     );
   }
 
-  group('generador: árbitros de la fecha en carga', () {
+  group('generador: árbitros', () {
     test('76 partidos: 1 por validar, 9 suspendidos y el resto pendientes',
         () {
       final list = ofRound(current);
@@ -99,21 +99,73 @@ void main() {
     });
 
     test('un árbitro, el mismo día, en una sola cancha y sin dos partidos a '
-        'la misma hora', () {
+        'la misma hora (toda la temporada)', () {
       final fieldOf = <String, String>{};
-      final busy = <String>{};
-      for (final m in ofRound(current)) {
+      final busy = <String, String>{};
+      var withReferee = 0;
+      for (final m in data.matches) {
         final ref = m.referee;
         if (ref == null) continue;
-        final day = '$ref|${m.saturday}';
+        withReferee++;
+        // Cada fecha es un fin de semana distinto: fecha + día = un día.
+        final day = '$ref|${m.round}|${m.saturday}';
         expect(fieldOf.putIfAbsent(day, () => m.field), m.field,
             reason: '$ref en dos canchas (${m.id})');
-        expect(busy.add('$day|${m.time}'), isTrue,
-            reason: '$ref en dos partidos a la vez (${m.id})');
+        final clash = busy.putIfAbsent('$day|${m.time}', () => m.id);
+        expect(clash, m.id,
+            reason: '$ref en dos partidos a la vez ($clash y ${m.id})');
+      }
+      // No solo la fecha en carga: también las validadas.
+      expect(withReferee, greaterThan(ofRound(current).length * 10));
+    });
+
+    test('las fechas validadas: los finalizados con árbitro; suspendidos y '
+        'programados, sin', () {
+      for (final m in data.matches.where((m) => m.round != current)) {
+        if (m.status == MatchStatus.finished) {
+          expect(m.referee, isNotNull, reason: m.id);
+        } else {
+          expect(m.referee, isNull, reason: '${m.id} ${m.status}');
+        }
       }
     });
 
-    test('los árbitros de la fecha en carga están marcados como dummy', () {
+    test('un árbitro por cruce: dirige todas sus series; Honor, aparte', () {
+      for (final round in {for (final m in data.matches) m.round}) {
+        final ofCross = <String, Set<String>>{};
+        final honor = <String>[];
+        for (final m in data.matchesOf(round: round)) {
+          final ref = m.referee;
+          if (ref == null) continue;
+          if (m.serieId == 'honor') {
+            honor.add(ref);
+          } else {
+            (ofCross['${m.saturday}|${m.homeId}'] ??= {}).add(ref);
+          }
+        }
+        for (final entry in ofCross.entries) {
+          expect(entry.value, hasLength(1),
+              reason: 'fecha $round, cruce ${entry.key}');
+        }
+        // Ningún árbitro en dos cruces ni en un cruce y Honor.
+        final all = [for (final refs in ofCross.values) ...refs, ...honor];
+        expect(all.toSet(), hasLength(all.length), reason: 'fecha $round');
+      }
+    });
+
+    test('la papeleta por validar tiene el árbitro de su cruce', () {
+      final cross = ofRound(current).where((m) =>
+          m.homeId == sentInJson.homeId &&
+          m.awayId == sentInJson.awayId &&
+          m.serieId != 'honor');
+      expect(cross, hasLength(data.series.length - 1));
+      expect(sentInJson.referee, isNotNull);
+      for (final m in cross) {
+        expect(m.referee, sentInJson.referee, reason: m.id);
+      }
+    });
+
+    test('los árbitros están marcados como dummy', () {
       final dummy = (json['origen'] as Map)['dummy'] as List;
       expect(dummy.any((d) => '$d'.startsWith('partidos.arbitro')), isTrue);
       expect(dummy.any((d) => '$d'.startsWith('partidos.eventos.min')), isTrue);
@@ -254,6 +306,115 @@ void main() {
       expect(data.scoresheet('no-existe'), isNull);
       // Uno validado también tiene la suya (para el administrador).
       expect(data.scoresheet(validated.id), isNotNull);
+    });
+  });
+
+  group('suspendidos por partido (suspendedForMatch)', () {
+    /// Recálculo propio de la regla: expulsados del club en su último
+    /// partido finalizado de la serie anterior a [m], si entre ese y [m] el
+    /// club no jugó otro (por validar o pendiente); el turno y un suspendido
+    /// no cumplen la fecha.
+    Set<String> expected(Match m, String clubId) {
+      final before = data.matches
+          .where((x) =>
+              x.serieId == m.serieId && x.involves(clubId) && x.round < m.round)
+          .toList()
+        ..sort((a, b) => a.round.compareTo(b.round));
+      final finished =
+          before.where((x) => x.status == MatchStatus.finished).toList();
+      if (finished.isEmpty) return {};
+      final last = finished.last;
+      final playedSince = before.any((x) =>
+          x.round > last.round &&
+          (x.status == MatchStatus.pendingValidation ||
+              x.status == MatchStatus.pendingReport));
+      if (playedSince) return {};
+      final lineup = last.homeId == clubId ? last.homeLineup : last.awayLineup;
+      return {
+        for (final e in last.events)
+          if (e.type == EventType.red && lineup.contains(e.playerId))
+            e.playerId,
+      };
+    }
+
+    test('los pendientes de la fecha en carga con un expulsado en el partido '
+        'anterior lo marcan', () {
+      // Casos reales de los datos de muestra (expulsados en la fecha 20).
+      const cases = {
+        'p1468': ('sf', 'sf-primera-1'),
+        'p1477': ('ua', 'ua-primera-3'),
+        'p1482': ('ua', 'ua-femenina-3'),
+        'p1485': ('ev', 'ev-infantil-2-3'),
+        'p1501': ('mg', 'mg-juveniles-12'),
+        'p1503': ('mg', 'mg-infantil-2-1'),
+      };
+      for (final MapEntry(key: id, value: (club, player)) in cases.entries) {
+        final m = data.match(id)!;
+        expect(m.status, MatchStatus.pendingReport, reason: id);
+        expect(data.suspendedForMatch(id, club), {player}, reason: id);
+        // Ya jugó (pendiente de papeleta): para la próxima fecha, cumplida.
+        expect(data.suspendedPlayerIds(club, m.serieId), isEmpty, reason: id);
+        expect(data.isSuspended(player), isFalse, reason: id);
+      }
+    });
+
+    test('el turno no cumple la fecha: expulsado en la 19 y en turno en la '
+        '20, cumple en la 21', () {
+      final m = data.match('p1455')!; // Femenina, la juega uc
+      expect(data.round(current - 1)!.turnoClubId, 'uc');
+      expect(data.suspendedForMatch(m.id, 'uc'), {'uc-femenina-5'});
+    });
+
+    test('un partido sin expulsado previo no marca a nadie', () {
+      final m = data.fixture(current, 'primera').firstWhere((m) =>
+          m.status == MatchStatus.pendingReport &&
+          expected(m, m.homeId).isEmpty &&
+          expected(m, m.awayId).isEmpty);
+      expect(data.suspendedForMatch(m.id, m.homeId), isEmpty);
+      expect(data.suspendedForMatch(m.id, m.awayId), isEmpty);
+      // Un club que no juega el partido, o un partido que no existe.
+      final outsider = data.clubs.firstWhere((c) => !m.involves(c.id)).id;
+      expect(data.suspendedForMatch(m.id, outsider), isEmpty);
+      expect(data.suspendedForMatch('no-existe', m.homeId), isEmpty);
+    });
+
+    test('cumple la regla en todos los partidos de la temporada', () {
+      for (final m in data.matches) {
+        for (final club in [m.homeId, m.awayId]) {
+          expect(data.suspendedForMatch(m.id, club), expected(m, club),
+              reason: '${m.id} $club');
+        }
+      }
+    });
+
+    test('coherente con suspendedPlayerIds: en la próxima fecha da lo mismo',
+        () {
+      final next = data.matchesOf(round: data.nextRound);
+      expect(next, isNotEmpty);
+      for (final m in next) {
+        for (final club in [m.homeId, m.awayId]) {
+          expect(data.suspendedForMatch(m.id, club),
+              data.suspendedPlayerIds(club, m.serieId),
+              reason: '${m.id} $club');
+        }
+      }
+    });
+
+    test('en las fechas validadas, el expulsado no está en la alineación del '
+        'partido en que cumple', () {
+      var checked = 0;
+      for (final m in data.matches.where((m) => m.homeLineup.isNotEmpty)) {
+        for (final (club, lineup) in [
+          (m.homeId, m.homeLineup),
+          (m.awayId, m.awayLineup),
+        ]) {
+          final banned = data.suspendedForMatch(m.id, club);
+          checked += banned.length;
+          expect(banned.intersection(lineup.toSet()), isEmpty,
+              reason: '${m.id} $club');
+        }
+      }
+      expect(checked, greaterThan(0));
     });
   });
 
@@ -545,6 +706,164 @@ void main() {
       final loaded = await SampleLeagueRepository(DiskBundle()).load();
       expect(loaded.match(suspended.id)!.status, MatchStatus.suspended);
       expect(loaded.match(pending.id)!.status, MatchStatus.pendingValidation);
+    });
+  });
+
+  group('repositorio de muestra: reiniciar demostración', () {
+    final other = data.fixture(current, pending.serieId).firstWhere(
+        (m) => m.id != pending.id && m.status == MatchStatus.pendingReport);
+
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+      SampleLeagueRepository.overrideSendingTimeForTesting(Duration.zero);
+    });
+    tearDown(() => SampleLeagueRepository.overrideSendingTimeForTesting(null));
+
+    Future<List<String>?> savedSheets() async =>
+        (await SharedPreferences.getInstance())
+            .getStringList(SampleLeagueRepository.storageKey);
+
+    /// Los partidos enviados desde el teléfono vuelven a como vienen en el
+    /// archivo (y la papeleta del archivo, p1441, sigue por validar).
+    void expectFileData(LeagueData d) {
+      for (final m in [pending, other]) {
+        expect(d.match(m.id)!.status, MatchStatus.pendingReport, reason: m.id);
+        expect(d.match(m.id)!.hasScore, isFalse, reason: m.id);
+        expect(d.scoresheet(m.id), isNull, reason: m.id);
+        expect(d.canSubmitScoresheet(m.id), isTrue, reason: m.id);
+      }
+      expect(d.match(sentInJson.id)!.status, MatchStatus.pendingValidation);
+      expect(d.scoresheetProgress(current, pending.serieId),
+          data.scoresheetProgress(current, pending.serieId));
+    }
+
+    test('tras enviar dos papeletas, borra lo guardado y avisa con los datos '
+        'del archivo', () async {
+      final repo = SampleLeagueRepository(DiskBundle());
+      await repo.load();
+      await repo.submitScoresheet(sampleSheet(pending));
+      await repo.submitScoresheet(sampleSheet(other));
+      expect(await savedSheets(), hasLength(2));
+      final sent = repo.latest.value!;
+      expect(sent.match(pending.id)!.status, MatchStatus.pendingValidation);
+
+      final seen = <LeagueData?>[];
+      repo.latest.addListener(() => seen.add(repo.latest.value));
+      await repo.resetDemo();
+
+      expect(await savedSheets(), isNull);
+      expect(seen, hasLength(1));
+      expect(seen.single, same(repo.latest.value));
+      expect(seen.single, isNot(same(sent)));
+      expectFileData(repo.latest.value!);
+      // Desde la memoria, ya limpio.
+      final fixture = await repo.fixture(current, pending.serieId);
+      expect(fixture.firstWhere((m) => m.id == pending.id).status,
+          MatchStatus.pendingReport);
+    });
+
+    test('con una sola papeleta: una nueva instancia ya no la ve', () async {
+      final repo = SampleLeagueRepository(DiskBundle());
+      await repo.load();
+      await repo.submitScoresheet(sampleSheet(pending));
+      await repo.resetDemo();
+
+      // La app abierta de nuevo.
+      final reopened = SampleLeagueRepository(DiskBundle());
+      expectFileData(await reopened.load());
+      expect(await savedSheets(), isNull);
+    });
+
+    test('después de reiniciar se puede volver a enviar', () async {
+      final repo = SampleLeagueRepository(DiskBundle());
+      await repo.load();
+      await repo.submitScoresheet(sampleSheet(pending));
+      await repo.resetDemo();
+
+      await repo.submitScoresheet(sampleSheet(pending, report: 'Otra vez.'));
+      expect(repo.latest.value!.match(pending.id)!.status,
+          MatchStatus.pendingValidation);
+      final saved = (await savedSheets())!;
+      expect(saved, hasLength(1));
+      expect(saved.single, contains('Otra vez.'));
+    });
+
+    test('un envío en curso al reiniciar no reaparece después', () async {
+      SampleLeagueRepository.overrideSendingTimeForTesting(
+          const Duration(milliseconds: 30));
+      final repo = SampleLeagueRepository(DiskBundle());
+      await repo.load();
+
+      final sending = repo.submitScoresheet(sampleSheet(pending));
+      expect(repo.submittingScoresheets.value, {pending.id});
+      // Sin esperar el envío.
+      await repo.resetDemo();
+      await sending; // terminó (bien) antes de que el reinicio limpiara
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+
+      expect(repo.submittingScoresheets.value, isEmpty);
+      expect(repo.scoresheetSubmission(pending.id), isNull);
+      expectFileData(repo.latest.value!);
+      expect(await savedSheets(), isNull);
+      expectFileData(await SampleLeagueRepository(DiskBundle()).load());
+    });
+
+    test('un envío que empieza mientras se reinicia tampoco reaparece',
+        () async {
+      SampleLeagueRepository.overrideSendingTimeForTesting(
+          const Duration(milliseconds: 30));
+      final repo = SampleLeagueRepository(DiskBundle());
+      await repo.load();
+
+      final first = repo.submitScoresheet(sampleSheet(pending));
+      final reset = repo.resetDemo();
+      // El reinicio aún espera al primero: llega otro envío.
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      final second = repo.submitScoresheet(sampleSheet(other));
+      await Future.wait([first, second, reset]);
+
+      expectFileData(repo.latest.value!);
+      expect(await savedSheets(), isNull);
+      expectFileData(await SampleLeagueRepository(DiskBundle()).load());
+    });
+
+    test('una carga en curso al reiniciar no trae de vuelta lo guardado',
+        () async {
+      SharedPreferences.setMockInitialValues({
+        SampleLeagueRepository.storageKey: [
+          jsonEncode(sampleSheet(pending).toJson()),
+        ],
+      });
+      final repo = SampleLeagueRepository(DiskBundle());
+      // Sin esperar la carga (p. ej. al abrir la app).
+      final loading = repo.load();
+      await repo.resetDemo();
+      await loading;
+      expectFileData(repo.latest.value!);
+      expect(await savedSheets(), isNull);
+
+      // Lo mismo con el archivo ya leído (p. ej. "Reintentar" justo antes
+      // de reiniciar): la carga vieja lee lo guardado antes del reinicio.
+      await repo.submitScoresheet(sampleSheet(pending));
+      final again = repo.load();
+      await repo.resetDemo();
+      await again;
+      expectFileData(repo.latest.value!);
+      expect(await savedSheets(), isNull);
+
+      // Tampoco vuelve con el próximo envío (que guarda todo lo de memoria).
+      await repo.submitScoresheet(sampleSheet(other));
+      final saved = (await savedSheets())!;
+      expect(saved, hasLength(1));
+      expect(saved.single, contains(other.id));
+      final reopened = await SampleLeagueRepository(DiskBundle()).load();
+      expect(reopened.match(pending.id)!.status, MatchStatus.pendingReport);
+    });
+
+    test('sin nada enviado, reiniciar deja los datos del archivo', () async {
+      final repo = SampleLeagueRepository(DiskBundle());
+      await repo.resetDemo();
+      expectFileData(repo.latest.value!);
     });
   });
 

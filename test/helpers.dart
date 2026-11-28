@@ -62,4 +62,7 @@ mixin NoScoresheets implements LeagueRepository {
 
   @override
   Future<void>? scoresheetSubmission(String matchId) => null;
+
+  @override
+  Future<void> resetDemo() async {}
 }

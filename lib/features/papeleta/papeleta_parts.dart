@@ -10,6 +10,7 @@ import '../../shared/header_back_button.dart';
 import '../../shared/info_notice.dart';
 import '../../shared/segmented.dart';
 import '../../shared/striped_header.dart';
+import '../../shared/suspended_badge.dart';
 import 'papeleta_page.dart';
 
 /// Partes de la papeleta digital (mockup "Papeleta").
@@ -365,6 +366,10 @@ class LineupEntry {
   final bool yellow;
   final bool red;
 
+  /// Cumple suspensión: la fila lleva la insignia "Suspendido" (se puede
+  /// marcar presente igual; la asociación lo revisa al validar).
+  final bool suspended;
+
   const LineupEntry({
     required this.playerId,
     required this.number,
@@ -373,9 +378,11 @@ class LineupEntry {
     required this.goals,
     required this.yellow,
     required this.red,
+    this.suspended = false,
   });
 
-  factory LineupEntry.fromLine(ScoresheetLine line, Player? player) =>
+  factory LineupEntry.fromLine(ScoresheetLine line, Player? player,
+          {bool suspended = false}) =>
       LineupEntry(
         playerId: line.playerId,
         number: player?.number,
@@ -384,14 +391,16 @@ class LineupEntry {
         goals: line.goals,
         yellow: line.yellow,
         red: line.red,
+        suspended: suspended,
       );
 
   /// Lo que anuncia el lector de pantalla en solo lectura: "7, Juan Pérez
-  /// A., presente, 1 gol, tarjeta amarilla".
+  /// A., suspendido, presente, 1 gol, tarjeta amarilla".
   /// TODO(decisión): el mockup no dice qué anuncia en solo lectura.
   String get readOnlyLabel => [
         if (number != null) '$number',
         name,
+        if (suspended) SuspendedBadge.label.toLowerCase(),
         present ? 'presente' : 'ausente',
         if (goals > 0) goals == 1 ? '1 gol' : '$goals goles',
         if (yellow) PapeletaPage.yellowLabel.toLowerCase(),
@@ -723,7 +732,45 @@ class _PlayerRow extends StatelessWidget {
         ),
       ),
     );
-    final name = Text(e.name, style: AppText.lineupName(context, size: nameSize));
+    final nameText =
+        Text(e.name, style: AppText.lineupName(context, size: nameSize));
+    // Número y nombre. Suspendido: la insignia del detalle del equipo bajo
+    // el nombre (el número sigue en la línea del nombre); con letra grande
+    // en pantallas angostas se achica (no se desborda).
+    final identity = e.suspended
+        ? Column(
+            key: ValueKey('papeleta-suspendido-${e.playerId}'),
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Centrados, como las demás filas (`align-items: center`).
+              Row(
+                children: [
+                  number,
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(child: nameText),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Padding(
+                padding: const EdgeInsetsDirectional.only(
+                  start: AppSizes.scoresheetNumberColumn + AppSpacing.sm,
+                ),
+                child: const FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: SuspendedBadge(),
+                ),
+              ),
+            ],
+          )
+        : Row(
+            children: [
+              number,
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(child: nameText),
+            ],
+          );
 
     Widget content = stacked
         ? Padding(
@@ -731,13 +778,7 @@ class _PlayerRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  children: [
-                    number,
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(child: name),
-                  ],
-                ),
+                identity,
                 const SizedBox(height: AppSpacing.xs),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,
@@ -748,9 +789,16 @@ class _PlayerRow extends StatelessWidget {
           )
         : Row(
             children: [
-              number,
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(child: name),
+              Expanded(
+                // Con la insignia, el nombre no toca los bordes de la fila.
+                child: e.suspended
+                    ? Padding(
+                        padding: const EdgeInsets.symmetric(
+                            vertical: AppSpacing.xs),
+                        child: identity,
+                      )
+                    : identity,
+              ),
               ...buttonRow,
             ],
           );

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/business_rules.dart';
+import '../../core/config.dart';
 import '../../core/session.dart';
 import '../../core/theme.dart';
 import '../../data/league_data.dart';
@@ -19,7 +20,26 @@ import '../turno/turno_route.dart';
 /// perfil (visitante, jugador, suscriptor, turno, administrador). "Ver la
 /// app como" es el modo demostración del mockup (solo con cuenta).
 class MasPage extends StatelessWidget {
-  const MasPage({super.key});
+  /// Para pruebas: fuerza el estado de [kUsingSampleData] (muestra u oculta
+  /// "Reiniciar demostración").
+  final bool? sampleData;
+
+  const MasPage({super.key, this.sampleData});
+
+  /// "Reiniciar demostración" (solo con los datos de ejemplo). El mockup no
+  /// lo dibuja; lo pidió Diego en la etapa 4.
+  /// TODO(decisión): textos del botón, la confirmación y los avisos.
+  static const String resetLabel = 'Reiniciar demostración';
+  static const String resetting = 'Reiniciando…';
+  static const String resetTitle = '¿Reiniciar demostración?';
+  static const String resetBody =
+      'Se borran las papeletas enviadas y validadas en este teléfono y la '
+      'app vuelve a los datos de ejemplo.';
+  static const String resetCancel = 'Cancelar';
+  static const String resetConfirm = 'Reiniciar';
+  static const String resetDone = 'Demostración reiniciada';
+  static const String resetError =
+      'No pudimos reiniciar la demostración. Inténtalo de nuevo.';
 
   /// Subtítulos de "Mi perfil de jugador" con y sin suscripción.
   static const String profileSubscribed = 'Estadísticas, asistencia y beneficios';
@@ -78,6 +98,12 @@ class MasPage extends StatelessWidget {
                 child: Text(
                     session.isVisitor ? 'Iniciar sesión' : 'Cerrar sesión'),
               ),
+              // Bajo "Cerrar sesión", discreto (botón de texto): no es parte
+              // del mockup y solo existe mientras haya datos de ejemplo.
+              if (sampleData ?? kUsingSampleData) ...[
+                const SizedBox(height: AppSpacing.sm),
+                const _ResetDemoButton(),
+              ],
               const SizedBox(height: 14),
               Text(
                 'Liga SUR · Asociación de Fútbol Caupolicán – Chiguayante',
@@ -353,6 +379,118 @@ class _Menu extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// "Reiniciar demostración": pide confirmación (borra lo cargado en el
+/// teléfono), vuelve a los datos de ejemplo con
+/// [LeagueRepository.resetDemo] y descarta los borradores de papeleta de la
+/// sesión. Mientras reinicia queda deshabilitado con un indicador (sin doble
+/// toque) y al terminar avisa con un mensaje corto.
+class _ResetDemoButton extends StatefulWidget {
+  const _ResetDemoButton();
+
+  @override
+  State<_ResetDemoButton> createState() => _ResetDemoButtonState();
+}
+
+class _ResetDemoButtonState extends State<_ResetDemoButton> {
+  /// La confirmación está abierta: un segundo toque no abre otra.
+  bool _confirming = false;
+  bool _resetting = false;
+
+  Future<void> _reset() async {
+    if (_confirming || _resetting) return;
+    _confirming = true;
+    final bool? confirmed;
+    try {
+      confirmed = await showDialog<bool>(
+        context: context,
+        builder: (_) => const _ResetDemoDialog(),
+      );
+    } finally {
+      _confirming = false;
+    }
+    if (confirmed != true || !mounted || _resetting) return;
+
+    final repository = LeagueScope.repositoryOf(context);
+    final session = SessionScope.of(context);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    setState(() => _resetting = true);
+    var done = false;
+    try {
+      await repository.resetDemo();
+      session.discardDrafts();
+      done = true;
+    } catch (_) {
+      done = false;
+    }
+    if (mounted) setState(() => _resetting = false);
+    messenger
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(done ? MasPage.resetDone : MasPage.resetError),
+      ));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Semantics(
+      liveRegion: _resetting,
+      child: TextButton.icon(
+        key: const ValueKey('mas-reiniciar'),
+        onPressed: _resetting ? null : _reset,
+        // Secundario a "Cerrar sesión": el color del texto apagado, también
+        // deshabilitado (así "Reiniciando…" se lee).
+        style: TextButton.styleFrom(
+          foregroundColor: c.textMuted,
+          disabledForegroundColor: c.textMuted,
+        ),
+        icon: _resetting
+            ? SizedBox.square(
+                dimension: AppSizes.textButtonProgress,
+                child: CircularProgressIndicator(
+                  strokeWidth: AppSizes.buttonProgressStroke,
+                  color: c.textMuted,
+                ),
+              )
+            : const Icon(Icons.restart_alt_rounded),
+        label: Text(
+          _resetting ? MasPage.resetting : MasPage.resetLabel,
+          textAlign: TextAlign.center,
+        ),
+      ),
+    );
+  }
+}
+
+/// Confirmación de "Reiniciar demostración", con el diseño de la del envío
+/// de la papeleta.
+class _ResetDemoDialog extends StatelessWidget {
+  const _ResetDemoDialog();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return AlertDialog(
+      key: const ValueKey('mas-reiniciar-confirmacion'),
+      backgroundColor: c.surface,
+      title: Text(MasPage.resetTitle, style: AppText.dialogTitle(context)),
+      content: SingleChildScrollView(
+        child: Text(MasPage.resetBody, style: AppText.dialogBody(context)),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text(MasPage.resetCancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: const Text(MasPage.resetConfirm),
+        ),
+      ],
     );
   }
 }

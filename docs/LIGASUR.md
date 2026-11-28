@@ -6,6 +6,21 @@ observaciones de Diego (carpeta de traspaso `datos nuevos/`, fuera de git).
 
 Marca: amarillo `#FFC700`, negro `#111111`, Montserrat (incluida, OFL).
 
+**Tema oscuro, cabecera negra** (decisión de Diego, etapa 4): la cabecera
+con franjas sigue negra (`#050505`), pero casi no se distinguía del fondo
+(`#0F0F0E`, 1,06:1). Se corrigió en el tema, para todas las pantallas: en
+oscuro lleva una línea inferior de 1 px (`AppColors.headerEdge`, `#6B675E`,
+el gris de los bordes de las tarjetas en oscuro), dibujada por dentro, así
+no cambia las medidas; en claro la línea es transparente (como el mockup).
+No se aclaró el negro: el encabezado de la tabla usa el mismo color sobre
+las tarjetas y perdía contraste con ellas. La prueba
+(`test/theme_test.dart`) exige 3:1 entre la cabecera (relleno o línea) y el
+fondo, el mínimo de WCAG 1.4.11 para el borde de un componente y el mismo
+que ya cumplen las tarjetas negra, montada y de noticia en oscuro; el texto
+encima (blanco, secundario y amarillo) sigue con 4,5:1 o más. El ingreso no
+lleva la línea (`StripedHeader(bottomEdge: false)`): debajo sigue el mismo
+negro.
+
 ## Perfiles
 
 - **Visitante**: sin cuenta, elige su club y ve lo público.
@@ -80,6 +95,14 @@ Marca: amarillo `#FFC700`, negro `#111111`, Montserrat (incluida, OFL).
   (El Tigre tiene 0 y Shaub F.C. 3, y se enfrentan dos veces), así que esos
   **2 partidos quedan suspendidos**.
 - Senior: El Tigre (0 puntos) juega y pierde todos sus partidos.
+- **Árbitros** (decisión de Diego, 2026-11-28): en toda la temporada, uno
+  por cruce y fecha, que dirige todas las series de ese cruce (misma
+  cancha, mismo día, horas distintas); cada partido de Honor lleva uno
+  aparte. Nadie dirige dos partidos el mismo día a la misma hora (el
+  generador lo verifica). Llevan árbitro los partidos con papeleta
+  (finalizados, por validar y pendientes); los suspendidos y programados,
+  no. Antes, en las fechas validadas se sorteaba por partido y había
+  choques; al corregirlo solo cambiaron árbitros.
 
 ## Navegación y perfiles (etapa 2)
 
@@ -102,6 +125,21 @@ Marca: amarillo `#FFC700`, negro `#111111`, Montserrat (incluida, OFL).
     Reglamento.
 - **"Ver la app como"** (Suscriptor / Turno / Administrador) es el modo
   demostración del mockup; aparece solo con cuenta.
+- **"Reiniciar demostración"** (decisión de Diego, etapa 4; no está en el
+  mockup): al final de Más, bajo "Cerrar sesión" / "Iniciar sesión" y
+  antes del pie, para cualquier perfil y solo mientras `kUsingSampleData`
+  sea `true`. Es un botón de texto con ícono en el color secundario (lo más
+  sobrio: no compite con "Cerrar sesión" y no parece parte del menú). Pide
+  confirmación porque borra lo cargado ("¿Reiniciar demostración?", "Se
+  borran las papeletas enviadas y validadas en este teléfono y la app
+  vuelve a los datos de ejemplo.", "Cancelar" / "Reiniciar"); al confirmar
+  llama a `LeagueRepository.resetDemo` y descarta los borradores de
+  papeleta de la sesión (`SessionController.discardDrafts`). Mientras
+  reinicia queda deshabilitado con un indicador y "Reiniciando…" (sin doble
+  toque); al terminar avisa "Demostración reiniciada" (si falla, "No
+  pudimos reiniciar la demostración. Inténtalo de nuevo." y los borradores
+  quedan). La sesión y la suscripción simulada no se tocan.
+  TODO(decisión): textos.
 - Desde la etapa 4 solo el Panel de administración muestra un marcador
   temporal (etapa 5). El Panel del turno abre "Papeletas de la fecha".
 - **Navegadores por pestaña** (etapa 3): Partidos, Equipos y Más tienen su
@@ -571,6 +609,20 @@ Marca: amarillo `#FFC700`, negro `#111111`, Montserrat (incluida, OFL).
   (como el script del mockup). Si el nombre no cabe junto a los botones
   (pantalla angosta o letra grande), los botones bajan a una segunda línea
   en todas las filas.
+- **Suspendido** (decisión de Diego, etapa 4): se puede marcar presente
+  como los demás, pero su fila lleva bajo el nombre la misma insignia
+  "Suspendido" del detalle del equipo (pasó a `lib/shared/suspended_badge.dart`
+  sin cambiar su aspecto), para que el turno lo vea; la asociación lo
+  revisa al validar. El lector de pantalla lo anuncia en la fila (también
+  en solo lectura: "7, Juan Pérez A., suspendido, presente"). Con letra
+  grande en pantallas angostas la insignia se achica. La marca sale de
+  `LeagueData.suspendedForMatch`: los suspendidos *en ese partido*, con la
+  misma regla que `suspendedPlayerIds` (que responde por la próxima fecha):
+  expulsados en el último partido validado del equipo en la serie anterior
+  a ese, sin otro partido jugado entre medio (el turno y un suspendido no
+  cumplen la fecha). Con los datos de muestra, en la fecha 21 la llevan,
+  por ejemplo, p1468, p1477, p1482, p1485, p1501 y p1503 (y p1455 y p1456,
+  de un club que estuvo de turno en la 20).
 - **Avisos de goles**: si los goles por jugador no suman el marcador, solo
   se avisa (`scoresheetGoalWarnings`), en el aviso amarillo sobre el botón
   y de nuevo en la confirmación; no bloquea.
@@ -626,7 +678,8 @@ datos-dummy cuando faltaban datos), revisor-fidelidad y revisor-calidad;
 se corrigieron los hallazgos de gravedad alta y media, y casi todos los de
 gravedad baja, antes de un commit por pantalla. Quedan anotados sin
 corregir: en modo oscuro la cabecera negra se distingue poco del fondo
-(solo la marcan sus franjas), "Ver tabla completa" abre la serie elegida
+(solo la marcan sus franjas; corregido en la etapa 4, ver "Tema oscuro,
+cabecera negra"), "Ver tabla completa" abre la serie elegida
 por última vez en la Tabla y no la de Inicio, y "Ver la app como" no tiene
 forma de volver a "Jugador" sin cerrar sesión.
 
@@ -647,8 +700,8 @@ envíos simultáneos, un tamaño de letra escrito a mano y pruebas que
 faltaban. Quedan anotados sin corregir: con una API real la barra de
 avance podría adelantarse a la lista tras un envío, falta una prueba de
 recarga lenta en la lista, y las papeletas enviadas quedan en el teléfono
-aunque se cierre sesión (la demostración del envío no se puede repetir en
-el mismo navegador). Cambio visible en otra pantalla: en "Ver la app como"
+aunque se cierre sesión (la demostración del envío no se podía repetir en
+el mismo navegador; ahora se repite con Más → "Reiniciar demostración"). Cambio visible en otra pantalla: en "Ver la app como"
 la opción no elegida pasó al gris #3B3A37 del mockup de Más.
 
 ## Preguntas abiertas con la asociación (TODO en el código)
@@ -815,5 +868,13 @@ Papeleta digital (casos que el mockup no dibuja, con texto mínimo):
   encontramos este partido.".
 - Lector de pantalla en solo lectura: "7, Juan Pérez A., presente, 1 gol,
   tarjeta amarilla".
-- Un jugador suspendido aparece presente como los demás (el mockup no
-  marca suspendidos; la asociación lo revisa al validar).
+- Un jugador suspendido aparece presente como los demás y su fila lleva la
+  insignia "Suspendido" del detalle del equipo (el mockup no marca
+  suspendidos; la asociación lo revisa al validar).
+
+Más (casos que el mockup no dibuja, con texto mínimo):
+
+- "Reiniciar demostración": "Reiniciando…" mientras reinicia, "Demostración
+  reiniciada" al terminar y "No pudimos reiniciar la demostración.
+  Inténtalo de nuevo." si falla; la confirmación, con los textos que
+  propuso Diego (ver "Navegación y perfiles").

@@ -12,6 +12,7 @@ import '../../shared/header_back_button.dart';
 import '../../shared/pill_chips.dart';
 import '../../shared/skeleton.dart';
 import '../../shared/striped_header.dart';
+import '../../shared/suspended_badge.dart';
 import '../inicio/inicio_page.dart';
 import '../jugador/jugador_route.dart';
 
@@ -809,7 +810,7 @@ class _PlayerRow extends StatelessWidget {
       label: [
         'Número ${player.number}',
         player.name,
-        if (entry.suspended) 'Suspendido',
+        if (entry.suspended) SuspendedBadge.label,
       ].join('. '),
       excludeSemantics: true,
       // La acción de toque va aquí: `excludeSemantics` descarta la del hijo.
@@ -870,7 +871,7 @@ class _PlayerRow extends StatelessWidget {
                       ),
                       child: const FittedBox(
                         fit: BoxFit.scaleDown,
-                        child: _SuspendedBadge(),
+                        child: SuspendedBadge(),
                       ),
                     ),
                   ],
@@ -885,38 +886,6 @@ class _PlayerRow extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// Píldora negra con "Suspendido" en amarillo.
-class _SuspendedBadge extends StatelessWidget {
-  const _SuspendedBadge();
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.badgeX,
-        vertical: AppSpacing.xs,
-      ),
-      decoration: BoxDecoration(
-        color: c.blackCard,
-        border: Border.all(
-          color: c.blackCardBorder,
-          width: AppSizes.cardBorder,
-        ),
-        borderRadius: BorderRadius.circular(AppRadius.sm),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.block_rounded, size: AppSizes.badgeIcon, color: c.brand),
-          const SizedBox(width: AppSpacing.badgeGap),
-          Text('Suspendido', maxLines: 1, style: AppText.badge(context)),
-        ],
       ),
     );
   }

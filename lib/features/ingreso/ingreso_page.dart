@@ -301,6 +301,8 @@ class _Hero extends StatelessWidget {
 
     return StripedHeader(
       padding: EdgeInsets.only(top: top),
+      // Debajo sigue el mismo negro de la cabecera (fondo del ingreso).
+      bottomEdge: false,
       child: SizedBox(
         height: height * scaleFor(context),
         child: FittedBox(

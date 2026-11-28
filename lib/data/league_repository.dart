@@ -48,6 +48,15 @@ abstract interface class LeagueRepository {
   /// Partidos cuya papeleta se está enviando; avisa al empezar y al
   /// terminar cada envío (también si falla).
   ValueListenable<Set<String>> get submittingScoresheets;
+
+  /// "Reiniciar demostración" (solo con datos de ejemplo, ver
+  /// `kUsingSampleData`): borra lo cargado desde el teléfono (papeletas
+  /// enviadas y validadas) y vuelve a los datos del archivo; [latest] avisa
+  /// con los datos limpios. Espera antes a los envíos en curso (también a
+  /// los que empiecen mientras espera), para que ninguno reaparezca
+  /// después. Si no se pudo borrar del teléfono, la memoria queda limpia
+  /// igual pero termina con error (lo guardado volvería al reabrir la app).
+  Future<void> resetDemo();
 }
 
 /// Datos de MUESTRA (DUMMY) desde `assets/data/sample_data.json`, más las
@@ -90,6 +99,9 @@ class SampleLeagueRepository implements LeagueRepository {
   /// partido.
   final _sheets = <String, Scoresheet>{};
 
+  /// Cambia al borrar en [resetDemo] (ver [load]).
+  var _resets = 0;
+
   LeagueData? get _data => _latest.value;
 
   @override
@@ -100,11 +112,13 @@ class SampleLeagueRepository implements LeagueRepository {
 
   @override
   Future<LeagueData> load() async {
+    final resets = _resets;
     final text = await bundle.loadString(kSampleDataAsset);
     var data = LeagueData.fromJson(jsonDecode(text) as Map<String, dynamic>);
     final saved = await _readSaved();
+    // Si mientras tanto se reinició la demostración, lo leído ya se borró.
     // Las de esta sesión (que quizá no se pudieron guardar) mandan.
-    _sheets.addAll({...saved, ..._sheets});
+    if (resets == _resets) _sheets.addAll({...saved, ..._sheets});
     for (final sheet in [..._sheets.values]) {
       try {
         data = data.withScoresheet(sheet);
@@ -145,6 +159,38 @@ class SampleLeagueRepository implements LeagueRepository {
 
   @override
   Future<void>? scoresheetSubmission(String matchId) => _submissions[matchId];
+
+  @override
+  Future<void> resetDemo() async {
+    // Los envíos en curso terminan primero (bien o mal), también los que
+    // empiecen mientras se espera: si no, alguno volvería a guardar su
+    // papeleta después del reinicio.
+    while (_submissions.isNotEmpty) {
+      await Future.wait([
+        for (final f in [..._submissions.values]) f.catchError((Object _) {}),
+      ]);
+    }
+    // Antes y después de borrar: una carga que se cruce con el borrado no
+    // vuelve a traer lo que leyó del teléfono (ver [load]).
+    _resets++;
+    _sheets.clear();
+    Object? storageError;
+    StackTrace? storageStack;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(storageKey);
+    } catch (e, s) {
+      storageError = e;
+      storageStack = s;
+    }
+    _resets++;
+    await load();
+    // Queda limpio en memoria, pero lo guardado volvería al abrir de nuevo
+    // la app: se avisa (Más muestra que no se pudo reiniciar).
+    if (storageError != null) {
+      Error.throwWithStackTrace(storageError, storageStack!);
+    }
+  }
 
   @override
   Future<void> submitScoresheet(Scoresheet sheet) {

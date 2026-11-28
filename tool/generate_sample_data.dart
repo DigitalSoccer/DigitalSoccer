@@ -12,9 +12,10 @@
 // Es determinista (semilla fija): volver a ejecutarlo da el mismo archivo.
 // Al terminar verifica la coherencia (tabla = resultados, un club no juega
 // dos veces en la misma fecha, el club en turno descansa, un expulsado no
-// juega el partido siguiente de su equipo, cada partido de la fecha en
-// carga que se puede cargar tiene su árbitro, las redes son ficticias, las
-// cuentas calzan con sus jugadores y los beneficios, con los mockups).
+// juega el partido siguiente de su equipo, cada partido con papeleta tiene
+// su árbitro y ninguno dirige dos partidos el mismo día a la misma hora en
+// toda la temporada, las redes son ficticias, las cuentas calzan con sus
+// jugadores y los beneficios, con los mockups).
 
 import 'dart:convert';
 import 'dart:io';
@@ -568,7 +569,11 @@ void fillDetails(GenMatch m) {
 
   m.homeLineup = lineup(m.home);
   m.awayLineup = lineup(m.away);
-  m.referee = referees[rng.nextInt(referees.length)];
+  // El árbitro se asigna después, por cruce (`assignReferees`). Este sorteo
+  // se conserva, sin usarlo, para que el resto del archivo (resultados,
+  // goles, tarjetas) no cambie: antes el árbitro se sorteaba aquí por
+  // partido y podía quedar en dos partidos a la misma hora.
+  rng.nextInt(referees.length);
 
   String scorer(List<String> lineup) {
     final weights = [
@@ -622,61 +627,86 @@ void fillDetails(GenMatch m) {
 }
 
 // ---------------------------------------------------------------------------
-// Árbitros de la fecha en carga: DUMMY (los mismos nombres de `referees`).
-// La papeleta del turno muestra el árbitro sin poder cambiarlo, así que cada
-// partido que se puede cargar (pendiente) o ya enviado (por validar) lo
-// trae. Un árbitro por cruce: dirige todas las series de ese cruce, que son
-// en la misma cancha, el mismo día y a horas distintas; los partidos de
-// Honor, que tienen su propio calendario, llevan un árbitro aparte. Ningún
-// árbitro está en dos cruces. Los suspendidos quedan sin árbitro.
-// Se sortea con su propio generador (semilla fija), así no cambia ningún otro
-// dato del archivo.
+// Árbitros: DUMMY (nombres de `referees`), en TODA la temporada.
+// Llevan árbitro los partidos con papeleta: finalizados (fechas validadas),
+// por validar y pendientes de papeleta (fecha en carga; la papeleta del
+// turno lo muestra sin poder cambiarlo). Los suspendidos y los programados
+// quedan sin árbitro.
+// Regla (decisión de Diego): un árbitro por cruce y fecha, que dirige todas
+// las series de ese cruce (misma cancha, mismo día, horas distintas); los
+// partidos de Honor, que tienen su propio calendario y se juegan todos a la
+// misma hora, llevan cada uno un árbitro aparte. Ningún árbitro está en dos
+// cruces de la misma fecha, así que nunca tiene dos partidos el mismo día a
+// la misma hora.
+// Cada fecha se sortea con su propio generador (semilla fija por fecha), así
+// no cambia ningún otro dato del archivo.
 // ---------------------------------------------------------------------------
 
-/// Cruce de un partido de la fecha en carga: Honor aparte, por local.
+/// Estados de partido que tienen papeleta y, por lo tanto, árbitro.
+const statusesWithReferee = {'finalizado', 'por-validar', 'pendiente'};
+
+/// Cruce de un partido dentro de su fecha: Honor aparte, por local.
 String crossKey(GenMatch m) =>
     m.serie == honorSerie ? 'honor|${m.home}' : '${m.day}|${m.home}';
 
-void assignCurrentRoundReferees() {
-  final pool = [...referees]..shuffle(Random(attemptSeed * 100 + currentRound));
-  final refereeOf = <String, String>{};
-  for (final m in matches.where((m) => m.round == currentRound)) {
-    if (m.status == 'suspendido') {
-      m.referee = null;
-      continue;
-    }
-    final key = crossKey(m);
-    if (!refereeOf.containsKey(key)) {
-      if (refereeOf.length >= pool.length) {
-        throw StateError('Faltan árbitros para la fecha $currentRound');
+void assignReferees() {
+  final rounds = {for (final m in matches) m.round}.toList()..sort();
+  for (final round in rounds) {
+    final pool = [...referees]..shuffle(Random(attemptSeed * 100 + round));
+    final refereeOf = <String, String>{};
+    for (final m in matches.where((m) => m.round == round)) {
+      if (!statusesWithReferee.contains(m.status)) {
+        m.referee = null;
+        continue;
       }
-      refereeOf[key] = pool[refereeOf.length];
+      final key = crossKey(m);
+      if (!refereeOf.containsKey(key)) {
+        if (refereeOf.length >= pool.length) {
+          throw StateError('Faltan árbitros para la fecha $round');
+        }
+        refereeOf[key] = pool[refereeOf.length];
+      }
+      m.referee = refereeOf[key];
     }
-    m.referee = refereeOf[key];
   }
 }
 
-/// Árbitros de la fecha en carga: los pendientes y por validar lo tienen
-/// (de la lista), los suspendidos no; un mismo árbitro, el mismo día, está
-/// en una sola cancha y nunca en dos partidos a la misma hora.
-void verifyCurrentRoundReferees() {
+/// Día calendario de un partido (las fechas son fines de semana distintos).
+String matchDate(GenMatch m) => isoDate(firstSaturday
+    .add(Duration(days: 7 * (m.round - 1) + (m.day == 'dom' ? 1 : 0))));
+
+/// Árbitros de toda la temporada: los partidos con papeleta lo tienen (de la
+/// lista), los suspendidos y programados no; un mismo árbitro, el mismo
+/// día, está en una sola cancha y NUNCA en dos partidos a la misma hora; las
+/// series de un cruce comparten árbitro.
+void verifyReferees() {
   final fieldOf = <String, String>{}; // árbitro|día -> cancha
-  final busy = <String>{}; // árbitro|día|hora
-  for (final m in matches.where((m) => m.round == currentRound)) {
+  final busy = <String, String>{}; // árbitro|día|hora -> partido
+  final crossReferee = <String, String>{}; // fecha|cruce -> árbitro
+  for (final m in matches) {
     final referee = m.referee;
-    if (m.status == 'suspendido') {
-      if (referee != null) throw StateError('Suspendido con árbitro: ${m.id}');
+    if (!statusesWithReferee.contains(m.status)) {
+      if (referee != null) {
+        throw StateError('Partido ${m.status} con árbitro: ${m.id}');
+      }
       continue;
     }
     if (referee == null || !referees.contains(referee)) {
-      throw StateError('Partido de la fecha en carga sin árbitro: ${m.id}');
+      throw StateError('Partido con papeleta sin árbitro: ${m.id}');
     }
-    final day = '$referee|${m.day}';
+    final day = '$referee|${matchDate(m)}';
+    final clash = busy['$day|${m.time}'];
+    if (clash != null) {
+      throw StateError('$referee en dos partidos el mismo día a la misma '
+          'hora: $clash y ${m.id}');
+    }
+    busy['$day|${m.time}'] = m.id;
     if ((fieldOf[day] ??= m.field) != m.field) {
       throw StateError('$referee en dos canchas el mismo día (${m.id})');
     }
-    if (!busy.add('$day|${m.time}')) {
-      throw StateError('$referee en dos partidos a la misma hora (${m.id})');
+    if (m.serie != honorSerie &&
+        (crossReferee['${m.round}|${crossKey(m)}'] ??= referee) != referee) {
+      throw StateError('Cruce con dos árbitros (${m.id})');
     }
   }
 }
@@ -1023,9 +1053,9 @@ void main() {
     }
   }
 
-  assignCurrentRoundReferees();
+  assignReferees();
   verify(rounds);
-  verifyCurrentRoundReferees();
+  verifyReferees();
 
   final turnoClub = current.bye;
   final subscriberPlayer = squads['bo|s-senior']![0];
@@ -1076,9 +1106,10 @@ void main() {
         'jugadores (nombres ficticios), alineaciones y asistencia '
             '(el expulsado no juega el partido siguiente de su equipo)',
         'árbitros, noticias, documentos, usuarios, inscripciones',
-        'partidos.arbitro de la fecha en carga: uno por cruce (Honor '
-            'aparte) en los pendientes y por validar, para que la papeleta '
-            'lo muestre; los suspendidos, sin árbitro',
+        'partidos.arbitro: uno por cruce y fecha (cada partido de Honor, '
+            'aparte) en los partidos con papeleta (finalizados, por validar '
+            'y pendientes); ninguno dirige dos partidos el mismo día a la '
+            'misma hora; los suspendidos y programados, sin árbitro',
         'partidos.eventos.min: opcional; los resultados enviados desde la '
             'papeleta (se guardan en el teléfono, no en este archivo) no '
             'tienen minuto',

@@ -310,21 +310,39 @@ class LeagueData {
   /// Mismo criterio que el generador al armar las alineaciones.
   /// TODO(asociación): fechas de castigo por roja y por acumular amarillas
   /// (hoy, una fecha por roja).
-  Set<String> suspendedPlayerIds(String clubId, String serieId) {
+  Set<String> suspendedPlayerIds(String clubId, String serieId) =>
+      _suspendedBefore(clubId, serieId);
+
+  /// Jugadores de [clubId] que cumplen su suspensión EN el partido
+  /// [matchId] (p. ej. la papeleta de la fecha en carga, que ya se jugó):
+  /// expulsados en el último partido validado de su equipo en la serie
+  /// ANTERIOR a ese partido, sin otro partido jugado entre medio. Misma
+  /// regla que [suspendedPlayerIds], vista desde ese partido: para uno de
+  /// la próxima fecha da lo mismo. Vacío si el partido no existe o el club
+  /// no lo juega.
+  Set<String> suspendedForMatch(String matchId, String clubId) {
+    final m = match(matchId);
+    if (m == null || !m.involves(clubId)) return const {};
+    return _suspendedBefore(clubId, m.serieId, beforeRound: m.round);
+  }
+
+  /// La regla de [suspendedPlayerIds], contando solo los partidos de fechas
+  /// anteriores a [beforeRound] (todos, si es `null`).
+  Set<String> _suspendedBefore(String clubId, String serieId,
+      {int? beforeRound}) {
+    bool counts(Match m) =>
+        m.serieId == serieId &&
+        m.involves(clubId) &&
+        (beforeRound == null || m.round < beforeRound);
     Match? last;
     for (final m in matches) {
-      if (m.serieId != serieId ||
-          !m.involves(clubId) ||
-          m.status != MatchStatus.finished) {
-        continue;
-      }
+      if (!counts(m) || m.status != MatchStatus.finished) continue;
       if (last == null || m.round > last.round) last = m;
     }
     if (last == null) return const {};
     final lastRound = last.round;
     final served = matches.any((m) =>
-        m.serieId == serieId &&
-        m.involves(clubId) &&
+        counts(m) &&
         m.round > lastRound &&
         (m.status == MatchStatus.pendingValidation ||
             m.status == MatchStatus.pendingReport));

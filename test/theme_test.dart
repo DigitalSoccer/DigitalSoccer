@@ -1,5 +1,6 @@
 import 'package:anfa_chiguayante/core/business_rules.dart';
 import 'package:anfa_chiguayante/core/theme.dart';
+import 'package:anfa_chiguayante/shared/striped_header.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -194,5 +195,112 @@ void main() {
   test('montos en pesos chilenos', () {
     expect(formatClp(BusinessRules.clubInscription), r'$50.000');
     expect(formatClp(BusinessRules.playerSubscription), r'$1.000');
+  });
+
+  _headerEdge();
+}
+
+/// Modo oscuro: la cabecera negra se distingue del fondo (decisión de Diego,
+/// etapa 4).
+///
+/// Umbral: 3:1, el de WCAG 1.4.11 para el borde de un componente de
+/// interfaz, el mismo que ya cumplen la tarjeta negra, la tarjeta montada y
+/// la de noticia en oscuro. Cuenta el relleno de la cabecera o su línea
+/// inferior ([AppColors.headerEdge]), lo que contraste más. Antes del cambio
+/// la cabecera (`#050505`, sin línea) daba 1,06:1 sobre el fondo `#0F0F0E`.
+void _headerEdge() {
+  group('cabecera negra en oscuro', () {
+    test('se distingue del fondo (3:1) por su relleno o su línea inferior',
+        () {
+      final c = AppColors.dark;
+      // El relleno sigue negro y casi no se distingue del fondo...
+      expect(contrast(c.header, c.background), lessThan(1.5));
+      // ...la línea inferior, sí.
+      expect(c.headerEdge.a, 1);
+      final best = [
+        contrast(c.header, c.background),
+        contrast(c.headerEdge, c.background),
+      ].reduce((a, b) => a > b ? a : b);
+      expect(best, greaterThanOrEqualTo(3));
+      // La línea también se ve sobre la propia cabecera.
+      expect(contrast(c.headerEdge, c.header), greaterThanOrEqualTo(3));
+    });
+
+    test('el texto sobre la cabecera se lee (4,5:1) en claro y oscuro', () {
+      for (final (name, c) in [
+        ('claro', AppColors.light),
+        ('oscuro', AppColors.dark),
+      ]) {
+        for (final (label, text) in [
+          ('blanco', c.onHeader),
+          ('secundario', c.onHeaderMuted),
+          ('amarillo', c.brand),
+        ]) {
+          expect(contrast(text, c.header), greaterThanOrEqualTo(4.5),
+              reason: '$name: $label');
+        }
+      }
+    });
+
+    test('lo que usa el negro de la cabecera se sigue distinguiendo', () {
+      final c = AppColors.dark;
+      // Encabezado de la tabla (sobre la tarjeta): se separa de la tarjeta
+      // al menos tanto como el fondo de la pantalla.
+      expect(contrast(c.header, c.surface),
+          greaterThanOrEqualTo(contrast(c.background, c.surface)));
+      // Tarjeta negra: con su borde, sobre el fondo y sobre la cabecera.
+      expect(contrast(c.blackCardBorder, c.background), greaterThanOrEqualTo(3));
+      expect(contrast(c.blackCardBorder, c.header), greaterThanOrEqualTo(3));
+      // Tarjeta montada sobre la cabecera: su borde sobre la cabecera.
+      expect(contrast(c.raisedBorder, c.header), greaterThanOrEqualTo(3));
+    });
+
+    test('el modo claro no cambia', () {
+      final c = AppColors.light;
+      expect(c.header, const Color(0xFF111111));
+      expect(c.headerEdge.a, 0);
+    });
+
+    Future<RenderObject> pumpHeader(
+        WidgetTester tester, Brightness brightness,
+        {bool bottomEdge = true}) async {
+      await tester.pumpWidget(MaterialApp(
+        theme: buildAppTheme(brightness),
+        home: Align(
+          alignment: Alignment.topCenter,
+          child: StripedHeader(
+            bottomEdge: bottomEdge,
+            child: const SizedBox(width: 300, height: 80),
+          ),
+        ),
+      ));
+      // Sin la transición de tema entre un caso y otro.
+      await tester.pumpAndSettle();
+      return tester.renderObject(find.descendant(
+          of: find.byType(StripedHeader), matching: find.byType(CustomPaint)));
+    }
+
+    testWidgets('la cabecera dibuja la línea inferior solo en oscuro',
+        (tester) async {
+      final dark = await pumpHeader(tester, Brightness.dark);
+      final size = tester.getSize(find.byType(StripedHeader));
+      expect(
+        dark,
+        paints
+          ..rect(color: AppColors.dark.header)
+          ..rect(
+            rect: Rect.fromLTWH(0, size.height - AppSizes.cardBorder,
+                size.width, AppSizes.cardBorder),
+            color: AppColors.dark.headerEdge,
+          ),
+      );
+
+      // En claro (como el mockup) y sin la línea pedida: solo el relleno.
+      final light = await pumpHeader(tester, Brightness.light);
+      expect(light, paintsExactlyCountTimes(#drawRect, 1));
+      final noEdge =
+          await pumpHeader(tester, Brightness.dark, bottomEdge: false);
+      expect(noEdge, paintsExactlyCountTimes(#drawRect, 1));
+    });
   });
 }
