@@ -6,8 +6,8 @@ enum ScoresheetRole {
   /// Perfil Turno (la cuenta turno o "Ver la app como" Turno).
   turno,
 
-  /// Administrador: ve las papeletas en solo lectura (la validación es de
-  /// la etapa 5).
+  /// Administrador: ve las papeletas en solo lectura (las valida desde el
+  /// "Panel de la liga", `lib/features/admin/`).
   admin,
 
   /// Visitante, jugador o suscriptor: no tienen "Panel del turno" en Más.

@@ -7,9 +7,9 @@ import '../../core/theme.dart';
 import '../../data/league_data.dart';
 import '../../data/league_scope.dart';
 import '../../shared/club_picker.dart';
-import '../../shared/coming_soon.dart';
 import '../../shared/segmented.dart';
 import '../../shared/striped_header.dart';
+import '../admin/admin_route.dart';
 import '../jugador/jugador_route.dart';
 import '../noticias/noticias_route.dart';
 import '../reglamento/reglamento_route.dart';
@@ -119,13 +119,6 @@ class MasPage extends StatelessWidget {
   }
 
   List<_MenuItem> _items(BuildContext context, Session session, LeagueData data) {
-    void open(String title, int stage) => Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => ComingSoon(title: title, stage: stage, pushed: true),
-          ),
-        );
-
     final news = _MenuItem(
       Icons.newspaper_outlined,
       'Noticias y anuncios',
@@ -170,7 +163,7 @@ class MasPage extends StatelessWidget {
       Icons.verified_user_outlined,
       'Panel de administración',
       'Supervisión, usuarios y clubes',
-      () => open('Panel de la liga', 5),
+      () => openAdmin(context),
     );
     final club = data.club(session.clubId);
     final myClub = _MenuItem(

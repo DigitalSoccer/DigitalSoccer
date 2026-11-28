@@ -158,6 +158,26 @@ class Match {
 
   bool get hasScore => homeGoals != null && awayGoals != null;
 
+  /// El mismo partido con otro estado (p. ej. al validar su papeleta). No
+  /// cambia este.
+  Match withStatus(MatchStatus status) => Match(
+        id: id,
+        round: round,
+        serieId: serieId,
+        homeId: homeId,
+        awayId: awayId,
+        saturday: saturday,
+        time: time,
+        field: field,
+        status: status,
+        homeGoals: homeGoals,
+        awayGoals: awayGoals,
+        referee: referee,
+        homeLineup: homeLineup,
+        awayLineup: awayLineup,
+        events: events,
+      );
+
   factory Match.fromJson(Map<String, dynamic> json) => Match(
         id: json['id'] as String,
         round: json['fecha'] as int,

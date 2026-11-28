@@ -47,7 +47,7 @@ void phone(WidgetTester tester, [Size size = const Size(390, 844)]) {
 }
 
 /// Para los repositorios de prueba que no usan papeletas: datos que nunca
-/// cambian y envíos que fallan.
+/// cambian y envíos y validaciones que fallan.
 mixin NoScoresheets implements LeagueRepository {
   @override
   final ValueListenable<LeagueData?> latest = ValueNotifier(null);
@@ -62,6 +62,14 @@ mixin NoScoresheets implements LeagueRepository {
 
   @override
   Future<void>? scoresheetSubmission(String matchId) => null;
+
+  @override
+  final ValueListenable<Set<String>> validatingScoresheets =
+      ValueNotifier(const {});
+
+  @override
+  Future<void> validateScoresheet(String matchId) =>
+      Future.error(UnsupportedError('Repositorio de prueba sin papeletas'));
 
   @override
   Future<void> resetDemo() async {}

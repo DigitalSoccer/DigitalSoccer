@@ -62,12 +62,25 @@ class _TablaPageState extends State<TablaPage> {
   List<StandingRow> _rows = const [];
   int _request = 0;
 
+  /// Datos con que se pidió la tabla: si cambian (papeleta validada en el
+  /// panel de la liga), se vuelve a pedir.
+  LeagueData? _source;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_serieId != null) return;
     final data = LeagueScope.of(context);
+    if (_serieId != null) {
+      if (!identical(data, _source)) {
+        _source = data;
+        // Sin pasar por el esqueleto: la tabla sigue a la vista hasta que
+        // llega la nueva.
+        _load(quiet: true);
+      }
+      return;
+    }
     if (data.series.isEmpty) return;
+    _source = data;
     final session = SessionScope.of(context).session;
     // Serie de "tu equipo", igual que Inicio y Partidos (si no hay, Primera).
     _serieId = session == null
@@ -78,8 +91,9 @@ class _TablaPageState extends State<TablaPage> {
 
   /// Pide la tabla de la serie elegida. Si llega al instante (datos en
   /// memoria) no pasa por el esqueleto. Una respuesta que llega después de
-  /// cambiar de serie se descarta.
-  void _load() {
+  /// cambiar de serie se descarta. Con [quiet] (los datos cambiaron) la
+  /// tabla ya mostrada sigue a la vista mientras llega la nueva.
+  void _load({bool quiet = false}) {
     final id = ++_request;
     var sync = true;
     void apply(VoidCallback change) {
@@ -87,7 +101,7 @@ class _TablaPageState extends State<TablaPage> {
       sync ? change() : setState(change);
     }
 
-    _status = _Status.loading;
+    if (!quiet || _status != _Status.ready) _status = _Status.loading;
     try {
       LeagueScope.repositoryOf(context).standings(_serieId!).then(
             (rows) => apply(() {

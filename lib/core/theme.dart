@@ -427,6 +427,34 @@ abstract final class AppSpacing {
   /// Papeleta digital: sobre "Alineación y tarjetas" y el informe
   /// (`padding: 18px 16px 0 16px`).
   static const double scoresheetSectionTop = 18;
+
+  /// Panel de la liga: relleno inferior de la cabecera negra (`padding:
+  /// 12px 20px 22px 12px`, como la del turno), sobre la primera sección
+  /// (`padding: 18px 16px 0`) y entre las demás (`padding: 20px 16px 0`);
+  /// bajo el título de cada una (`margin: 0 0 10px`).
+  static const double panelHeaderBottom = clubHeaderBottom;
+  static const double panelFirstSectionTop = 18;
+  static const double panelSectionTop = xl;
+  static const double panelTitleBottom = gap;
+
+  /// Cifras de la cabecera del panel: sobre ellas (`margin-top: 16px`),
+  /// relleno de cada caja (`padding: 10px 12px`) y bajo la cifra
+  /// (`margin-top: 4px`).
+  static const double panelStatsTop = lg;
+  static const double panelStatX = md;
+  static const double panelStatY = gap;
+  static const double panelStatLabelTop = xs;
+
+  /// Fila de la tarjeta-lista del panel (`padding: 14px 16px`) y sobre sus
+  /// botones (`margin-top: 10px`).
+  static const double panelRowX = lg;
+  static const double panelRowY = card;
+  static const double panelButtonsTop = gap;
+
+  /// Tarjeta de "Gestión" (`padding: 14px`) y bajo su título
+  /// (`margin-top: 3px`).
+  static const double panelTile = card;
+  static const double panelTileSubTop = 3;
 }
 
 /// Opacidades del mockup.
@@ -693,6 +721,17 @@ abstract final class AppSizes {
   static const double sentBar = filledButton;
   static const double sentCheck = 22;
   static const double sentCheckStroke = 3;
+
+  /// Panel de la liga: botones "Revisar" y "Validar" (`min-height: 44px`;
+  /// borde de "Revisar" de 1,5), círculo del ícono de una tarjeta de
+  /// "Gestión" (38) con su ícono (20) y alto mínimo de la tarjeta (104).
+  /// El escudo de un club con la inscripción pendiente usa el mismo
+  /// círculo de 38.
+  static const double panelButton = touchTarget;
+  static const double panelButtonBorder = 1.5;
+  static const double panelTileCircle = 38;
+  static const double panelTileIcon = 20;
+  static const double panelTileMinHeight = 104;
 }
 
 /// Radios del mockup.
@@ -747,6 +786,13 @@ abstract final class AppRadius {
 
   /// Botones de la alineación de la papeleta (12).
   static const double lineupButton = iconBox;
+
+  /// Panel de la liga: cajas de las cifras de la cabecera (14), botones
+  /// "Revisar" y "Validar" (12) y tarjetas de "Gestión" (16). La
+  /// tarjeta-lista de las papeletas usa [card] (18).
+  static const double panelStat = md;
+  static const double panelButton = iconBox;
+  static const double panelTile = lg;
 }
 
 /// Bordes que no están en el mockup claro y separan en oscuro.
@@ -1302,6 +1348,53 @@ abstract final class AppText {
   static TextStyle dialogTitle(BuildContext context) => section(context);
   static TextStyle dialogBody(BuildContext context) => body(context,
       size: 14, height: paragraph, color: context.colors.text);
+
+  /// Panel de la liga: cifra de la cabecera (26/800, interlineado 1,
+  /// tabulares) y su rótulo (11/600 gris claro; "Por validar" 11/700 sobre
+  /// el amarillo).
+  static TextStyle panelStatValue(BuildContext context, {Color? color}) =>
+      number(context, color: color ?? context.colors.onHeader)
+          .copyWith(height: 1);
+  static TextStyle panelStatLabel(BuildContext context) =>
+      muted(context, size: 11, color: context.colors.onHeaderMuted)
+          .copyWith(height: normalLineHeight);
+  static TextStyle panelPendingLabel(BuildContext context) =>
+      strong(context, size: 11, color: context.colors.onBrand)
+          .copyWith(height: normalLineHeight);
+
+  /// Título de una sección del panel (16/800): "Papeletas de la fecha 6",
+  /// "Gestión".
+  static TextStyle panelSection(BuildContext context) =>
+      heavy(context, size: 16, height: normalLineHeight);
+
+  /// Fila de la tarjeta-lista del panel: título (14/800; "El Valle –
+  /// Magallanes", el nombre de un club, "Fecha 31"; si una palabra no cabe
+  /// se achica como mucho al 70 %), marcador (15/800, tabulares) y línea
+  /// de apoyo (12/500, apagada).
+  static const double panelRowTitleSize = 14;
+  static TextStyle panelRowTitle(BuildContext context,
+          {double size = panelRowTitleSize}) =>
+      heavy(context, size: size, height: normalLineHeight);
+  static TextStyle panelScore(BuildContext context) =>
+      number(context, size: 15).copyWith(height: normalLineHeight);
+  static TextStyle panelRowMeta(BuildContext context) =>
+      body(context, height: normalLineHeight);
+
+  /// Botones "Revisar" y "Validar" (13/800). [color] según el estado.
+  static TextStyle panelButton(BuildContext context, {Color? color}) =>
+      heavy(context, size: 13, height: normalLineHeight, color: color);
+
+  /// Tarjeta de "Gestión": título (14/800, interlineado 1,2) y subtítulo
+  /// (11/500, apagado, interlineado 1,3), del tamaño ya ajustado (si una
+  /// palabra no cabe se achica como mucho al 70 %).
+  static const double panelTileTitleSize = 14;
+  static const double panelTileSubSize = 11;
+  static TextStyle panelTileTitle(BuildContext context,
+          {double size = panelTileTitleSize}) =>
+      heavy(context, size: size, height: 1.2);
+  static TextStyle panelTileSub(BuildContext context,
+          {double size = panelTileSubSize}) =>
+      body(context, size: size, height: 1.3);
 
   /// Error junto a un botón (13/700, en el color de peligro): p. ej. el
   /// rechazo del envío de la papeleta.

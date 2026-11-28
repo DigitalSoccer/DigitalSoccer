@@ -109,12 +109,25 @@ class _ClubPageState extends State<ClubPage> {
   ClubSerieSummary? _summary;
   int _request = 0;
 
+  /// Datos con que se pidió la tabla: si cambian (papeleta validada en el
+  /// panel de la liga), se vuelve a pedir.
+  LeagueData? _source;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_started) return;
-    _started = true;
     final data = LeagueScope.of(context);
+    if (_started) {
+      if (!identical(data, _source)) {
+        _source = data;
+        // Sin pasar por el esqueleto: las tarjetas siguen a la vista hasta
+        // que llega la tabla nueva.
+        if (_serieId != null) _load(quiet: true);
+      }
+      return;
+    }
+    _started = true;
+    _source = data;
     final session = SessionScope.of(context).session;
     _serieId = ClubPage.initialSerie(widget.club, data, session)?.id;
     if (_serieId != null) _load();
@@ -122,8 +135,10 @@ class _ClubPageState extends State<ClubPage> {
 
   /// Pide la tabla de la serie elegida para las tarjetas. Si llega al
   /// instante (datos en memoria) no pasa por el esqueleto. Una respuesta que
-  /// llega después de cambiar de serie se descarta.
-  void _load() {
+  /// llega después de cambiar de serie se descarta. Con [quiet] (los datos
+  /// cambiaron) las tarjetas ya mostradas siguen a la vista mientras llega
+  /// la tabla nueva.
+  void _load({bool quiet = false}) {
     final id = ++_request;
     var sync = true;
     void apply(VoidCallback change) {
@@ -131,8 +146,10 @@ class _ClubPageState extends State<ClubPage> {
       sync ? change() : setState(change);
     }
 
-    _status = _Status.loading;
-    _summary = null;
+    if (!quiet || _status != _Status.ready) {
+      _status = _Status.loading;
+      _summary = null;
+    }
     final serie = LeagueScope.of(context).serie(_serieId);
     try {
       if (serie == null) throw StateError('Serie desconocida: $_serieId');

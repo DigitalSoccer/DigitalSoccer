@@ -13,7 +13,6 @@ import 'package:anfa_chiguayante/features/jugador/jugador_page.dart';
 import 'package:anfa_chiguayante/features/tabla/tabla_page.dart';
 import 'package:anfa_chiguayante/shared/app_bottom_nav.dart';
 import 'package:anfa_chiguayante/shared/club_shield.dart';
-import 'package:anfa_chiguayante/shared/coming_soon.dart';
 import 'package:anfa_chiguayante/shared/empty_notice.dart';
 import 'package:anfa_chiguayante/shared/external_link.dart';
 import 'package:anfa_chiguayante/shared/pill_chips.dart';
@@ -383,7 +382,6 @@ void main() {
       }
       expect(launched, [for (final l in club.socialLinks) Uri.parse(l.url)]);
       expect(page, findsOneWidget);
-      expect(find.byType(ComingSoon), findsNothing);
     });
 
     testWidgets('si el enlace no se puede abrir, avisa', (tester) async {

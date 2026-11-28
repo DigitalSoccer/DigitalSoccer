@@ -24,7 +24,9 @@ class Club {
   final String? facebook;
   final String? instagram;
 
-  /// Inscripción inicial al día (DUMMY).
+  /// Inscripción inicial pendiente de pago (DUMMY: campo `inscripcion:
+  /// "pendiente"` del archivo de muestra; sin el campo, al día). Ver
+  /// `LeagueData.clubsWithPendingInscription`.
   final bool inscriptionPending;
 
   /// Series en que el club tiene equipo.

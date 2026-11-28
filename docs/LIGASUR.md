@@ -42,7 +42,9 @@ negro.
 4. Turno y papeleta (hecha): **Papeletas de la fecha** y **Papeleta
    digital**, con envío simulado (se guarda en el teléfono; la tabla no
    cambia hasta que la asociación valide).
-5. Administrador.
+5. Administrador: **Panel de la liga**, con validación simulada de las
+   papeletas (se guarda en el teléfono; al validar cuentan en la tabla y
+   las estadísticas).
 
 ## Datos
 
@@ -140,8 +142,9 @@ negro.
   pudimos reiniciar la demostración. Inténtalo de nuevo." y los borradores
   quedan). La sesión y la suscripción simulada no se tocan.
   TODO(decisión): textos.
-- Desde la etapa 4 solo el Panel de administración muestra un marcador
-  temporal (etapa 5). El Panel del turno abre "Papeletas de la fecha".
+- El Panel del turno abre "Papeletas de la fecha" (etapa 4) y el Panel de
+  administración, el "Panel de la liga" (etapa 5). Ya no queda ningún
+  marcador temporal (`ComingSoon` se eliminó).
 - **Navegadores por pestaña** (etapa 3): Partidos, Equipos y Más tienen su
   propio navegador, así el detalle se abre con la barra a la vista y la
   pestaña activa del mockup. El detalle del club se abre siempre en
@@ -663,6 +666,76 @@ negro.
 - Modo oscuro: la asistencia marcada usa la tarjeta negra con su borde
   (como "Enviada" de la lista), igual que la barra "Papeleta enviada".
 
+## Panel de la liga (etapa 5)
+
+- Como el mockup "Admin": cabecera negra con franjas, "Volver",
+  "ADMINISTRACIÓN · SUPERVISIÓN DE LA ASOCIACIÓN", "Panel de la liga" y
+  tres cifras (Clubes y Series con borde gris; "Por validar" en la caja
+  amarilla); "Papeletas de la fecha n" en la tarjeta-lista (radio 18) con
+  "Local – Visita", el marcador, la línea de apoyo y "Revisar" (contorno)
+  y "Validar" (amarillo; "Validada" negro con texto amarillo); y "Gestión"
+  con las 6 tarjetas del mockup en 2 columnas (íconos, títulos y
+  subtítulos; "Inscripción inicial $50.000" sale de
+  `formatClp(BusinessRules.clubInscription)`).
+- Archivos: `lib/features/admin/` (pantalla y ruta). Se abre desde Más →
+  "Panel de administración" con un único punto (`openAdmin`,
+  `lib/features/admin/admin_route.dart`), dentro de la pestaña Más (como
+  "Papeletas de la fecha": barra a la vista con Más activa). Solo lo ve el
+  perfil Administrador (cuenta admin o "Ver la app como →
+  Administrador"); visitante, jugador, suscriptor y turno no tienen la
+  opción. Si se llegara sin ser administrador, la pantalla muestra la
+  cabecera sin cifras y un aviso corto, sin acciones (TODO(decisión)).
+- **Cifras de los datos** (decisión de Diego): Clubes (17), Series (10,
+  aunque el mockup dice 8) y "Por validar" (`pendingValidationCount`, de
+  toda la temporada).
+- **Cambio pedido: información accionable**, en este orden:
+  - **Papeletas de la fecha en carga** (`scoresheetsForReview`): las
+    enviadas (por validar o ya validadas) de todas las series. Con 10
+    series, la línea de apoyo empieza por la serie: "Primera · Enviada por
+    el turno · Dom 8 nov · 16:30" (TODO(decisión)). "Revisar" abre la
+    papeleta en solo lectura (`openScoresheet`), con "Papeleta enviada" o,
+    ya validada, "Papeleta validada / La directiva ya la validó".
+    "Validar" valida **sin confirmación** (`validateScoresheet`, simulado,
+    0,8 s); mientras tanto queda deshabilitado con un indicador y
+    "Validando…" (también si se sale y se vuelve: `validatingScoresheets`);
+    después muestra "Validada", que ya no se toca y sigue en la lista en
+    su lugar. Solo lo deshace Más → "Reiniciar demostración". Si el
+    repositorio rechaza, su mensaje va bajo los botones de esa papeleta y
+    se puede reintentar. Sin papeletas: aviso vacío "Sin papeletas" / "No
+    hay papeletas enviadas en la fecha n." (TODO(decisión)).
+  - **Inscripciones pendientes** (no está en el mockup):
+    `clubsWithPendingInscription`, con el escudo (38, el tamaño de los
+    círculos de Gestión), el nombre e "Inscripción inicial $50.000
+    pendiente" (TODO(decisión)). Solo informativo.
+  - **Fechas sin turno** (no está en el mockup): `roundsWithoutTurno`, con
+    "Fecha n" y su fin de semana ("Sáb 16 ene · Dom 17 ene",
+    TODO(decisión)). Solo informativo.
+  - Las dos secciones nuevas usan la tarjeta-lista del mockup (superficie,
+    borde, radio 18, filas de 14×16 con separador) y el título 16/800. Si
+    no hay nada que mostrar, la sección **no aparece** (son informativas:
+    una sección vacía solo agrega ruido; la de papeletas sí queda, con su
+    aviso, porque es la acción principal).
+  - **Gestión**: las tarjetas no tienen pantalla; al tocarlas avisan
+    "Próximamente" (TODO(decisión)). No se crearon pantallas nuevas.
+- **Al validar** (`LeagueRepository.latest` avisa y `LeagueScope` se
+  reconstruye): el partido pasa a finalizado; la tabla (Clasificación y
+  las tarjetas del detalle del equipo), las estadísticas y las
+  suspensiones lo cuentan; el detalle del partido dice FINALIZADO; la
+  lista del turno lo sigue mostrando como "Enviada". Con los datos de
+  muestra, validar p1441 (Leinenweber 0–3 Jackson) lleva a Jackson de 30 a
+  33 puntos en Primera.
+- **Tabla y detalle del equipo se actualizan solos** (corrección de esta
+  etapa): pedían la tabla al repositorio una sola vez y seguían con la
+  vieja después de validar (en la etapa 4 no pasaba: enviar no cambia la
+  tabla). Ahora, como Partidos y "Papeletas de la fecha", la vuelven a
+  pedir cuando cambian los datos, sin pasar por el esqueleto.
+- Los datos ya están en memoria (`LeagueScope`): el panel no tiene
+  esqueleto ni error de carga.
+- Tokens nuevos en el tema (`AppSpacing.panel*`, `AppSizes.panel*`,
+  `AppRadius.panel*`, `AppText.panel*`); los colores son los existentes
+  (`headerLine` para el borde de las cifras, `blackCard` y su borde en
+  oscuro para "Validada").
+
 ## Agentes del proyecto
 
 `CLAUDE.md` tiene las reglas y `.claude/agents/` cuatro agentes por rol:
@@ -878,3 +951,18 @@ Más (casos que el mockup no dibuja, con texto mínimo):
   reiniciada" al terminar y "No pudimos reiniciar la demostración.
   Inténtalo de nuevo." si falla; la confirmación, con los textos que
   propuso Diego (ver "Navegación y perfiles").
+
+Panel de la liga (casos que el mockup no dibuja, con texto mínimo):
+
+- Serie al comienzo de la línea de apoyo de cada papeleta ("Primera ·
+  Enviada por el turno · Dom 8 nov · 16:30").
+- Validación en curso: "Validando…" con un indicador (0,8 s simulados).
+- Validación que falla sin mensaje del repositorio: "No pudimos validar la
+  papeleta. Inténtalo de nuevo.".
+- Sin papeletas enviadas en la fecha: "Sin papeletas" / "No hay papeletas
+  enviadas en la fecha n.".
+- Inscripciones pendientes: "Inscripción inicial $50.000 pendiente".
+- Fechas sin turno: "Fecha n" y "Sáb 16 ene · Dom 17 ene".
+- Tarjetas de Gestión sin pantalla: aviso "Próximamente".
+- Llegar sin ser administrador: "Esta pantalla es solo para la
+  administración de la liga.", sin cifras ni acciones.

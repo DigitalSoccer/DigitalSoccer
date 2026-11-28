@@ -592,23 +592,31 @@ class LeagueData {
   LeagueData withScoresheet(Scoresheet sheet) {
     checkScoresheet(sheet);
     final m = _matches[sheet.matchId]!;
-    final applied = _applyScoresheet(m, sheet);
-    return LeagueData(
-      season: season,
-      validatedRounds: validatedRounds,
-      currentRound: currentRound,
-      series: series,
-      clubs: clubs,
-      rounds: rounds,
-      matches: [for (final x in matches) x.id == m.id ? applied : x],
-      players: players,
-      news: news,
-      documents: documents,
-      users: users,
-      benefits: benefits,
+    return _withMatch(
+      _applyScoresheet(m, sheet),
       sentScoresheets: {..._sentScoresheets, sheet.matchId: sheet},
     );
   }
+
+  /// Copia de estos datos con [match] en lugar del partido de su id (y, si
+  /// se dan, otras papeletas enviadas). La tabla se vuelve a calcular.
+  LeagueData _withMatch(Match match,
+          {Map<String, Scoresheet>? sentScoresheets}) =>
+      LeagueData(
+        season: season,
+        validatedRounds: validatedRounds,
+        currentRound: currentRound,
+        series: series,
+        clubs: clubs,
+        rounds: rounds,
+        matches: [for (final x in matches) x.id == match.id ? match : x],
+        players: players,
+        news: news,
+        documents: documents,
+        users: users,
+        benefits: benefits,
+        sentScoresheets: sentScoresheets ?? _sentScoresheets,
+      );
 
   Match _applyScoresheet(Match m, Scoresheet sheet) {
     List<String> byNumber(List<String> ids) => [...ids]..sort(
@@ -709,4 +717,95 @@ class LeagueData {
     }
     return ScoresheetProgress(sent: sent, total: total);
   }
+
+  // -------------------------------------------------------------------------
+  // Panel de la liga del administrador (etapa 5).
+  // -------------------------------------------------------------------------
+
+  /// Si la asociación puede validar la papeleta del partido: existe y está
+  /// "por validar" ([MatchStatus.pendingValidation]), venga del archivo
+  /// (p. ej. p1441 en los datos de muestra) o enviada desde el teléfono.
+  bool canValidate(String matchId) => _validationProblem(matchId) == null;
+
+  /// Revisa antes de validar; lanza [ScoresheetRejected] con un mensaje que
+  /// se puede mostrar si el partido no existe o no está por validar (ya
+  /// validado, sin papeleta, suspendido o sin jugarse).
+  void checkValidation(String matchId) {
+    final problem = _validationProblem(matchId);
+    if (problem != null) throw ScoresheetRejected(problem);
+  }
+
+  /// Por qué no se puede validar la papeleta del partido, o `null` si se
+  /// puede.
+  String? _validationProblem(String matchId) {
+    final m = _matches[matchId];
+    if (m == null) return 'No encontramos este partido.';
+    return switch (m.status) {
+      MatchStatus.pendingValidation =>
+        m.hasScore ? null : 'La papeleta de este partido no tiene marcador.',
+      MatchStatus.finished => 'La papeleta de este partido ya está validada.',
+      MatchStatus.pendingReport =>
+        'Este partido aún no tiene papeleta para validar.',
+      MatchStatus.suspended => 'El partido está suspendido: no lleva papeleta.',
+      MatchStatus.scheduled => 'Este partido aún no se juega.',
+    };
+  }
+
+  /// Los datos con la papeleta de [matchId] validada: el partido pasa de
+  /// "por validar" a finalizado ([MatchStatus.finished]) con el mismo
+  /// marcador, alineaciones y eventos. No cambia estos datos. Revisa antes
+  /// ([checkValidation]).
+  ///
+  /// Desde ahí cuenta en todo lo que se CALCULA desde los partidos
+  /// finalizados: la tabla ([standings], [clubSummary]), las estadísticas y
+  /// la asistencia ([playerStats]) y las suspensiones
+  /// ([suspendedPlayerIds]: una roja validada suspende para la próxima
+  /// fecha). Si la papeleta se envió desde este teléfono, [scoresheet] la
+  /// sigue entregando tal cual (con el informe y la hora de envío).
+  LeagueData withValidation(String matchId) {
+    checkValidation(matchId);
+    return _withMatch(_matches[matchId]!.withStatus(MatchStatus.finished));
+  }
+
+  /// Papeletas de la fecha [round] para revisar en el panel ("Papeletas de
+  /// la fecha N"): los partidos con papeleta, por validar ("Validar") o ya
+  /// validados ("Validada"), de todas las series. Al validar una, sigue en
+  /// la lista, en el mismo lugar. Primero el sábado y luego el domingo; cada
+  /// día por hora, luego por serie (de la mayor a la menor) y, al final, en
+  /// el orden del archivo. Sin los pendientes de papeleta, suspendidos ni
+  /// programados.
+  List<Match> scoresheetsForReview(int round) {
+    final list = [
+      for (final m in matchesOf(round: round))
+        if (m.hasScore &&
+            (m.status == MatchStatus.pendingValidation ||
+                m.status == MatchStatus.finished))
+          m,
+    ];
+    final order = {for (var i = 0; i < list.length; i++) list[i]: i};
+    int serieOrder(Match m) => serie(m.serieId)?.order ?? 1 << 20;
+    return list
+      ..sort((a, b) {
+        if (a.saturday != b.saturday) return a.saturday ? -1 : 1;
+        final byTime = minutesOf(a.time).compareTo(minutesOf(b.time));
+        if (byTime != 0) return byTime;
+        final bySerie = serieOrder(a).compareTo(serieOrder(b));
+        return bySerie != 0 ? bySerie : order[a]!.compareTo(order[b]!);
+      });
+  }
+
+  /// Papeletas por validar de toda la temporada (el "Por validar" del
+  /// panel).
+  int get pendingValidationCount =>
+      matches.where((m) => m.status == MatchStatus.pendingValidation).length;
+
+  /// Clubes con la inscripción inicial pendiente (DUMMY, ver
+  /// [Club.inscriptionPending]), en el orden de [clubs].
+  List<Club> get clubsWithPendingInscription =>
+      [for (final c in clubs) if (c.inscriptionPending) c];
+
+  /// Fechas que aún no tienen club en turno asignado, por número.
+  List<Round> get roundsWithoutTurno =>
+      [for (final r in rounds) if (r.turnoClubId == null) r]
+        ..sort((a, b) => a.number.compareTo(b.number));
 }
