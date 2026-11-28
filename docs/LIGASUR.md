@@ -111,6 +111,29 @@ negro.
 - **Ingreso simulado** con RUT y clave contra las cuentas de prueba del
   archivo de muestra (sección `usuarios`: suscriptor, jugador sin
   suscripción, turno y administrador). No hay autenticación real.
+- **Cuentas de prueba** (las tres últimas, pedidas por Diego el
+  2026-11-28). El ingreso compara el RUT sin puntos, guion ni espacios y
+  sin distinguir mayúsculas (`SessionController.normalizeRut`), y la clave
+  tal cual; no valida el dígito verificador (los RUT son de prueba y no
+  todos lo cumplen). El generador verifica que los RUT sean únicos y con
+  el formato `12.345.678-9`, y que toda cuenta de turno sea del club en
+  turno de la fecha en carga.
+
+  | RUT | Clave | Nombre | Perfil | Club (jugador) |
+  |---|---|---|---|---|
+  | 12.345.678-9 | `liga2026` | Matías | Suscriptor | Bdo. O'Higgins (S. Senior, `bo-s-senior-1`) |
+  | 11.111.111-1 | `liga2026` | Camila | Jugador sin suscripción | A. Prat (Femenina, `ap-femenina-4`) |
+  | 22.222.222-2 | `liga2026` | Delegado | Turno (jugador sin suscripción) | A. Prat (Primera, `ap-primera-1`) |
+  | 9.999.999-9 | `liga2026` | Directiva ANFA | Administrador | — |
+  | 15.555.555-5 | `diego` | Diego | Jugador sin suscripción | U.L. Carrera (Segunda, `uc-segunda-14` "Diego Fuentes R.") |
+  | 16.666.666-6 | `cesar` | Cesar | Administrador | — |
+  | 17.777.777-7 | `roberto` | Roberto | Turno (sin jugador) | A. Prat |
+
+  El jugador de Diego es uno del plantel de Segunda de U.L. Carrera con
+  partidos, goles y una amarilla (sin rojas ni suspensión), elegido y
+  renombrado después del sorteo: solo cambió su nombre, no los resultados,
+  goles, tarjetas ni la tabla. La cuenta suscriptora se llamaba "Diego" y
+  pasó a "Matías" para no confundirlas.
 - **Visitante**: "Entrar como visitante" abre, dentro de la misma tarjeta,
   el paso "Elige tu club" (cambio pedido; sin pantalla nueva). Se puede
   entrar sin club y cambiarlo después desde Más → "Mi club".

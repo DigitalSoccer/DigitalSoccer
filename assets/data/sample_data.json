@@ -1,6 +1,6 @@
 {
   "_nota": "Datos de MUESTRA de la app Liga SUR, generados por tool/generate_sample_data.dart (semilla 2026). Todo es DUMMY salvo lo indicado en \"origen\". Reemplazar por los datos oficiales detrás de la capa de repositorio.",
-  "origen": {"real":["clubes: nombre, nombreCompleto, iniciales y color (mockup aprobado)","puntosReales: Honor, Primera, Segunda y Senior (planilla ANFA)"],"porConfirmar":["clubes.cancha (planilla anterior)"],"dummy":["fechas, partidos, resultados, goles y tarjetas","jugadores (nombres ficticios), alineaciones y asistencia (el expulsado no juega el partido siguiente de su equipo)","árbitros, noticias, documentos, usuarios, inscripciones","partidos.arbitro: uno por cruce y fecha (cada partido de Honor, aparte) en los partidos con papeleta (finalizados, por validar y pendientes); ninguno dirige dos partidos el mismo día a la misma hora; los suspendidos y programados, sin árbitro","partidos.eventos.min: opcional; los resultados enviados desde la papeleta (se guardan en el teléfono, no en este archivo) no tienen minuto","clubes.redes: opcionales (solo algunos clubes, algunos con una sola red); URL ficticias en example.com, no son cuentas reales","usuarios.suscripcion: estado de la suscripción de las cuentas con jugador (activa | ninguna), separado del perfil; pago simulado","usuarios.jugador de la cuenta de turno: un jugador ficticio del club en turno","documentos.url: opcional (casi todos; algunos sin archivo); URL ficticias en example.com, no son los documentos oficiales","beneficios: catálogo de la suscripción con los textos de los mockups Suscripción (resumen) y Jugador (titulo, detalle); por confirmar"],"calculado":["tabla, posición y diferencia con el líder: desde los partidos finalizados","jugadores suspendidos: expulsados en el último partido finalizado de su equipo en la serie que aún no juegan un partido posterior (por validar o pendiente de papeleta); el turno y un partido suspendido no cumplen la fecha"]},
+  "origen": {"real":["clubes: nombre, nombreCompleto, iniciales y color (mockup aprobado)","puntosReales: Honor, Primera, Segunda y Senior (planilla ANFA)"],"porConfirmar":["clubes.cancha (planilla anterior)"],"dummy":["fechas, partidos, resultados, goles y tarjetas","jugadores (nombres ficticios), alineaciones y asistencia (el expulsado no juega el partido siguiente de su equipo)","árbitros, noticias, documentos, usuarios, inscripciones","partidos.arbitro: uno por cruce y fecha (cada partido de Honor, aparte) en los partidos con papeleta (finalizados, por validar y pendientes); ninguno dirige dos partidos el mismo día a la misma hora; los suspendidos y programados, sin árbitro","partidos.eventos.min: opcional; los resultados enviados desde la papeleta (se guardan en el teléfono, no en este archivo) no tienen minuto","clubes.redes: opcionales (solo algunos clubes, algunos con una sola red); URL ficticias en example.com, no son cuentas reales","usuarios.suscripcion: estado de la suscripción de las cuentas con jugador (activa | ninguna), separado del perfil; pago simulado","usuarios.jugador de la cuenta de turno: un jugador ficticio del club en turno (la otra cuenta de turno no tiene jugador)","usuarios.jugador de la cuenta \"Diego\": un jugador ficticio de Segunda de U.L. Carrera con partidos, goles y tarjetas, renombrado después del sorteo (no cambia resultados ni tabla)","documentos.url: opcional (casi todos; algunos sin archivo); URL ficticias en example.com, no son los documentos oficiales","beneficios: catálogo de la suscripción con los textos de los mockups Suscripción (resumen) y Jugador (titulo, detalle); por confirmar"],"calculado":["tabla, posición y diferencia con el líder: desde los partidos finalizados","jugadores suspendidos: expulsados en el último partido finalizado de su equipo en la serie que aún no juegan un partido posterior (por validar o pendiente de papeleta); el turno y un partido suspendido no cumplen la fecha"]},
   "meta": {"temporada":2026,"fechasTotales":34,"fechasValidadas":20,"fechaEnCarga":21},
   "series": [
     {"id":"honor","nombre":"Honor","orden":1},
@@ -2244,7 +2244,7 @@
     {"id":"uc-segunda-11","club":"uc","serie":"segunda","numero":11,"nombre":"Sebastián Tapia B."},
     {"id":"uc-segunda-12","club":"uc","serie":"segunda","numero":12,"nombre":"Héctor Gómez C."},
     {"id":"uc-segunda-13","club":"uc","serie":"segunda","numero":13,"nombre":"Hugo Campos G."},
-    {"id":"uc-segunda-14","club":"uc","serie":"segunda","numero":14,"nombre":"Andrés Navarro A."},
+    {"id":"uc-segunda-14","club":"uc","serie":"segunda","numero":14,"nombre":"Diego Fuentes R."},
     {"id":"uc-segunda-15","club":"uc","serie":"segunda","numero":15,"nombre":"Pablo Herrera R."},
     {"id":"uc-segunda-16","club":"uc","serie":"segunda","numero":16,"nombre":"Héctor Ortega F."},
     {"id":"uc-senior-1","club":"uc","serie":"senior","numero":1,"nombre":"Martín Gómez G."},
@@ -5127,9 +5127,12 @@
     {"id":"premios","resumen":"Acceso a premios e incentivos","icono":"trofeo","enPerfil":true,"titulo":"Premios e incentivos","detalle":"Acceso a los beneficios de la liga"}
   ],
   "usuarios": [
-    {"rut":"12.345.678-9","clave":"liga2026","nombre":"Diego","perfil":"suscriptor","jugador":"bo-s-senior-1","club":"bo","suscripcion":"activa"},
+    {"rut":"12.345.678-9","clave":"liga2026","nombre":"Matías","perfil":"suscriptor","jugador":"bo-s-senior-1","club":"bo","suscripcion":"activa"},
     {"rut":"11.111.111-1","clave":"liga2026","nombre":"Camila","perfil":"jugador","jugador":"ap-femenina-4","club":"ap","suscripcion":"ninguna"},
     {"rut":"22.222.222-2","clave":"liga2026","nombre":"Delegado","perfil":"turno","jugador":"ap-primera-1","club":"ap","suscripcion":"ninguna"},
-    {"rut":"9.999.999-9","clave":"liga2026","nombre":"Directiva ANFA","perfil":"admin"}
+    {"rut":"9.999.999-9","clave":"liga2026","nombre":"Directiva ANFA","perfil":"admin"},
+    {"rut":"15.555.555-5","clave":"diego","nombre":"Diego","perfil":"jugador","jugador":"uc-segunda-14","club":"uc","suscripcion":"ninguna"},
+    {"rut":"16.666.666-6","clave":"cesar","nombre":"Cesar","perfil":"admin"},
+    {"rut":"17.777.777-7","clave":"roberto","nombre":"Roberto","perfil":"turno","club":"ap"}
   ]
 }

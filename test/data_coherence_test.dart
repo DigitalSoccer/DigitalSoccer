@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:anfa_chiguayante/core/session.dart';
 import 'package:anfa_chiguayante/data/league_data.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -493,6 +494,96 @@ void main() {
         {Profile.subscriber, Profile.player, Profile.turno, Profile.admin});
     final turno = data.users.firstWhere((u) => u.profile == Profile.turno);
     expect(turno.clubId, data.round(data.currentRound)!.turnoClubId);
+  });
+
+  test('cuentas: RUT con puntos y guion, únicos al normalizarlos', () {
+    final rut = RegExp(r'^\d{1,2}\.\d{3}\.\d{3}-[0-9kK]$');
+    final seen = <String>{};
+    for (final u in data.users) {
+      expect(u.rut, matches(rut), reason: u.rut);
+      // Igual que el ingreso: sin puntos, guion ni espacios, en minúsculas.
+      expect(seen.add(SessionController.normalizeRut(u.rut)), isTrue,
+          reason: 'RUT repetido: ${u.rut}');
+      expect(u.password, isNotEmpty, reason: u.rut);
+      expect(u.name, isNotEmpty, reason: u.rut);
+    }
+    // Las 4 de siempre y las 3 pedidas por Diego.
+    expect(data.users, hasLength(7));
+  });
+
+  test('toda cuenta de turno es del club en turno de la fecha en carga', () {
+    final turnoClub = data.round(data.currentRound)!.turnoClubId;
+    final turnos = data.users.where((u) => u.profile == Profile.turno);
+    expect(turnos, hasLength(2));
+    for (final u in turnos) {
+      expect(u.clubId, turnoClub, reason: u.rut);
+      expect(data.canFillScoresheets(u.clubId, data.currentRound), isTrue);
+    }
+  });
+
+  group('cuentas pedidas por Diego', () {
+    UserAccount byRut(String rut) => data.users.firstWhere((u) => u.rut == rut);
+    String clubNamed(String name) =>
+        data.clubs.firstWhere((c) => c.name == name).id;
+
+    test('la suscriptora ya no se llama Diego', () {
+      final subscriber =
+          data.users.firstWhere((u) => u.profile == Profile.subscriber);
+      expect(subscriber.rut, '12.345.678-9');
+      expect(subscriber.name, 'Matías');
+    });
+
+    test('Diego: jugador sin suscripción de Segunda de U.L. Carrera, con '
+        'partidos, goles y tarjetas', () {
+      final diego = byRut('15.555.555-5');
+      expect(diego.password, 'diego');
+      expect(diego.name, 'Diego');
+      expect(diego.profile, Profile.player);
+      expect(diego.subscribed, isFalse);
+      expect(diego.clubId, clubNamed('U.L. Carrera'));
+
+      final p = data.player(diego.playerId)!;
+      expect(p.clubId, diego.clubId);
+      expect(p.serieId, 'segunda');
+      expect(p.name, 'Diego Fuentes R.');
+      expect(data.squad(p.clubId, p.serieId), contains(p));
+      // Mismo formato que los demás nombres: "Nombre Apellido I.".
+      expect(p.name, matches(RegExp(r'^\S+ \S+ \S\.$')));
+      final stats = data.playerStats(p.id);
+      expect(stats.matches, greaterThan(0));
+      expect(stats.goals, greaterThan(0));
+      expect(stats.yellows, greaterThan(0));
+      expect(stats.reds, 0);
+      expect(stats.suspended, isFalse);
+      expect(stats.attendance.where((a) => !a.$2), isNotEmpty,
+          reason: 'faltó a alguna fecha: asistencia creíble');
+    });
+
+    test('Cesar: administrador, sin club ni jugador', () {
+      final cesar = byRut('16.666.666-6');
+      expect(cesar.password, 'cesar');
+      expect(cesar.name, 'Cesar');
+      expect(cesar.profile, Profile.admin);
+      expect(cesar.clubId, isNull);
+      expect(cesar.playerId, isNull);
+      expect(cesar.subscribed, isFalse);
+    });
+
+    test('Roberto: turno de A. Prat (en turno en la fecha en carga), sin '
+        'jugador', () {
+      final roberto = byRut('17.777.777-7');
+      expect(roberto.password, 'roberto');
+      expect(roberto.name, 'Roberto');
+      expect(roberto.profile, Profile.turno);
+      expect(roberto.clubId, clubNamed('A. Prat'));
+      expect(roberto.clubId, data.round(data.currentRound)!.turnoClubId);
+      expect(roberto.playerId, isNull);
+      expect(roberto.subscribed, isFalse);
+      final raw = (json['usuarios'] as List)
+          .cast<Map<String, dynamic>>()
+          .firstWhere((u) => u['rut'] == roberto.rut);
+      expect(raw.containsKey('suscripcion'), isFalse);
+    });
   });
 
   group('reglamento', () {

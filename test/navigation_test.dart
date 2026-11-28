@@ -61,7 +61,7 @@ void main() {
     }
 
     await openMas(tester);
-    expect(find.text('Diego'), findsOneWidget);
+    expect(find.text('Matías'), findsOneWidget);
     expect(find.text('VER LA APP COMO'), findsOneWidget);
     expect(find.text('Mi perfil de jugador'), findsOneWidget);
     expect(find.text(MasPage.profileSubscribed), findsOneWidget);

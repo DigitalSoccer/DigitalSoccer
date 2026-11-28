@@ -946,7 +946,7 @@ void verifyBenefits() {
 
 /// Cuentas: el jugador es del club de la cuenta y la suscripción calza con
 /// el perfil (suscriptor = activa, jugador = ninguna; solo con jugador).
-void verifyUsers(List<Map<String, Object>> users) {
+void verifyUsers(List<Map<String, Object>> users, String turnoClub) {
   final players = {
     for (final list in squads.values)
       for (final p in list) p['id']: p,
@@ -970,6 +970,92 @@ void verifyUsers(List<Map<String, Object>> users) {
   }
   final turno = users.firstWhere((u) => u['perfil'] == 'turno');
   if (turno['jugador'] == null) throw StateError('El turno no tiene jugador');
+
+  // RUT con el formato del ingreso (puntos y guion) y únicos una vez
+  // normalizados como en `SessionController.normalizeRut` (sin puntos,
+  // guion ni espacios, en minúsculas). La app no valida el dígito.
+  final rutFormat = RegExp(r'^\d{1,2}\.\d{3}\.\d{3}-[0-9kK]$');
+  final normalized = <String>{};
+  for (final u in users) {
+    final rut = u['rut'] as String;
+    if (!rutFormat.hasMatch(rut)) throw StateError('RUT mal escrito: $rut');
+    final key = rut.replaceAll(RegExp(r'[.\-\s]'), '').toLowerCase();
+    if (!normalized.add(key)) throw StateError('RUT repetido: $rut');
+    if ((u['clave'] as String? ?? '').isEmpty ||
+        (u['nombre'] as String? ?? '').isEmpty) {
+      throw StateError('Cuenta $rut sin clave o sin nombre');
+    }
+    switch (u['perfil']) {
+      case 'suscriptor' || 'jugador':
+        if (u['jugador'] == null) {
+          throw StateError('Cuenta $rut: falta el jugador');
+        }
+      case 'turno':
+        // Toda cuenta de turno es del club en turno de la fecha en carga.
+        if (u['club'] != turnoClub) {
+          throw StateError('Cuenta $rut: su club no está en turno');
+        }
+      case 'admin':
+        if (u.containsKey('club') || u.containsKey('jugador')) {
+          throw StateError('Cuenta $rut: el administrador no tiene club');
+        }
+      default:
+        throw StateError('Cuenta $rut: perfil desconocido');
+    }
+  }
+}
+
+/// Jugador con datos para la cuenta de un jugador: del plantel de
+/// [clubId] en [serie], que jugó, con goles y alguna amarilla, nunca
+/// expulsado y no suspendido. El de más goles (luego más partidos y menor
+/// número). Se elige después de sortear todo, sin usar el azar: no cambia
+/// resultados, goles, tarjetas ni la tabla.
+Map<String, Object> pickPlayerWithStats(String clubId, String serie) {
+  final finished = matches
+      .where((m) => m.serie == serie && m.status == 'finalizado')
+      .toList();
+  final banned = pendingSuspensions['$clubId|$serie'] ?? const {};
+  final candidates = <(Map<String, Object>, int, int)>[];
+  for (final p in squads['$clubId|$serie']!) {
+    final pid = p['id'];
+    final played = finished
+        .where((m) => m.homeLineup.contains(pid) || m.awayLineup.contains(pid))
+        .length;
+    final events = [
+      for (final m in finished)
+        for (final e in m.events)
+          if (e['jugador'] == pid) e['tipo'],
+    ];
+    final goals = events.where((t) => t == 'gol').length;
+    if (played == 0 ||
+        goals == 0 ||
+        !events.contains('amarilla') ||
+        events.contains('roja') ||
+        banned.contains(pid)) {
+      continue;
+    }
+    candidates.add((p, goals, played));
+  }
+  if (candidates.isEmpty) {
+    throw StateError('Sin jugador con datos en $clubId $serie');
+  }
+  candidates.sort((a, b) => b.$2 != a.$2
+      ? b.$2.compareTo(a.$2)
+      : b.$3 != a.$3
+          ? b.$3.compareTo(a.$3)
+          : (a.$1['numero'] as int).compareTo(b.$1['numero'] as int));
+  return candidates.first.$1;
+}
+
+/// Cambia el nombre (DUMMY) de [player] por [name], que no debe repetirse
+/// en su plantel. Solo cambia el nombre: id, número, alineaciones y
+/// eventos quedan iguales.
+void renamePlayer(Map<String, Object> player, String name) {
+  final squad = squads['${player['club']}|${player['serie']}']!;
+  if (squad.any((p) => p != player && p['nombre'] == name)) {
+    throw StateError('Nombre repetido en el plantel: $name');
+  }
+  player['nombre'] = name;
 }
 
 /// Jugador de la cuenta de turno: del club en turno, de Primera, que ya
@@ -1064,12 +1150,29 @@ void main() {
   verifyBenefits();
   verifyDocuments();
 
+  // Cuentas pedidas por Diego (2026-11-28): un jugador sin suscripción de
+  // Segunda de U.L. Carrera, un administrador y un turno de A. Prat (el
+  // club en turno de la fecha en carga). Los clubes se buscan por nombre.
+  String clubNamed(String name) => clubs.firstWhere((c) => c.name == name).id;
+  final diegoClub = clubNamed('U.L. Carrera');
+  final robertoClub = clubNamed('A. Prat');
+  if (robertoClub != turnoClub) {
+    throw StateError('A. Prat no está en turno en la fecha $currentRound');
+  }
+  // DUMMY: el jugador de Diego es uno del plantel con datos, renombrado
+  // DESPUÉS del sorteo (solo cambia su nombre; resultados, goles, tarjetas
+  // y tabla quedan iguales).
+  final diegoPlayer = pickPlayerWithStats(diegoClub, 'segunda');
+  renamePlayer(diegoPlayer, 'Diego Fuentes R.');
+
   // Cuentas de PRUEBA para el ingreso simulado (no hay autenticación real).
   // `suscripcion` (DUMMY, solo en cuentas con jugador) va separada del
-  // perfil: el turno puede ser jugador con o sin suscripción.
+  // perfil: el turno puede ser jugador con o sin suscripción. Las cuatro
+  // primeras son las de siempre (las pruebas toman la primera de cada
+  // perfil); las nuevas van al final.
   final users = <Map<String, Object>>[
     {
-      'rut': '12.345.678-9', 'clave': 'liga2026', 'nombre': 'Diego',
+      'rut': '12.345.678-9', 'clave': 'liga2026', 'nombre': 'Matías',
       'perfil': 'suscriptor', 'jugador': subscriberPlayer['id']!,
       'club': 'bo', 'suscripcion': 'activa',
     },
@@ -1087,8 +1190,22 @@ void main() {
       'rut': '9.999.999-9', 'clave': 'liga2026', 'nombre': 'Directiva ANFA',
       'perfil': 'admin',
     },
+    {
+      'rut': '15.555.555-5', 'clave': 'diego', 'nombre': 'Diego',
+      'perfil': 'jugador', 'jugador': diegoPlayer['id']!, 'club': diegoClub,
+      'suscripcion': 'ninguna',
+    },
+    {
+      'rut': '16.666.666-6', 'clave': 'cesar', 'nombre': 'Cesar',
+      'perfil': 'admin',
+    },
+    {
+      // Turno sin jugador: solo carga las papeletas de su club.
+      'rut': '17.777.777-7', 'clave': 'roberto', 'nombre': 'Roberto',
+      'perfil': 'turno', 'club': robertoClub,
+    },
   ];
-  verifyUsers(users);
+  verifyUsers(users, turnoClub);
 
   final data = <String, Object?>{
     '_nota': 'Datos de MUESTRA de la app Liga SUR, generados por '
@@ -1118,7 +1235,10 @@ void main() {
         'usuarios.suscripcion: estado de la suscripción de las cuentas con '
             'jugador (activa | ninguna), separado del perfil; pago simulado',
         'usuarios.jugador de la cuenta de turno: un jugador ficticio del '
-            'club en turno',
+            'club en turno (la otra cuenta de turno no tiene jugador)',
+        'usuarios.jugador de la cuenta "Diego": un jugador ficticio de '
+            'Segunda de U.L. Carrera con partidos, goles y tarjetas, '
+            'renombrado después del sorteo (no cambia resultados ni tabla)',
         'documentos.url: opcional (casi todos; algunos sin archivo); URL '
             'ficticias en example.com, no son los documentos oficiales',
         'beneficios: catálogo de la suscripción con los textos de los '
@@ -1227,6 +1347,8 @@ void main() {
       .map((m) => '${m.serie} f${m.round} ${m.home}-${m.away}')
       .toList();
   stdout.writeln('Suspendidos en fechas jugadas: $suspendedPlayed');
+  stdout.writeln('Jugador de la cuenta Diego: ${diegoPlayer['id']} '
+      '${diegoPlayer['nombre']}');
   stdout.writeln('Listo: ${matches.length} partidos, '
       '${squads.values.fold<int>(0, (a, l) => a + l.length)} jugadores, '
       '$honorCount partidos de Honor jugados. Turno fecha $currentRound: '
