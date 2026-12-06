@@ -48,8 +48,9 @@ negro.
 6. Nueva papeleta del turno (en curso, pedida por Diego el 2026-12-06):
    flujo del papel en pasos (titulares y suplentes, firmas dibujadas,
    partido, cierre), según la maqueta "nuevas pantallas del turno" y el
-   "Plan de etapas: nueva papeleta del turno". Etapas 6.1 (base) y 6.2
-   (Partidos de la fecha) hechas; faltan 6.3 a 6.6 (cierre y envío).
+   "Plan de etapas: nueva papeleta del turno". Etapas 6.1 (base), 6.2
+   (Partidos de la fecha) y 6.3 (Titulares y suplentes) hechas; faltan 6.4
+   a 6.6 (firmas, partido, cierre y envío).
 
 ## Datos
 
@@ -838,6 +839,42 @@ negro.
 - Tokens nuevos: `AppText.turnoStep`, `AppText.turnoReadyTitle`,
   `AppText.turnoReadyBody` y `AppSizes.turnoActiveBorder`.
 - Pruebas: `test/turno_pasos_test.dart`.
+
+## Nueva papeleta: Titulares y suplentes (etapa 6.3)
+
+- Paso 1 de 4 de la maqueta (`TitularesPage`, `turno/titulares_page.dart`).
+  Desde la etapa 6.3, el botón **"Empezar papeleta" / "Continuar"** de un
+  pendiente abre esta pantalla (`openLineup`) mientras la papeleta nueva
+  está sin empezar o en borrador. **Tocar la tarjeta** sigue abriendo la
+  Papeleta digital de la etapa 4, para poder cargar el resultado hasta que
+  lleguen los pasos Partido y Cierre (6.5 y 6.6).
+- Pantalla completa, sin barra inferior: cabecera negra con "Partidos"
+  (volver), "PASO 1 DE 4 · LOCAL – VISITA", el título y la barra de 4
+  pasos; la indicación "Con los carnets en la mano, …"; pestañas por equipo
+  (cada una muestra solo el plantel de ese club, así no se marca en el otro
+  equipo); contadores "Titulares N de 11" (verde con 11) y "Suplentes N";
+  buscador por nombre o número; una fila por jugador con su número,
+  nombre y los botones grandes "Titular" y "Suplente" (48 de alto).
+  Abajo, "Siguiente: Firmas" (amarillo, 60 de alto).
+- Tocar el botón marcado deja al jugador sin marcar ("marcó a quien no
+  vino"); tocar el otro lo cambia de rol. Cada toque se guarda al instante
+  en el teléfono. Las reglas son las de `MatchSheet.setRole` y los avisos
+  salen en frase completa (SnackBar): "Ya hay 11 titulares. Pasa uno a
+  suplente primero." y "Ese jugador ya firmó: anula su firma primero."
+- Con menos de 11 titulares, bajo los contadores: "Faltan 3 titulares en
+  A. Prat. Puedes seguir igual." (con menos de 7: "… el partido no se puede
+  jugar."). Deja seguir. TODO(asociación): mínimo del reglamento y
+  "Partido no jugado" (etapa 6.6).
+- Suspendidos (`LeagueData.suspendedForMatch`): fila con borde rojo y
+  "Suspendido en esta fecha". Se pueden marcar igual. TODO(asociación): si
+  se bloquea o se pide un motivo.
+- "Siguiente: Firmas" vuelve por ahora a Partidos de la fecha, que muestra
+  "Paso 2 de 4: faltan N firmas". TODO(etapa 6.4): abrir Firmas.
+- En pantallas angostas (o con letra grande) los botones Titular/Suplente
+  bajan a una segunda línea bajo el nombre.
+- Tokens nuevos: colores `ok`/`okSoft` (verde de "listo"), `AppText.
+  titulares*` y `AppSizes.lineup*`.
+- Pruebas: `test/titulares_test.dart`.
 
 ## Agentes del proyecto
 

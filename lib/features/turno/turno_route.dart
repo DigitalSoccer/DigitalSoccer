@@ -6,6 +6,7 @@ import '../../data/league_repository.dart';
 import '../../data/league_scope.dart';
 import '../papeleta/papeleta_page.dart';
 import '../shell/shell_actions.dart';
+import 'titulares_page.dart';
 import 'turno_page.dart';
 
 /// Abre "Papeletas de la fecha" (mockup "Turno"). Es el ÚNICO punto de
@@ -45,6 +46,28 @@ void openScoresheet(BuildContext context, String matchId) {
           repository: repository,
           initial: data,
           child: PapeletaPage(matchId: matchId),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Abre la NUEVA papeleta del turno (etapa 6.3) en su paso actual. Por
+/// ahora solo existe el paso 1, "Titulares y suplentes"; los pasos 2 a 4
+/// llegan en las etapas 6.4 a 6.6. Se abre a pantalla completa (la maqueta
+/// no tiene barra inferior); "Partidos" vuelve a la lista del turno.
+void openLineup(BuildContext context, String matchId) {
+  final repository = LeagueScope.repositoryOf(context);
+  final data = LeagueScope.of(context);
+  final session = SessionScope.of(context);
+  Navigator.of(context, rootNavigator: true).push(
+    MaterialPageRoute<void>(
+      builder: (_) => SessionScope(
+        controller: session,
+        child: _LeagueBridge(
+          repository: repository,
+          initial: data,
+          child: TitularesPage(matchId: matchId),
         ),
       ),
     ),

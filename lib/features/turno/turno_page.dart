@@ -364,6 +364,13 @@ class _TurnoPageState extends State<TurnoPage> {
                 onTap: access.canOpen(data, _matches[i])
                     ? () => openScoresheet(context, _matches[i].id)
                     : null,
+                // Etapa 6.3: el botón abre la nueva papeleta mientras se
+                // arman titulares y firmas; tocar la tarjeta sigue abriendo
+                // la papeleta de la etapa 4 hasta que lleguen los pasos
+                // Partido y Cierre (etapas 6.5 y 6.6).
+                onStart: _opensLineup(sheets?.sheetOf(_matches[i].id))
+                    ? () => openLineup(context, _matches[i].id)
+                    : null,
               ),
             ],
           ],
@@ -371,6 +378,11 @@ class _TurnoPageState extends State<TurnoPage> {
     }
   }
 }
+
+/// El botón de la tarjeta abre la nueva papeleta (paso Titulares y
+/// suplentes) si aún no empieza o va en titulares/firmas.
+bool _opensLineup(MatchSheet? sheet) =>
+    sheet == null || sheet.status == SheetStatus.draft;
 
 /// Centra el contenido con un ancho máximo (pantallas anchas).
 class _Constrained extends StatelessWidget {
@@ -541,6 +553,10 @@ class _ScoresheetCard extends StatelessWidget {
   /// para quien no puede llenarla).
   final VoidCallback? onTap;
 
+  /// Botón "Empezar papeleta"/"Continuar" (etapa 6.3: abre la nueva
+  /// papeleta). `null` = el mismo [onTap].
+  final VoidCallback? onStart;
+
   const _ScoresheetCard({
     super.key,
     required this.match,
@@ -549,6 +565,7 @@ class _ScoresheetCard extends StatelessWidget {
     required this.sheet,
     required this.canFill,
     required this.onTap,
+    this.onStart,
   });
 
   @override
@@ -672,7 +689,7 @@ class _ScoresheetCard extends StatelessWidget {
                 ),
                 child: FilledButton(
                   key: const ValueKey('turno-continuar'),
-                  onPressed: onTap,
+                  onPressed: onStart ?? onTap,
                   child: Text(
                     sheet == null
                         ? TurnoPage.startLabel

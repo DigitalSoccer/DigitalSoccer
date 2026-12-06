@@ -6,6 +6,7 @@ import 'package:anfa_chiguayante/data/league_repository.dart';
 import 'package:anfa_chiguayante/data/match_sheet_store.dart';
 import 'package:anfa_chiguayante/data/models/match_sheet.dart';
 import 'package:anfa_chiguayante/features/papeleta/papeleta_page.dart';
+import 'package:anfa_chiguayante/features/turno/titulares_page.dart';
 import 'package:anfa_chiguayante/features/turno/turno_page.dart';
 import 'package:anfa_chiguayante/main.dart';
 import 'package:anfa_chiguayante/shared/app_bottom_nav.dart';
@@ -130,11 +131,24 @@ void main() {
         findsOneWidget);
     expect(enTarjeta(enCurso, find.text(TurnoPage.continueLabel)),
         findsOneWidget);
-    // "Continuar" abre la papeleta (hasta la etapa 6.3, la de la etapa 4).
+    // "Continuar" abre la nueva papeleta (etapa 6.3: Titulares y suplentes).
     final boton = enTarjeta(enCurso, find.text(TurnoPage.continueLabel));
     await tester.ensureVisible(boton);
     await tester.pumpAndSettle();
     await tester.tap(boton);
+    await tester.pumpAndSettle();
+    expect(find.byType(TitularesPage), findsOneWidget);
+    expect(find.byType(PapeletaPage), findsNothing);
+  });
+
+  testWidgets('tocar la tarjeta sigue abriendo la papeleta de la etapa 4',
+      (tester) async {
+    phone(tester);
+    await abrirPanel(tester);
+    final hora = enTarjeta(enCurso, find.text(enCurso.time));
+    await tester.ensureVisible(hora);
+    await tester.pumpAndSettle();
+    await tester.tap(hora);
     await tester.pumpAndSettle();
     expect(find.byType(PapeletaPage), findsOneWidget);
   });

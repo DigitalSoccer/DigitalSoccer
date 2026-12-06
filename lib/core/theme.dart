@@ -111,6 +111,11 @@ class AppColors extends ThemeExtension<AppColors> {
   /// el afiche de tono oscuro (`#111111`) se confundiría con el fondo.
   final Color newsCardBorder;
 
+  /// Verde de "listo" (etapa 6.3: "Titulares 11 de 11" completo): borde
+  /// [ok] sobre el fondo [okSoft] (maqueta del turno, `#2E7D32`/`#E5F4E4`).
+  final Color ok;
+  final Color okSoft;
+
   const AppColors({
     required this.brand,
     required this.onBrand,
@@ -150,6 +155,8 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.raisedBorder,
     required this.lockedBox,
     required this.newsCardBorder,
+    required this.ok,
+    required this.okSoft,
   });
 
   static const light = AppColors(
@@ -191,6 +198,8 @@ class AppColors extends ThemeExtension<AppColors> {
     raisedBorder: Color(0x00000000),
     lockedBox: Color(0xFF7A776F),
     newsCardBorder: Color(0xFFE8E6DF),
+    ok: Color(0xFF2E7D32),
+    okSoft: Color(0xFFE5F4E4),
   );
 
   static const dark = AppColors(
@@ -232,6 +241,8 @@ class AppColors extends ThemeExtension<AppColors> {
     raisedBorder: Color(0xFF6B675E),
     lockedBox: Color(0xFF8E8A80),
     newsCardBorder: Color(0xFF6B675E),
+    ok: Color(0xFF66BB6A),
+    okSoft: Color(0xFF1B3A1D),
   );
 
   static AppColors of(BuildContext context) =>
@@ -283,6 +294,8 @@ class AppColors extends ThemeExtension<AppColors> {
       raisedBorder: l(raisedBorder, other.raisedBorder),
       lockedBox: l(lockedBox, other.lockedBox),
       newsCardBorder: l(newsCardBorder, other.newsCardBorder),
+      ok: l(ok, other.ok),
+      okSoft: l(okSoft, other.okSoft),
     );
   }
 }
@@ -542,6 +555,15 @@ abstract final class AppSizes {
   /// Borde amarillo de la tarjeta de un partido con papeleta en curso
   /// (Partidos de la fecha, etapa 6.2).
   static const double turnoActiveBorder = 2;
+
+  /// Titulares y suplentes (etapa 6.3, maqueta del turno): botones
+  /// "Titular"/"Suplente" de 48 de alto (82 de ancho mínimo), borde de 2
+  /// en las filas, el contador y los botones, y "Siguiente" de 60.
+  static const double lineupRoleButton = 48;
+  static const double lineupRoleMinWidth = 82;
+  static const double lineupBorder = 2;
+  static const double lineupNextButton = 60;
+  static const double lineupStepBar = 6;
 
   /// Círculo del ícono de un aviso vacío y el ícono.
   static const double emptyCircle = 56;
@@ -1233,6 +1255,36 @@ abstract final class AppText {
   static TextStyle turnoReadyBody(BuildContext context) =>
       body(context, size: 14, color: context.colors.textSoft)
           .copyWith(height: 1.4);
+
+  /// Titulares y suplentes (etapa 6.3, letra grande para adultos mayores):
+  /// "PASO 1 DE 4 · …" (14/700), título (26/800), indicación (17/500),
+  /// contadores (16/700), nombre del jugador (18/700), "Suspendido en esta
+  /// fecha" (15/700, rojo), botones Titular/Suplente (15/700), aviso (15/600)
+  /// y "Siguiente: Firmas" (19/800). Las pestañas de equipo usan
+  /// [segmentedOption], como la papeleta.
+  static TextStyle titularesEyebrow(BuildContext context) =>
+      strong(context, size: 14, color: context.colors.brand)
+          .copyWith(letterSpacing: 1, height: 1.3);
+  static TextStyle titularesTitle(BuildContext context) =>
+      heavy(context, size: 26, color: context.colors.onHeader)
+          .copyWith(height: 1.15);
+  static TextStyle titularesIntro(BuildContext context) =>
+      body(context, size: 17, color: context.colors.textSoft)
+          .copyWith(height: 1.35);
+  static TextStyle titularesCount(BuildContext context) =>
+      strong(context, size: 16).copyWith(height: 1.3);
+  static TextStyle titularesName(BuildContext context) =>
+      strong(context, size: 18).copyWith(height: 1.2);
+  static TextStyle titularesSuspended(BuildContext context) =>
+      strong(context, size: 15, color: context.colors.danger)
+          .copyWith(height: 1.3);
+  static TextStyle titularesRole(BuildContext context, {required Color color}) =>
+      strong(context, size: 15, color: color);
+  static TextStyle titularesNotice(BuildContext context) =>
+      strong(context, size: 15, color: context.colors.textSoft)
+          .copyWith(fontWeight: FontWeight.w600, height: 1.35);
+  static TextStyle titularesNext(BuildContext context) =>
+      heavy(context, size: 19, color: context.colors.onBrand);
 
   /// Etiqueta de estado de una papeleta (11/800): "Enviada", "Pendiente",
   /// "Suspendido". [color] según el estado.
