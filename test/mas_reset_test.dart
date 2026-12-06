@@ -49,10 +49,7 @@ void main() {
   /// Deja pasar el tiempo real (lectura del archivo de muestra).
   Future<void> settleAsync(WidgetTester tester) async {
     await tester.runAsync(() async {
-      for (var i = 0; i < 20; i++) {
-        await Future<void>.delayed(const Duration(milliseconds: 50));
-        await tester.pump();
-      }
+      await waitForApp(tester);
     });
     await tester.pumpAndSettle();
   }

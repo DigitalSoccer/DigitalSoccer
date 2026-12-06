@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:anfa_chiguayante/data/league_data.dart';
 import 'package:anfa_chiguayante/data/league_repository.dart';
 import 'package:anfa_chiguayante/main.dart';
+import 'package:anfa_chiguayante/shared/skeleton.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,6 +25,30 @@ Map<String, dynamic> testAccount(String profile) {
       .firstWhere((u) => u['perfil'] == profile);
 }
 
+/// Espera (en tiempo REAL: llamar dentro de `tester.runAsync`) a que la app
+/// termine de cargar los datos de muestra y la sesión guardada, es decir, a
+/// que desaparezca el esqueleto de carga de `main.dart`. Espera al menos
+/// 1 segundo (como antes) y como mucho [max].
+///
+/// Antes se esperaba siempre 1 segundo fijo, pero leer y armar el archivo
+/// de muestra (1,7 MB) toma más de eso en un computador ocupado (p. ej. la
+/// primera corrida de `flutter test`, que compila varias pruebas a la vez):
+/// medido, de 0,4 a 4,5 s. Entonces las pruebas fallaban al azar.
+Future<void> waitForApp(
+  WidgetTester tester, {
+  Duration max = const Duration(seconds: 30),
+}) async {
+  final clock = Stopwatch()..start();
+  var i = 0;
+  while (true) {
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await tester.pump();
+    i++;
+    final loading = find.byType(SkeletonList).evaluate().isNotEmpty;
+    if ((i >= 20 && !loading) || clock.elapsed > max) break;
+  }
+}
+
 /// Arranca la app con los datos de muestra y espera a que cargue.
 Future<void> pumpApp(WidgetTester tester) async {
   await tester.runAsync(() async {
@@ -31,10 +56,7 @@ Future<void> pumpApp(WidgetTester tester) async {
       LigaSurApp(repository: SampleLeagueRepository(DiskBundle())),
     );
     // Carga del JSON y de la sesión guardada.
-    for (var i = 0; i < 20; i++) {
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-      await tester.pump();
-    }
+    await waitForApp(tester);
   });
   await tester.pumpAndSettle();
 }
