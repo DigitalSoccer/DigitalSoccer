@@ -45,6 +45,11 @@ negro.
 5. Administrador (hecha): **Panel de la liga**, con validación simulada de
    las papeletas (se guarda en el teléfono; al validar cuentan en la tabla
    y las estadísticas). Las 15 pantallas del mockup están construidas.
+6. Nueva papeleta del turno (en curso, pedida por Diego el 2026-12-06):
+   flujo del papel en pasos (titulares y suplentes, firmas dibujadas,
+   partido, cierre), según la maqueta "nuevas pantallas del turno" y el
+   "Plan de etapas: nueva papeleta del turno". Etapas 6.1 (base, hecha) a
+   6.6 (cierre y envío).
 
 ## Datos
 
@@ -759,6 +764,49 @@ negro.
   (`headerLine` para el borde de las cifras, `blackCard` y su borde en
   oscuro para "Validada").
 
+## Nueva papeleta: base (etapa 6.1)
+
+- Solo datos y reglas, sin pantallas: la Papeleta digital de la etapa 4
+  sigue igual hasta que las etapas 6.2 a 6.6 la reemplacen.
+- Modelo `MatchSheet` (`lib/data/models/match_sheet.dart`), inmutable: cada
+  operación devuelve una papeleta nueva o lanza `ScoresheetRejected` con un
+  mensaje para mostrar tal cual.
+  - **Alineación**: titular o suplente por jugador (máximo 11 titulares,
+    "Ya hay 11 titulares. Pasa uno a suplente primero."), número de
+    camiseta del día (1 a 99, sin repetir en el equipo) y firma. Antes del
+    pitazo se cambia libremente; después solo se agrega un suplente
+    (atrasado) y se usa Cambio. No se saca a un jugador que ya firmó sin
+    anular su firma.
+  - **Firma**: el trazo dibujado (`Signature`), en una grilla de 0 a 1000,
+    con la hora del teléfono; mínimo 8 puntos ("Falta la firma."). La que
+    se hace con el partido empezado queda "atrasada". Se puede anular y
+    firmar de nuevo.
+  - **Partido como lista de hechos** (`MatchFact`): gol, gol en contra
+    (suma al rival y no es gol del jugador), gol sin identificar (se asigna
+    después), amarilla, roja y cambio. El marcador, las tarjetas y quién
+    está en cancha se CALCULAN desde la lista: "Cambiar jugador" y "Quitar"
+    corrigen todo solo, y "Deshacer" quita el último hecho. La segunda
+    amarilla expulsa sola (no se anota una roja aparte; quitar una amarilla
+    lo devuelve a la cancha). No se anotan hechos a un expulsado ni a quien
+    salió; en un cambio entra solo un suplente firmado que no haya entrado.
+    Si al corregir un hecho queda alguno de un jugador que no estaba en
+    cancha (p. ej. se quitó su cambio), sale en `factsToReview`.
+  - **Estados**: borrador, en juego, cerrada, enviada, devuelta y validada.
+    Se edita hasta enviar; después solo si la asociación la devuelve.
+  - **Historial**: cada cambio queda con su hora (lo verá la asociación al
+    validar).
+  - `toScoresheet()` la convierte a la `Scoresheet` de la etapa 4 para
+    enviar y validar como hoy: presentes son los titulares y los suplentes
+    que entraron.
+- `MatchSheetStore` (`lib/data/match_sheet_store.dart`) la guarda en el
+  teléfono (SharedPreferences, `ligasur.papeletasNuevas`) a cada cambio y
+  la recupera al abrir la app. A diferencia de los borradores de la etapa
+  4, no se borra al cerrar sesión ni al cambiar de perfil; sí al enviarla
+  o al reiniciar la demostración (se conecta en las etapas siguientes).
+- Aviso conocido: un gol en contra hace que `scoresheetGoalWarnings` avise
+  que los goles de los jugadores no suman el marcador (no bloquea).
+- Pruebas: `test/papeleta_nueva_test.dart`.
+
 ## Agentes del proyecto
 
 `CLAUDE.md` tiene las reglas y `.claude/agents/` cuatro agentes por rol:
@@ -844,6 +892,10 @@ tabla cuando cambian los datos. Quedan anotados sin corregir (bajos):
 - Medio de pago real de la suscripción (hoy pago simulado, sin proveedor).
 - Documentos oficiales del reglamento (hoy URL de ejemplo).
 - Inscripciones de los clubes: estado real (hoy dato de ejemplo).
+- Nueva papeleta (etapa 6): mínimo de jugadores para jugar (hoy 7),
+  reingreso (hoy no), hasta cuándo firma un atrasado, si un suspendido se
+  bloquea, qué firmas son obligatorias para enviar y cómo se devuelve una
+  papeleta para corregir.
 
 ## Decisiones pendientes del equipo (TODO, con opción por defecto)
 
