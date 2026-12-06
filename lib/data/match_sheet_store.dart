@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'models/match_sheet.dart';
@@ -16,7 +17,10 @@ import 'models/match_sheet.dart';
 ///
 /// Si el teléfono no deja guardar, la papeleta sigue en memoria hasta
 /// cerrar la app (igual que el envío simulado de la etapa 4).
-class MatchSheetStore {
+///
+/// Avisa a quienes escuchan (p. ej. "Partidos de la fecha", etapa 6.2)
+/// cada vez que cambia una papeleta.
+class MatchSheetStore extends ChangeNotifier {
   /// Clave en el teléfono: un mapa partido → papeleta (JSON).
   static const String storageKey = 'ligasur.papeletasNuevas';
 
@@ -53,6 +57,7 @@ class MatchSheetStore {
     if (!_loaded) {
       _sheets.addAll({...saved, ..._sheets});
       _loaded = true;
+      notifyListeners();
     }
     return sheets;
   }
@@ -61,18 +66,20 @@ class MatchSheetStore {
   /// el teléfono no dejó guardar (queda en memoria).
   Future<bool> save(MatchSheet sheet) async {
     _sheets[sheet.matchId] = sheet;
+    notifyListeners();
     return _write();
   }
 
   /// Borra la papeleta de [matchId] (p. ej. después de enviarla).
   Future<bool> remove(String matchId) async {
-    _sheets.remove(matchId);
+    if (_sheets.remove(matchId) != null) notifyListeners();
     return _write();
   }
 
   /// Borra todas ("Reiniciar demostración").
   Future<bool> clear() async {
     _sheets.clear();
+    notifyListeners();
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(storageKey);
@@ -94,4 +101,20 @@ class MatchSheetStore {
       return false;
     }
   }
+}
+
+/// Entrega el [MatchSheetStore] de la app con `MatchSheetScope.of(context)`
+/// y reconstruye a quienes lo leen cuando cambia una papeleta.
+class MatchSheetScope extends InheritedNotifier<MatchSheetStore> {
+  const MatchSheetScope({
+    super.key,
+    required MatchSheetStore store,
+    required super.child,
+  }) : super(notifier: store);
+
+  /// El almacén de la app, o `null` si no hay (p. ej. en pruebas que
+  /// arman una pantalla sola): se trata como sin papeletas empezadas.
+  static MatchSheetStore? maybeOf(BuildContext context) => context
+      .dependOnInheritedWidgetOfExactType<MatchSheetScope>()
+      ?.notifier;
 }

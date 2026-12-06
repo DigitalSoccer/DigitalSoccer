@@ -48,8 +48,8 @@ negro.
 6. Nueva papeleta del turno (en curso, pedida por Diego el 2026-12-06):
    flujo del papel en pasos (titulares y suplentes, firmas dibujadas,
    partido, cierre), según la maqueta "nuevas pantallas del turno" y el
-   "Plan de etapas: nueva papeleta del turno". Etapas 6.1 (base, hecha) a
-   6.6 (cierre y envío).
+   "Plan de etapas: nueva papeleta del turno". Etapas 6.1 (base) y 6.2
+   (Partidos de la fecha) hechas; faltan 6.3 a 6.6 (cierre y envío).
 
 ## Datos
 
@@ -802,10 +802,42 @@ negro.
   teléfono (SharedPreferences, `ligasur.papeletasNuevas`) a cada cambio y
   la recupera al abrir la app. A diferencia de los borradores de la etapa
   4, no se borra al cerrar sesión ni al cambiar de perfil; sí al enviarla
-  o al reiniciar la demostración (se conecta en las etapas siguientes).
+  o al reiniciar la demostración (conectado en la etapa 6.2).
 - Aviso conocido: un gol en contra hace que `scoresheetGoalWarnings` avise
   que los goles de los jugadores no suman el marcador (no bloquea).
 - Pruebas: `test/papeleta_nueva_test.dart`.
+
+## Nueva papeleta: Partidos de la fecha (etapa 6.2)
+
+- Sobre la lista "Papeletas de la fecha" de la etapa 4 (mismo título,
+  cabecera, avance y chips), según la pantalla "Partidos de la fecha" de la
+  maqueta. Para quien puede llenar (turno en turno):
+  - Bajo los chips, el aviso **"Lista para usar sin señal"** ("Los partidos
+    y planteles de la fecha ya están en este teléfono."): con los datos de
+    muestra todo está en el teléfono desde el inicio. TODO(asociación): con
+    la API real, "Preparar la fecha" la descarga antes y el aviso muestra la
+    hora de la descarga.
+  - Cada partido **pendiente** muestra bajo los clubes en qué paso va, en
+    palabras (`TurnoPage.stepLabel`): "Sin empezar", "Paso 1 de 4: faltan
+    titulares", "Paso 2 de 4: faltan 4 firmas" (o "falta 1 firma", "firmas
+    listas"), "Paso 3 de 4: partido en juego", "Paso 4 de 4: falta enviar" y
+    "Devuelta para corregir". Lleva un botón amarillo a lo ancho (56 de
+    alto): "Empezar papeleta" o, si ya hay una papeleta nueva empezada,
+    "Continuar"; esa tarjeta lleva además el borde amarillo. El lector de
+    pantalla anuncia también el paso.
+  - Las enviadas y suspendidas, el administrador y el turno fuera de turno
+    se ven como en la etapa 4. La etiqueta "Pendiente" se mantiene.
+- Mientras no estén los pasos 6.3 a 6.5, "Empezar papeleta" y "Continuar"
+  abren la Papeleta digital de la etapa 4 (que no crea papeletas nuevas):
+  por eso con el uso normal todos los pendientes dicen "Sin empezar".
+- `MatchSheetStore` ahora avisa al cambiar (`ChangeNotifier`) y la app lo
+  entrega con `MatchSheetScope` (en `main.dart`; lo carga al abrir). Sin
+  almacén (pantallas armadas solas en pruebas) se trata como sin papeletas.
+- "Reiniciar demostración" también borra las papeletas nuevas a medio
+  llenar.
+- Tokens nuevos: `AppText.turnoStep`, `AppText.turnoReadyTitle`,
+  `AppText.turnoReadyBody` y `AppSizes.turnoActiveBorder`.
+- Pruebas: `test/turno_pasos_test.dart`.
 
 ## Agentes del proyecto
 

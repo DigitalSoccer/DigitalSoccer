@@ -539,6 +539,10 @@ abstract final class AppSizes {
   /// Borde de 1 px de las tarjetas (`border: 1px solid`).
   static const double cardBorder = 1;
 
+  /// Borde amarillo de la tarjeta de un partido con papeleta en curso
+  /// (Partidos de la fecha, etapa 6.2).
+  static const double turnoActiveBorder = 2;
+
   /// Círculo del ícono de un aviso vacío y el ícono.
   static const double emptyCircle = 56;
   static const double emptyIcon = 26;
@@ -1215,6 +1219,20 @@ abstract final class AppText {
   static TextStyle scoresheetTeam(BuildContext context,
           {double size = scoresheetTeamSize}) =>
       strong(context, size: size).copyWith(height: normalLineHeight);
+
+  /// En qué paso va la papeleta, bajo los clubes de su tarjeta (etapa 6.2;
+  /// 14/600, secundario): "Sin empezar", "Paso 2 de 4: faltan 4 firmas".
+  static TextStyle turnoStep(BuildContext context) =>
+      strong(context, size: 14, color: context.colors.textSoft)
+          .copyWith(fontWeight: FontWeight.w600, height: 1.35);
+
+  /// Aviso "Lista para usar sin señal" de Partidos de la fecha (etapa 6.2):
+  /// título 16/700 y detalle 14/500.
+  static TextStyle turnoReadyTitle(BuildContext context) =>
+      strong(context, size: 16).copyWith(height: 1.3);
+  static TextStyle turnoReadyBody(BuildContext context) =>
+      body(context, size: 14, color: context.colors.textSoft)
+          .copyWith(height: 1.4);
 
   /// Etiqueta de estado de una papeleta (11/800): "Enviada", "Pendiente",
   /// "Suspendido". [color] según el estado.
