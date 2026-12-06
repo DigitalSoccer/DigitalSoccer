@@ -7,8 +7,8 @@ import 'package:anfa_chiguayante/data/match_sheet_store.dart';
 import 'package:anfa_chiguayante/data/models/match_sheet.dart';
 import 'package:anfa_chiguayante/features/turno/firmar_page.dart';
 import 'package:anfa_chiguayante/features/turno/firmas_page.dart';
+import 'package:anfa_chiguayante/features/turno/partido_page.dart';
 import 'package:anfa_chiguayante/features/turno/titulares_page.dart';
-import 'package:anfa_chiguayante/features/turno/turno_page.dart';
 import 'package:anfa_chiguayante/main.dart';
 import 'package:anfa_chiguayante/shared/app_bottom_nav.dart';
 import 'package:flutter/widgets.dart';
@@ -249,13 +249,11 @@ void main() {
     expect(fila(local[0].id), findsNothing);
   });
 
-  testWidgets('Siguiente: Partido vuelve a la lista con el paso',
+  testWidgets('Siguiente: Partido abre Partido aunque falten firmas',
       (tester) async {
     await abrir(tester, armada(firmados: 3));
     await tocar(tester, find.byKey(const ValueKey('paso-siguiente')));
-    expect(find.byType(FirmasPage), findsNothing);
-    expect(find.byType(TurnoPage), findsOneWidget);
-    expect(find.text('Paso 2 de 4: faltan 20 firmas'), findsOneWidget);
+    expect(find.byType(PartidoPage), findsOneWidget);
   });
 
   for (final size in const [

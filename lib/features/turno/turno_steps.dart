@@ -34,6 +34,10 @@ class StepHeader extends StatelessWidget {
   final String eyebrow;
   final String title;
 
+  /// En lugar del título, si hay (el marcador del paso Partido). [title]
+  /// queda como lo que anuncia el lector de pantalla.
+  final Widget? titleWidget;
+
   /// Paso actual, de 1 a [kSheetSteps].
   final int step;
   final VoidCallback onBack;
@@ -45,6 +49,7 @@ class StepHeader extends StatelessWidget {
     required this.title,
     required this.step,
     required this.onBack,
+    this.titleWidget,
   });
 
   @override
@@ -90,13 +95,14 @@ class StepHeader extends StatelessWidget {
                       style: AppText.titularesEyebrow(context),
                     ),
                     const SizedBox(height: AppSpacing.xs),
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        title,
-                        style: AppText.titularesTitle(context),
-                      ),
-                    ),
+                    titleWidget ??
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            title,
+                            style: AppText.titularesTitle(context),
+                          ),
+                        ),
                     const SizedBox(height: AppSpacing.sm),
                     ExcludeSemantics(
                       child: Row(

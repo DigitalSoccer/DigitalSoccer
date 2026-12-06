@@ -379,10 +379,12 @@ class _TurnoPageState extends State<TurnoPage> {
   }
 }
 
-/// El botón de la tarjeta abre la nueva papeleta (paso Titulares y
-/// suplentes) si aún no empieza o va en titulares/firmas.
+/// El botón de la tarjeta abre la nueva papeleta en su paso si aún no
+/// empieza, va en titulares/firmas o el partido está en juego (etapa 6.5).
 bool _opensLineup(MatchSheet? sheet) =>
-    sheet == null || sheet.status == SheetStatus.draft;
+    sheet == null ||
+    sheet.status == SheetStatus.draft ||
+    sheet.status == SheetStatus.inPlay;
 
 /// Centra el contenido con un ancho máximo (pantallas anchas).
 class _Constrained extends StatelessWidget {

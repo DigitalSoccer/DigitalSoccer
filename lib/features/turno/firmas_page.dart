@@ -78,9 +78,8 @@ class _FirmasPageState extends State<FirmasPage> {
 
   void _back() => Navigator.of(context).maybePop();
 
-  /// "Siguiente: Partido". TODO(etapa 6.5): abrir "Partido"; mientras
-  /// tanto vuelve a Partidos de la fecha, que muestra el paso en que va.
-  void _next() => closeSheetSteps(context);
+  /// "Siguiente: Partido" (etapa 6.5): empieza el partido y abre Partido.
+  void _next() => openMatch(context, widget.matchId);
 
   Future<void> _showSigned(
     MatchSheetStore? store,

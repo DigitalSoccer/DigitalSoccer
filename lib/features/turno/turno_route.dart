@@ -10,6 +10,7 @@ import '../../data/match_sheet_store.dart';
 import '../../data/models/match_sheet.dart';
 import 'firmar_page.dart';
 import 'firmas_page.dart';
+import 'partido_page.dart';
 import 'titulares_page.dart';
 import 'turno_page.dart';
 
@@ -65,9 +66,12 @@ void openScoresheet(BuildContext context, String matchId) {
 void openLineup(BuildContext context, String matchId) {
   _pushStep(context, TitularesPage(matchId: matchId));
   final sheet = MatchSheetScope.maybeOf(context)?.sheetOf(matchId);
-  if (sheet != null && _readyToSign(sheet)) {
+  final inPlay = sheet?.status == SheetStatus.inPlay;
+  if (sheet != null && (inPlay || _readyToSign(sheet))) {
     _pushStep(context, FirmasPage(matchId: matchId));
   }
+  // Etapa 6.5: con el partido en juego, "Continuar" abre Partido.
+  if (inPlay) _pushStep(context, PartidoPage(matchId: matchId));
 }
 
 bool _readyToSign(MatchSheet sheet) =>
@@ -77,6 +81,22 @@ bool _readyToSign(MatchSheet sheet) =>
 /// "Siguiente: Firmas" desde Titulares y suplentes (etapa 6.4).
 void openSignatures(BuildContext context, String matchId) =>
     _pushStep(context, FirmasPage(matchId: matchId));
+
+/// "Siguiente: Partido" desde Firmas (etapa 6.5): empieza el partido (desde
+/// aquí los titulares ya no se cambian; los atrasados pueden firmar) y abre
+/// Partido. Si ya estaba en juego, solo lo abre.
+void openMatch(BuildContext context, String matchId) {
+  final store = MatchSheetScope.maybeOf(context);
+  final sheet = store?.sheetOf(matchId);
+  if (store != null && sheet != null && sheet.status == SheetStatus.draft) {
+    store.save(sheet.start(at: DateTime.now()));
+  }
+  _pushStep(context, PartidoPage(matchId: matchId));
+}
+
+/// "Registro del partido" desde Partido (etapa 6.5).
+void openFactLog(BuildContext context, String matchId) =>
+    _pushStep(context, RegistroPage(matchId: matchId));
 
 /// "Firmar" de un jugador en Firmas: la pantalla para firmar, de lado.
 void openSign(BuildContext context, String matchId, String playerId) =>

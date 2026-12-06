@@ -610,6 +610,17 @@ abstract final class AppSizes {
   static const double signBaselineDash = 8;
   static const double signBaselineGap = 6;
 
+  /// Partido (etapa 6.5): números como botones (56 de alto, borde 3), la
+  /// tarjeta dibujada al lado del número (10×14), botones Gol / Amarilla /
+  /// Roja / Cambio (58) y "Deshacer" (48).
+  static const double numberButton = 56;
+  static const double numberButtonBorder = 3;
+  static const double bookingMarkWidth = 10;
+  static const double bookingMarkHeight = 14;
+  static const double actionButton = 58;
+  static const double undoButton = 48;
+  static const double toastIcon = 28;
+
   /// Círculo del ícono de un aviso vacío y el ícono.
   static const double emptyCircle = 56;
   static const double emptyIcon = 26;
@@ -1373,6 +1384,33 @@ abstract final class AppText {
       strong(context, size: 19, color: context.colors.onHeader);
   static TextStyle firmarDone(BuildContext context) =>
       heavy(context, size: 20, color: context.colors.onBrand);
+
+  /// Partido (etapa 6.5): clubes sobre la cabecera (18/700), marcador
+  /// (36/800, amarillo), número del jugador (24/800), goles "+1" (13/800,
+  /// verde), "N° 9 · Nombre" (18/700), botones de acción (19/800), aviso
+  /// tras anotar (18/700), indicación (18/600) y "Deshacer" (17/700).
+  static TextStyle partidoTeam(BuildContext context) =>
+      strong(context, size: 18, color: context.colors.onHeader)
+          .copyWith(height: 1.2);
+  static TextStyle partidoScore(BuildContext context) =>
+      heavy(context, size: 36, color: context.colors.brand)
+          .copyWith(fontFeatures: tabular, height: 1.15);
+  static TextStyle partidoNumber(BuildContext context) =>
+      heavy(context, size: 24).copyWith(fontFeatures: tabular);
+  static TextStyle partidoGoals(BuildContext context) =>
+      heavy(context, size: 13, color: context.colors.ok);
+  static TextStyle partidoSelected(BuildContext context) =>
+      strong(context, size: 18).copyWith(height: 1.25);
+  static TextStyle partidoAction(BuildContext context,
+          {required Color color}) =>
+      heavy(context, size: 19, color: color);
+  static TextStyle partidoToast(BuildContext context) =>
+      strong(context, size: 18).copyWith(height: 1.3);
+  static TextStyle partidoHint(BuildContext context) =>
+      strong(context, size: 18, color: context.colors.textSoft)
+          .copyWith(fontWeight: FontWeight.w600, height: 1.35);
+  static TextStyle partidoUndo(BuildContext context) =>
+      strong(context, size: 17);
 
   static TextStyle titularesNext(BuildContext context) =>
       heavy(context, size: 19, color: context.colors.onBrand);

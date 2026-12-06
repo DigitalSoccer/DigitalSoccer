@@ -49,8 +49,8 @@ negro.
    flujo del papel en pasos (titulares y suplentes, firmas dibujadas,
    partido, cierre), según la maqueta "nuevas pantallas del turno" y el
    "Plan de etapas: nueva papeleta del turno". Etapas 6.1 (base), 6.2
-   (Partidos de la fecha), 6.3 (Titulares y suplentes) y 6.4 (Firmas)
-   hechas; faltan 6.5 y 6.6 (partido, cierre y envío).
+   (Partidos de la fecha), 6.3 (Titulares y suplentes), 6.4 (Firmas) y
+   6.5 (Partido) hechas; falta 6.6 (cierre y envío).
 
 ## Datos
 
@@ -892,7 +892,7 @@ negro.
   firmar) y queda en el historial.
 - Abajo, el aviso "Faltan 4 firmas. Puedes seguir y hacer firmar a los
   atrasados hasta el entretiempo." y "Siguiente: Partido", que por ahora
-  vuelve a Partidos de la fecha. TODO(etapa 6.5): abrir Partido.
+  vuelve a Partidos de la fecha. Desde la etapa 6.5 abre Partido.
   TODO(asociación): hasta cuándo firma un atrasado y qué firmas son
   obligatorias.
 - Pantalla para firmar (`FirmarPage`, maqueta "Firmar"): fondo negro,
@@ -915,6 +915,40 @@ negro.
   `AppText.firmas*`, `AppText.firmar*`, `AppText.stepFooterNotice`;
   `AppSizes` de firmas. `SegmentedChoice` suma `scaleDown`.
 - Pruebas: `test/firmas_test.dart` (también de lado, 844×390).
+
+## Nueva papeleta: Partido (etapa 6.5)
+
+- Paso 3 de 4 de la maqueta (`PartidoPage`, `turno/partido_page.dart`).
+  "Siguiente: Partido" en Firmas empieza el partido (la papeleta pasa a
+  "en juego") y abre esta pantalla. Con el partido en juego, "Continuar"
+  en Partidos de la fecha la abre directo, sobre Titulares y Firmas, así
+  "‹ Firmas" sigue sirviendo para hacer firmar a un atrasado.
+- Cabecera con el marcador grande ("U.L. Carrera 1 – 0 Chiguayante Sur").
+  Los nombres cortan entre palabras; si una palabra no cabe, la letra se
+  achica.
+- Pestañas por equipo y los números de camiseta de los que están en
+  cancha, 4 por fila, con la marca amarilla y "+1" por gol. Tocar un
+  número lo elige ("N° 9 · Rodrigo Ortiz R.") y muestra Gol, Amarilla,
+  Roja, Cambio y Gol en contra. Sin número elegido, el botón "Gol de
+  U.L. Carrera sin saber quién".
+- Cambio: elige quién entra entre los suplentes que no han jugado; si no
+  hay, lo dice. Segunda amarilla y roja sacan al jugador de la cancha.
+- Tras anotar, un aviso grande ("Gol del N° 9 anotado") con **Deshacer**,
+  que quita ese hecho. No hay confirmaciones: todo se corrige después.
+- "Registro del partido (N)" abre `RegistroPage`: la lista de hechos, del
+  último al primero. Tocar uno deja **Cambiar jugador** (no en cambios)
+  o **Quitar** (sin confirmación, según CLAUDE.md; el plan proponía una
+  breve). Los hechos que quedaron imposibles tras una corrección se marcan
+  "Revisar: no estaba en cancha" y el botón lo cuenta ("· 1 por revisar").
+- "Terminó el partido: cerrar" por ahora vuelve a Partidos de la fecha.
+  TODO(etapa 6.6): abrir Cierre.
+- Sin minuto en los hechos: TODO(decisión). Reingreso de un jugador que
+  salió: TODO(asociación).
+- Rutas en `turno_route.dart` (`openMatch`, `openFactLog`). `StepHeader`
+  acepta `titleWidget`.
+- Tokens nuevos: `AppText.partido*`; `AppSizes` `numberButton*`,
+  `bookingMark*`, `actionButton`, `undoButton`, `toastIcon`.
+- Pruebas: `test/partido_nuevo_test.dart`.
 
 ## Agentes del proyecto
 
