@@ -49,8 +49,8 @@ negro.
    flujo del papel en pasos (titulares y suplentes, firmas dibujadas,
    partido, cierre), según la maqueta "nuevas pantallas del turno" y el
    "Plan de etapas: nueva papeleta del turno". Etapas 6.1 (base), 6.2
-   (Partidos de la fecha) y 6.3 (Titulares y suplentes) hechas; faltan 6.4
-   a 6.6 (firmas, partido, cierre y envío).
+   (Partidos de la fecha), 6.3 (Titulares y suplentes) y 6.4 (Firmas)
+   hechas; faltan 6.5 y 6.6 (partido, cierre y envío).
 
 ## Datos
 
@@ -868,13 +868,53 @@ negro.
 - Suspendidos (`LeagueData.suspendedForMatch`): fila con borde rojo y
   "Suspendido en esta fecha". Se pueden marcar igual. TODO(asociación): si
   se bloquea o se pide un motivo.
-- "Siguiente: Firmas" vuelve por ahora a Partidos de la fecha, que muestra
-  "Paso 2 de 4: faltan N firmas". TODO(etapa 6.4): abrir Firmas.
+- "Siguiente: Firmas" abre Firmas (etapa 6.4).
 - En pantallas angostas (o con letra grande) los botones Titular/Suplente
   bajan a una segunda línea bajo el nombre.
 - Tokens nuevos: colores `ok`/`okSoft` (verde de "listo"), `AppText.
   titulares*` y `AppSizes.lineup*`.
 - Pruebas: `test/titulares_test.dart`.
+
+## Nueva papeleta: Firmas (etapa 6.4)
+
+- Paso 2 de 4 de la maqueta (`FirmasPage`, `turno/firmas_page.dart`). Se
+  abre con "Siguiente: Firmas" y, desde Partidos de la fecha, "Continuar"
+  lo abre directo (sobre Titulares, así "‹ Titulares" vuelve) si ya hay
+  firmas o ambos equipos tienen sus 11 titulares.
+- Pestañas por equipo con la cuenta ("A. Prat · 13 de 15", el texto se
+  achica si no cabe), avance "18 de 22 jugadores firmaron" con barra
+  verde. Arriba los que faltan (borde amarillo, "Titular · falta firmar" y
+  el botón "Firmar"); abajo los que firmaron, del último al primero, con
+  su número de camiseta, "Firmó 15:38" ("Firmó atrasado …" si firmó con el
+  partido en juego) y la miniatura de la firma.
+- Tocar a quien firmó muestra su firma en grande con "Anular firma" y
+  "Cerrar". Anular no pide confirmación (no es irreversible: vuelve a
+  firmar) y queda en el historial.
+- Abajo, el aviso "Faltan 4 firmas. Puedes seguir y hacer firmar a los
+  atrasados hasta el entretiempo." y "Siguiente: Partido", que por ahora
+  vuelve a Partidos de la fecha. TODO(etapa 6.5): abrir Partido.
+  TODO(asociación): hasta cuándo firma un atrasado y qué firmas son
+  obligatorias.
+- Pantalla para firmar (`FirmarPage`, maqueta "Firmar"): fondo negro,
+  pide al teléfono ponerse de lado y lo devuelve al salir. Izquierda:
+  "Cancelar", "CLUB · TITULAR", el nombre, "Número de camiseta" (trae el
+  de su inscripción o el que tenía; se cambia) y la indicación. Derecha:
+  recuadro blanco con la línea punteada y "Firme aquí", "Borrar" y "Listo,
+  firmé". Si la pantalla queda vertical, el recuadro va debajo.
+- La firma se guarda como trazo (`Signature`, grilla de 0 a 1000) y se
+  dibuja con `SignaturePainter` (`turno/signature_view.dart`). El recuadro
+  gana el gesto al primer toque, así la pantalla no se mueve al firmar.
+- Reglas de `MatchSheet.sign`: sin número ("Escribe el número de
+  camiseta."), número repetido en el equipo ("El 10 ya lo tiene otro
+  jugador de este equipo.") o sin trazo suficiente ("Falta la firma.") no
+  deja firmar. Cancelar no guarda nada.
+- Piezas comunes de los pasos en `turno/turno_steps.dart` (`StepHeader`,
+  `StepFooter`); rutas en `turno_route.dart` (`openSignatures`,
+  `openSign`, `closeSheetSteps`).
+- Tokens nuevos: colores `signPaper`, `signInk`, `signThumbInk`;
+  `AppText.firmas*`, `AppText.firmar*`, `AppText.stepFooterNotice`;
+  `AppSizes` de firmas. `SegmentedChoice` suma `scaleDown`.
+- Pruebas: `test/firmas_test.dart` (también de lado, 844×390).
 
 ## Agentes del proyecto
 

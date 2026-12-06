@@ -5,12 +5,11 @@ import '../../data/league_data.dart';
 import '../../data/league_scope.dart';
 import '../../data/match_sheet_store.dart';
 import '../../data/models/match_sheet.dart';
-import '../../shared/header_back_button.dart';
 import '../../shared/search_field.dart';
 import '../../shared/segmented.dart';
-import '../../shared/striped_header.dart';
 import '../../shared/text_search.dart';
-import 'turno_page.dart';
+import 'turno_route.dart';
+import 'turno_steps.dart';
 
 /// Etapa 6.3: paso 1 de 4 de la nueva papeleta, "Titulares y suplentes"
 /// (maqueta "Nuevas pantallas del turno"). Con los carnets en la mano, el
@@ -118,6 +117,10 @@ class _TitularesPageState extends State<TitularesPage> {
 
   void _close() => Navigator.of(context).maybePop();
 
+  /// "Siguiente: Firmas" (etapa 6.4). Con menos de 11 titulares deja seguir
+  /// (el aviso ya está en pantalla).
+  void _next() => openSignatures(context, widget.matchId);
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
@@ -136,8 +139,11 @@ class _TitularesPageState extends State<TitularesPage> {
       backgroundColor: c.background,
       body: Column(
         children: [
-          _Header(
+          StepHeader(
+            backLabel: TitularesPage.backLabel,
             eyebrow: TitularesPage.eyebrow(homeName, awayName),
+            title: TitularesPage.title,
+            step: 1,
             onBack: _close,
           ),
           Expanded(
@@ -150,7 +156,7 @@ class _TitularesPageState extends State<TitularesPage> {
                 AppSpacing.lg,
               ),
               children: [
-                _Constrained(
+                StepConstrained(
                   child: _body(
                     context,
                     data,
@@ -166,7 +172,11 @@ class _TitularesPageState extends State<TitularesPage> {
               ],
             ),
           ),
-          _Footer(onNext: _close),
+          StepFooter(
+            key: const ValueKey('titulares-siguiente'),
+            label: TitularesPage.nextLabel,
+            onNext: _next,
+          ),
         ],
       ),
     );
@@ -269,114 +279,6 @@ class _TitularesPageState extends State<TitularesPage> {
             ),
           ],
       ],
-    );
-  }
-}
-
-/// Centra el contenido con un ancho máximo (pantallas anchas).
-class _Constrained extends StatelessWidget {
-  final Widget child;
-
-  const _Constrained({required this.child});
-
-  @override
-  Widget build(BuildContext context) => Center(
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: TurnoPage.maxContentWidth),
-      child: child,
-    ),
-  );
-}
-
-/// Cabecera negra: "Partidos" para volver, "PASO 1 DE 4 · …", el título y
-/// la barra de 4 pasos con el primero en amarillo.
-class _Header extends StatelessWidget {
-  final String eyebrow;
-  final VoidCallback onBack;
-
-  const _Header({required this.eyebrow, required this.onBack});
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final top = MediaQuery.paddingOf(context).top;
-    return StripedHeader(
-      padding: EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        AppSpacing.md + top,
-        AppSpacing.xl,
-        AppSpacing.lg,
-      ),
-      child: _Constrained(
-        child: SizedBox(
-          width: double.infinity,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  HeaderBackButton(
-                    label: 'Volver a ${TitularesPage.backLabel}',
-                    onTap: onBack,
-                  ),
-                  Flexible(
-                    child: ExcludeSemantics(
-                      child: Text(
-                        TitularesPage.backLabel,
-                        style: AppText.titularesCount(
-                          context,
-                        ).copyWith(color: c.onHeader),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              Padding(
-                padding: const EdgeInsetsDirectional.only(start: AppSpacing.sm),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      eyebrow,
-                      key: const ValueKey('titulares-paso'),
-                      style: AppText.titularesEyebrow(context),
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        TitularesPage.title,
-                        style: AppText.titularesTitle(context),
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    ExcludeSemantics(
-                      child: Row(
-                        children: [
-                          for (var i = 0; i < 4; i++) ...[
-                            if (i > 0) const SizedBox(width: AppSpacing.tight),
-                            Expanded(
-                              child: Container(
-                                height: AppSizes.lineupStepBar,
-                                decoration: BoxDecoration(
-                                  color: i == 0 ? c.brand : c.headerLine,
-                                  borderRadius: BorderRadius.circular(
-                                    AppRadius.progressBar,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
@@ -553,68 +455,6 @@ class _RoleButton extends StatelessWidget {
                   context,
                   color: selected ? c.brand : c.text,
                 ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Barra de abajo con "Siguiente: Firmas" (amarillo, 60 de alto).
-class _Footer extends StatelessWidget {
-  final VoidCallback onNext;
-
-  const _Footer({required this.onNext});
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final bottom = MediaQuery.paddingOf(context).bottom;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: c.background,
-        border: Border(
-          top: BorderSide(color: c.border, width: AppSizes.cardBorder),
-        ),
-      ),
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          AppSpacing.screen,
-          AppSpacing.md,
-          AppSpacing.screen,
-          AppSpacing.xl + bottom,
-        ),
-        child: _Constrained(
-          child: SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              key: const ValueKey('titulares-siguiente'),
-              // TODO(etapa 6.4): abrir "Firmas". Mientras tanto vuelve a
-              // Partidos de la fecha, que ya muestra "Paso 2 de 4".
-              onPressed: onNext,
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(AppSizes.lineupNextButton),
-                backgroundColor: c.brand,
-                foregroundColor: c.onBrand,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Flexible(
-                    child: Text(
-                      TitularesPage.nextLabel,
-                      textAlign: TextAlign.center,
-                      style: AppText.titularesNext(context),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Icon(Icons.chevron_right_rounded, color: c.onBrand),
-                ],
               ),
             ),
           ),

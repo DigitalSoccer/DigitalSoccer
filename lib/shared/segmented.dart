@@ -16,6 +16,10 @@ class SegmentedChoice<T> extends StatelessWidget {
   final double trackRadius;
   final double optionRadius;
 
+  /// Achica el texto que no cabe en vez de cortarlo con "…" (pestañas de
+  /// Firmas, donde la cuenta "· 3 de 12" va al final y no se puede perder).
+  final bool scaleDown;
+
   const SegmentedChoice({
     super.key,
     required this.options,
@@ -23,6 +27,7 @@ class SegmentedChoice<T> extends StatelessWidget {
     required this.onSelected,
     this.trackRadius = AppRadius.segmentedTrack,
     this.optionRadius = AppRadius.segmentedOption,
+    this.scaleDown = false,
   });
 
   @override
@@ -61,19 +66,20 @@ class SegmentedChoice<T> extends StatelessWidget {
           borderRadius: radius,
           onTap: () => onSelected(option.$1),
           child: Container(
-            constraints:
-                const BoxConstraints(minHeight: AppSizes.touchTarget),
+            constraints: const BoxConstraints(minHeight: AppSizes.touchTarget),
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-            child: Text(
-              option.$2,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              // Los mockups ("Más" y "Papeleta") dibujan la opción no
-              // elegida en `#3B3A37`.
-              style: AppText.segmentedOption(
-                context,
-                color: active ? c.onInverse : c.textSoft,
+            child: _fit(
+              Text(
+                option.$2,
+                maxLines: 1,
+                overflow: scaleDown ? null : TextOverflow.ellipsis,
+                // Los mockups ("Más" y "Papeleta") dibujan la opción no
+                // elegida en `#3B3A37`.
+                style: AppText.segmentedOption(
+                  context,
+                  color: active ? c.onInverse : c.textSoft,
+                ),
               ),
             ),
           ),
@@ -81,4 +87,7 @@ class SegmentedChoice<T> extends StatelessWidget {
       ),
     );
   }
+
+  Widget _fit(Widget text) =>
+      scaleDown ? FittedBox(fit: BoxFit.scaleDown, child: text) : text;
 }

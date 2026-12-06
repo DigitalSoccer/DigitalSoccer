@@ -6,6 +6,10 @@ import '../../data/league_repository.dart';
 import '../../data/league_scope.dart';
 import '../papeleta/papeleta_page.dart';
 import '../shell/shell_actions.dart';
+import '../../data/match_sheet_store.dart';
+import '../../data/models/match_sheet.dart';
+import 'firmar_page.dart';
+import 'firmas_page.dart';
 import 'titulares_page.dart';
 import 'turno_page.dart';
 
@@ -52,11 +56,41 @@ void openScoresheet(BuildContext context, String matchId) {
   );
 }
 
-/// Abre la NUEVA papeleta del turno (etapa 6.3) en su paso actual. Por
-/// ahora solo existe el paso 1, "Titulares y suplentes"; los pasos 2 a 4
-/// llegan en las etapas 6.4 a 6.6. Se abre a pantalla completa (la maqueta
-/// no tiene barra inferior); "Partidos" vuelve a la lista del turno.
+/// Abre la NUEVA papeleta del turno en su paso actual, a pantalla
+/// completa (la maqueta no tiene barra inferior). Siempre abre "Titulares
+/// y suplentes" (etapa 6.3); si ya hay firmas, o ambos equipos tienen sus
+/// 11 titulares, abre encima "Firmas" (etapa 6.4), así "‹ Titulares"
+/// vuelve al paso anterior. Los pasos Partido y Cierre llegan en las
+/// etapas 6.5 y 6.6.
 void openLineup(BuildContext context, String matchId) {
+  _pushStep(context, TitularesPage(matchId: matchId));
+  final sheet = MatchSheetScope.maybeOf(context)?.sheetOf(matchId);
+  if (sheet != null && _readyToSign(sheet)) {
+    _pushStep(context, FirmasPage(matchId: matchId));
+  }
+}
+
+bool _readyToSign(MatchSheet sheet) =>
+    sheet.signedCount > 0 ||
+    Side.values.every((s) => sheet.startersOf(s) >= MatchSheet.maxStarters);
+
+/// "Siguiente: Firmas" desde Titulares y suplentes (etapa 6.4).
+void openSignatures(BuildContext context, String matchId) =>
+    _pushStep(context, FirmasPage(matchId: matchId));
+
+/// "Firmar" de un jugador en Firmas: la pantalla para firmar, de lado.
+void openSign(BuildContext context, String matchId, String playerId) =>
+    _pushStep(context, FirmarPage(matchId: matchId, playerId: playerId));
+
+/// Cierra los pasos de la nueva papeleta y vuelve a Partidos de la fecha.
+void closeSheetSteps(BuildContext context) => Navigator.of(
+  context,
+  rootNavigator: true,
+).popUntil((route) => route.isFirst);
+
+/// Abre un paso de la nueva papeleta sobre la barra inferior (navegador
+/// raíz), con los datos de la liga y la sesión de quien lo abre.
+void _pushStep(BuildContext context, Widget page) {
   final repository = LeagueScope.repositoryOf(context);
   final data = LeagueScope.of(context);
   final session = SessionScope.of(context);
@@ -67,7 +101,7 @@ void openLineup(BuildContext context, String matchId) {
         child: _LeagueBridge(
           repository: repository,
           initial: data,
-          child: TitularesPage(matchId: matchId),
+          child: page,
         ),
       ),
     ),
@@ -90,14 +124,13 @@ class _LeagueBridge extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) =>
-      ValueListenableBuilder<LeagueData?>(
-        valueListenable: repository.latest,
-        builder: (context, latest, child) => LeagueScope(
-          data: latest ?? initial,
-          repository: repository,
-          child: child!,
-        ),
-        child: child,
-      );
+  Widget build(BuildContext context) => ValueListenableBuilder<LeagueData?>(
+    valueListenable: repository.latest,
+    builder: (context, latest, child) => LeagueScope(
+      data: latest ?? initial,
+      repository: repository,
+      child: child!,
+    ),
+    child: child,
+  );
 }

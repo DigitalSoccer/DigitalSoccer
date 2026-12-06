@@ -5,6 +5,7 @@ import 'package:anfa_chiguayante/data/league_data.dart';
 import 'package:anfa_chiguayante/data/league_repository.dart';
 import 'package:anfa_chiguayante/data/match_sheet_store.dart';
 import 'package:anfa_chiguayante/data/models/match_sheet.dart';
+import 'package:anfa_chiguayante/features/turno/firmas_page.dart';
 import 'package:anfa_chiguayante/features/turno/titulares_page.dart';
 import 'package:anfa_chiguayante/main.dart';
 import 'package:anfa_chiguayante/shared/app_bottom_nav.dart';
@@ -85,6 +86,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(boton);
     await tester.pumpAndSettle();
+    // Con firmas, "Continuar" abre Firmas encima: se vuelve a Titulares.
+    if (find.byType(FirmasPage).evaluate().isNotEmpty) {
+      await tester.tap(find.bySemanticsLabel('Volver a Titulares'));
+      await tester.pumpAndSettle();
+    }
     expect(find.byType(TitularesPage), findsOneWidget);
     return MatchSheetScope.maybeOf(
         tester.element(find.byType(TitularesPage)))!;
@@ -158,9 +164,9 @@ void main() {
     await abrir(tester);
     expect(
         find.text(TitularesPage.startersNotice(localName, 0)!), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('titulares-siguiente')));
+    await tester.tap(find.byKey(const ValueKey('paso-siguiente')));
     await tester.pumpAndSettle();
-    expect(find.byType(TitularesPage), findsNothing);
+    expect(find.byType(FirmasPage), findsOneWidget);
   });
 
   testWidgets('la pestaña del otro equipo muestra solo su plantel',

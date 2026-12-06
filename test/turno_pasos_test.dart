@@ -6,7 +6,7 @@ import 'package:anfa_chiguayante/data/league_repository.dart';
 import 'package:anfa_chiguayante/data/match_sheet_store.dart';
 import 'package:anfa_chiguayante/data/models/match_sheet.dart';
 import 'package:anfa_chiguayante/features/papeleta/papeleta_page.dart';
-import 'package:anfa_chiguayante/features/turno/titulares_page.dart';
+import 'package:anfa_chiguayante/features/turno/firmas_page.dart';
 import 'package:anfa_chiguayante/features/turno/turno_page.dart';
 import 'package:anfa_chiguayante/main.dart';
 import 'package:anfa_chiguayante/shared/app_bottom_nav.dart';
@@ -131,13 +131,14 @@ void main() {
         findsOneWidget);
     expect(enTarjeta(enCurso, find.text(TurnoPage.continueLabel)),
         findsOneWidget);
-    // "Continuar" abre la nueva papeleta (etapa 6.3: Titulares y suplentes).
+    // "Continuar" abre la nueva papeleta en su paso: con los titulares
+    // listos, Firmas (etapa 6.4) sobre Titulares y suplentes (6.3).
     final boton = enTarjeta(enCurso, find.text(TurnoPage.continueLabel));
     await tester.ensureVisible(boton);
     await tester.pumpAndSettle();
     await tester.tap(boton);
     await tester.pumpAndSettle();
-    expect(find.byType(TitularesPage), findsOneWidget);
+    expect(find.byType(FirmasPage), findsOneWidget);
     expect(find.byType(PapeletaPage), findsNothing);
   });
 
