@@ -19,11 +19,36 @@ import 'signature_view.dart';
 /// como estaba al salir. Si la pantalla queda vertical (tablet, navegador)
 /// el recuadro va debajo de los datos. Si se cierra la app aquí, esa firma
 /// se pierde (aún no se tocó "Listo"); las anteriores quedan guardadas.
+///
+/// Etapa 6.6: con [FirmarPage.closing] firma el cierre el turno o el
+/// árbitro (sin número de camiseta), con [MatchSheet.signClosing].
 class FirmarPage extends StatefulWidget {
   final String matchId;
-  final String playerId;
 
-  const FirmarPage({super.key, required this.matchId, required this.playerId});
+  /// Jugador que firma; `null` en una firma de cierre.
+  final String? playerId;
+
+  /// Quién firma el cierre; `null` en la firma de un jugador.
+  final ClosingSigner? closing;
+
+  /// Nombre de quien firma el cierre ("Turno · El Tigre").
+  final String? closingName;
+
+  const FirmarPage({
+    super.key,
+    required this.matchId,
+    required String this.playerId,
+  }) : closing = null,
+       closingName = null;
+
+  const FirmarPage.closing({
+    super.key,
+    required this.matchId,
+    required ClosingSigner this.closing,
+    required String this.closingName,
+  }) : playerId = null;
+
+  static const String closingEyebrow = 'CIERRE DEL PARTIDO';
 
   static const String cancelLabel = 'Cancelar';
   static const String shirtLabel = 'Número de camiseta';
@@ -60,12 +85,12 @@ class _FirmarPageState extends State<FirmarPage> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_filled) return;
+    if (_filled || widget.closing != null) return;
     _filled = true;
     // El número que trae (si anuló su firma) o el de su inscripción.
     final sheet = MatchSheetScope.maybeOf(context)?.sheetOf(widget.matchId);
     final shirt =
-        sheet?.entryOf(widget.playerId)?.shirt ??
+        sheet?.entryOf(widget.playerId!)?.shirt ??
         _player(LeagueScope.of(context))?.number;
     if (shirt != null) _shirt.text = '$shirt';
   }
@@ -77,13 +102,26 @@ class _FirmarPageState extends State<FirmarPage> {
     super.dispose();
   }
 
-  Player? _player(LeagueData data) =>
-      data.players.where((p) => p.id == widget.playerId).firstOrNull;
+  Player? _player(LeagueData data) => widget.playerId == null
+      ? null
+      : data.players.where((p) => p.id == widget.playerId).firstOrNull;
 
   void _done() {
     final store = MatchSheetScope.maybeOf(context);
     final sheet =
         store?.sheetOf(widget.matchId) ?? MatchSheet(matchId: widget.matchId);
+    final closing = widget.closing;
+    if (closing != null) {
+      try {
+        store?.save(
+          sheet.signClosing(closing, strokes: _strokes, at: DateTime.now()),
+        );
+        Navigator.of(context).pop(true);
+      } on ScoresheetRejected catch (e) {
+        setState(() => _error = e.message);
+      }
+      return;
+    }
     final shirt = int.tryParse(_shirt.text.trim());
     if (shirt == null) {
       setState(() => _error = FirmarPage.missingShirt);
@@ -91,7 +129,7 @@ class _FirmarPageState extends State<FirmarPage> {
     }
     try {
       final next = sheet.sign(
-        widget.playerId,
+        widget.playerId!,
         shirt: shirt,
         strokes: _strokes,
         at: DateTime.now(),
@@ -108,7 +146,11 @@ class _FirmarPageState extends State<FirmarPage> {
     final c = context.colors;
     final data = LeagueScope.of(context);
     final store = MatchSheetScope.maybeOf(context);
-    final entry = store?.sheetOf(widget.matchId)?.entryOf(widget.playerId);
+    final playerId = widget.playerId;
+    final closing = widget.closing != null;
+    final entry = playerId == null
+        ? null
+        : store?.sheetOf(widget.matchId)?.entryOf(playerId);
     final player = _player(data);
     final match = data.match(widget.matchId);
     final clubId = entry?.side == Side.away ? match?.awayId : match?.homeId;
@@ -135,59 +177,63 @@ class _FirmarPageState extends State<FirmarPage> {
           ),
         ),
         Text(
-          FirmarPage.eyebrow(club, entry?.role ?? LineupRole.starter),
+          closing
+              ? FirmarPage.closingEyebrow
+              : FirmarPage.eyebrow(club, entry?.role ?? LineupRole.starter),
           style: AppText.titularesEyebrow(context),
         ),
         const SizedBox(height: AppSpacing.xs),
         Semantics(
           header: true,
           child: Text(
-            player?.name ?? widget.playerId,
+            widget.closingName ?? player?.name ?? playerId ?? '',
             style: AppText.firmarName(context),
           ),
         ),
-        const SizedBox(height: AppSpacing.md),
-        Text(FirmarPage.shirtLabel, style: AppText.firmarLabel(context)),
-        const SizedBox(height: AppSpacing.tight),
-        SizedBox(
-          width: AppSizes.shirtFieldWidth,
-          height: AppSizes.shirtFieldHeight,
-          child: TextField(
-            key: const ValueKey('firmar-camiseta'),
-            controller: _shirt,
-            keyboardType: TextInputType.number,
-            inputFormatters: [
-              FilteringTextInputFormatter.digitsOnly,
-              LengthLimitingTextInputFormatter(2),
-            ],
-            textAlign: TextAlign.center,
-            textAlignVertical: TextAlignVertical.center,
-            style: AppText.firmarShirt(context),
-            onChanged: (_) {
-              if (_error != null) setState(() => _error = null);
-            },
-            decoration: InputDecoration(
-              filled: true,
-              fillColor: c.signPaper,
-              contentPadding: EdgeInsets.zero,
-              semanticCounterText: '',
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                borderSide: BorderSide(
-                  color: c.brand,
-                  width: AppSizes.shirtFieldBorder,
+        if (!closing) ...[
+          const SizedBox(height: AppSpacing.md),
+          Text(FirmarPage.shirtLabel, style: AppText.firmarLabel(context)),
+          const SizedBox(height: AppSpacing.tight),
+          SizedBox(
+            width: AppSizes.shirtFieldWidth,
+            height: AppSizes.shirtFieldHeight,
+            child: TextField(
+              key: const ValueKey('firmar-camiseta'),
+              controller: _shirt,
+              keyboardType: TextInputType.number,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(2),
+              ],
+              textAlign: TextAlign.center,
+              textAlignVertical: TextAlignVertical.center,
+              style: AppText.firmarShirt(context),
+              onChanged: (_) {
+                if (_error != null) setState(() => _error = null);
+              },
+              decoration: InputDecoration(
+                filled: true,
+                fillColor: c.signPaper,
+                contentPadding: EdgeInsets.zero,
+                semanticCounterText: '',
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  borderSide: BorderSide(
+                    color: c.brand,
+                    width: AppSizes.shirtFieldBorder,
+                  ),
                 ),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                borderSide: BorderSide(
-                  color: c.brand,
-                  width: AppSizes.shirtFieldBorder,
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  borderSide: BorderSide(
+                    color: c.brand,
+                    width: AppSizes.shirtFieldBorder,
+                  ),
                 ),
               ),
             ),
           ),
-        ),
+        ],
         const SizedBox(height: AppSpacing.sm),
         Text(FirmarPage.hint, style: AppText.firmarHint(context)),
       ],

@@ -5,9 +5,9 @@ import 'package:anfa_chiguayante/data/league_data.dart';
 import 'package:anfa_chiguayante/data/league_repository.dart';
 import 'package:anfa_chiguayante/data/match_sheet_store.dart';
 import 'package:anfa_chiguayante/data/models/match_sheet.dart';
+import 'package:anfa_chiguayante/features/turno/cierre_page.dart';
 import 'package:anfa_chiguayante/features/turno/firmas_page.dart';
 import 'package:anfa_chiguayante/features/turno/partido_page.dart';
-import 'package:anfa_chiguayante/features/turno/turno_page.dart';
 import 'package:anfa_chiguayante/main.dart';
 import 'package:anfa_chiguayante/shared/app_bottom_nav.dart';
 import 'package:flutter/widgets.dart';
@@ -363,13 +363,13 @@ void main() {
     expect(find.text(RegistroPage.reviewLabel), findsOneWidget);
   });
 
-  testWidgets('"Terminó el partido" vuelve a la lista con el paso', (
+  testWidgets('"Terminó el partido" cierra el partido y abre Cierre', (
     tester,
   ) async {
-    await abrir(tester, armada());
+    final store = await abrir(tester, armada());
     await tocar(tester, find.byKey(const ValueKey('paso-siguiente')));
-    expect(find.byType(TurnoPage), findsOneWidget);
-    expect(find.text('Paso 3 de 4: partido en juego'), findsOneWidget);
+    expect(find.byType(CierrePage), findsOneWidget);
+    expect(store.sheetOf(partido.id)!.status, SheetStatus.closed);
   });
 
   for (final size in const [Size(320, 568), Size(1280, 800)]) {

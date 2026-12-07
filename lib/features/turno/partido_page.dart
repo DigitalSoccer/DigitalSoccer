@@ -354,9 +354,8 @@ class _PartidoPageState extends State<PartidoPage> {
           ),
           StepFooter(
             label: PartidoPage.nextLabel,
-            // TODO(etapa 6.6): abrir "Cierre". Mientras tanto vuelve a
-            // Partidos de la fecha ("Paso 3 de 4: partido en juego").
-            onNext: () => closeSheetSteps(context),
+            // Etapa 6.6: cierra el partido y abre "Cierre y envío".
+            onNext: () => openClosing(context, widget.matchId),
           ),
         ],
       ),
@@ -386,55 +385,19 @@ class _Score extends StatelessWidget {
     child: Row(
       key: const ValueKey('partido-marcador'),
       children: [
-        Expanded(child: _TeamName(home, align: TextAlign.start)),
+        Expanded(child: TeamName(home, style: AppText.partidoTeam(context))),
         const SizedBox(width: AppSpacing.sm),
         Text('$homeGoals – $awayGoals', style: AppText.partidoScore(context)),
         const SizedBox(width: AppSpacing.sm),
-        Expanded(child: _TeamName(away, align: TextAlign.end)),
+        Expanded(
+          child: TeamName(
+            away,
+            style: AppText.partidoTeam(context),
+            align: TextAlign.end,
+          ),
+        ),
       ],
     ),
-  );
-}
-
-/// Nombre del equipo en el marcador: corta entre palabras, nunca a mitad de
-/// una. Si la palabra más larga no cabe, achica la letra lo justo.
-class _TeamName extends StatelessWidget {
-  final String name;
-  final TextAlign align;
-
-  const _TeamName(this.name, {required this.align});
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final style = DefaultTextStyle.of(
-        context,
-      ).style.merge(AppText.partidoTeam(context));
-      final scaler = MediaQuery.textScalerOf(context);
-      var widest = 0.0;
-      for (final word in name.split(' ')) {
-        final painter = TextPainter(
-          text: TextSpan(text: word, style: style),
-          textDirection: Directionality.of(context),
-          textScaler: scaler,
-          maxLines: 1,
-        )..layout();
-        if (painter.width > widest) widest = painter.width;
-        painter.dispose();
-      }
-      final fits = widest <= constraints.maxWidth || widest == 0;
-      final size = style.fontSize!;
-      return Text(
-        name,
-        textAlign: align,
-        maxLines: 3,
-        style: fits
-            ? style
-            : style.copyWith(
-                fontSize: size * constraints.maxWidth / widest * 0.98,
-              ),
-      );
-    },
   );
 }
 

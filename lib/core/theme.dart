@@ -621,6 +621,12 @@ abstract final class AppSizes {
   static const double undoButton = 48;
   static const double toastIcon = 28;
 
+  /// Cierre y envío (etapa 6.6): alto de "Enviar papeleta" (60) y de
+  /// "Revisar" / "Sí, enviar" (56), y alto mínimo del informe (76).
+  static const double sendButton = 60;
+  static const double confirmButton = 56;
+  static const double reportField = 76;
+
   /// Círculo del ícono de un aviso vacío y el ícono.
   static const double emptyCircle = 56;
   static const double emptyIcon = 26;
@@ -1411,6 +1417,47 @@ abstract final class AppText {
           .copyWith(fontWeight: FontWeight.w600, height: 1.35);
   static TextStyle partidoUndo(BuildContext context) =>
       strong(context, size: 17);
+
+  /// Cierre y envío (etapa 6.6): "RESULTADO FINAL" (15/700 apagado),
+  /// equipos (18/700), marcador (34/800), resumen (16/500), títulos de
+  /// sección (18/700), texto del informe (17/500), la pregunta de envío
+  /// (17/600), "Papeleta enviada" (18/800 amarillo) y su detalle (15/500).
+  static TextStyle cierreEyebrow(BuildContext context) =>
+      strong(context, size: 15, color: context.colors.textSoft);
+  static TextStyle cierreTeam(BuildContext context) =>
+      strong(context, size: 18).copyWith(height: 1.2);
+  static TextStyle cierreScore(BuildContext context) =>
+      heavy(context, size: 34).copyWith(fontFeatures: tabular, height: 1.15);
+  static TextStyle cierreSummary(BuildContext context) =>
+      body(context, size: 16, color: context.colors.textSoft)
+          .copyWith(height: 1.45);
+  static TextStyle cierreSection(BuildContext context) =>
+      strong(context, size: 18);
+  static TextStyle cierreReport(BuildContext context) =>
+      body(context, size: 17, color: context.colors.text);
+  static TextStyle cierreQuestion(BuildContext context) =>
+      strong(context, size: 17).copyWith(fontWeight: FontWeight.w600, height: 1.35);
+  static TextStyle cierreSentTitle(BuildContext context) =>
+      heavy(context, size: 18, color: context.colors.brand);
+  static TextStyle cierreSentBody(BuildContext context) =>
+      body(context, size: 15, color: context.colors.onHeader)
+          .copyWith(height: 1.3);
+  static TextStyle cierreLink(BuildContext context, {Color? color}) =>
+      strong(context, size: 16, color: color).copyWith(
+        decoration: TextDecoration.underline,
+        decorationColor: color ?? context.colors.text,
+      );
+
+  /// "Ver como papel" (etapa 6.6): títulos (16/800), filas (14/500) y
+  /// notas (13/500).
+  static TextStyle papelTitle(BuildContext context) =>
+      heavy(context, size: 16, color: context.colors.signInk);
+  static TextStyle papelRow(BuildContext context) =>
+      body(context, size: 14, color: context.colors.signInk)
+          .copyWith(height: 1.3);
+  static TextStyle papelNote(BuildContext context) =>
+      body(context, size: 13, color: context.colors.textSoft)
+          .copyWith(height: 1.3);
 
   static TextStyle titularesNext(BuildContext context) =>
       heavy(context, size: 19, color: context.colors.onBrand);

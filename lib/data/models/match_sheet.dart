@@ -71,6 +71,20 @@ enum SheetStatus {
       values.where((s) => s.code == value).firstOrNull ?? draft;
 }
 
+/// Quién firma el cierre de la papeleta (paso "Cierre y envío", etapa 6.6).
+/// TODO(asociación): qué firmas de cierre son obligatorias y si firman
+/// también los delegados (la maqueta muestra turno y árbitro).
+enum ClosingSigner {
+  turno('turno'),
+  referee('arbitro');
+
+  final String code;
+  const ClosingSigner(this.code);
+
+  static ClosingSigner? parse(String value) =>
+      values.where((s) => s.code == value).firstOrNull;
+}
+
 /// Firma dibujada con el dedo o un lápiz táctil. Se guarda el TRAZO (no una
 /// imagen): cada línea es una lista de puntos `x, y` en una grilla de 0 a
 /// [scale], así se puede dibujar de nuevo a cualquier tamaño (en la lista,
@@ -320,6 +334,9 @@ class MatchSheet {
   /// Próximo id de hecho.
   final int nextFactId;
 
+  /// Firmas de cierre (turno y árbitro), en el paso "Cierre y envío".
+  final Map<ClosingSigner, Signature> closingSignatures;
+
   MatchSheet({
     required this.matchId,
     this.status = SheetStatus.draft,
@@ -328,9 +345,11 @@ class MatchSheet {
     this.report = '',
     List<HistoryEntry> history = const [],
     this.nextFactId = 1,
+    Map<ClosingSigner, Signature> closingSignatures = const {},
   })  : lineup = List.unmodifiable(lineup),
         facts = List.unmodifiable(facts),
-        history = List.unmodifiable(history);
+        history = List.unmodifiable(history),
+        closingSignatures = Map.unmodifiable(closingSignatures);
 
   MatchSheet _copy({
     SheetStatus? status,
@@ -338,6 +357,7 @@ class MatchSheet {
     List<MatchFact>? facts,
     String? report,
     int? nextFactId,
+    Map<ClosingSigner, Signature>? closingSignatures,
     required DateTime at,
     required String note,
   }) =>
@@ -349,6 +369,7 @@ class MatchSheet {
         report: report ?? this.report,
         history: [...history, HistoryEntry(at, note)],
         nextFactId: nextFactId ?? this.nextFactId,
+        closingSignatures: closingSignatures ?? this.closingSignatures,
       );
 
   // ---------------------------------------------------------------------
@@ -750,6 +771,40 @@ class MatchSheet {
       report: report,
       history: history,
       nextFactId: nextFactId,
+      closingSignatures: closingSignatures,
+    );
+  }
+
+  /// Firma de cierre de [who] (turno o árbitro), con el partido cerrado.
+  MatchSheet signClosing(ClosingSigner who,
+      {required List<List<int>> strokes, required DateTime at}) {
+    _checkEditable();
+    if (status != SheetStatus.closed && status != SheetStatus.returned) {
+      throw const ScoresheetRejected(
+          'Las firmas de cierre van después de terminar el partido.');
+    }
+    final signature = Signature(strokes: strokes, signedAt: at);
+    if (!signature.isEnough) {
+      throw const ScoresheetRejected('Falta la firma.');
+    }
+    return _copy(
+      closingSignatures: {...closingSignatures, who: signature},
+      at: at,
+      note: 'Firmó el cierre: ${who.code}.',
+    );
+  }
+
+  /// Anula la firma de cierre de [who] (queda en el historial).
+  MatchSheet clearClosing(ClosingSigner who, {required DateTime at}) {
+    _checkEditable();
+    if (!closingSignatures.containsKey(who)) return this;
+    return _copy(
+      closingSignatures: {
+        for (final e in closingSignatures.entries)
+          if (e.key != who) e.key: e.value,
+      },
+      at: at,
+      note: 'Anuló la firma de cierre: ${who.code}.',
     );
   }
 
@@ -809,6 +864,12 @@ class MatchSheet {
             HistoryEntry.fromJson(h as Map<String, dynamic>),
         ],
         nextFactId: json['siguienteHecho'] as int? ?? 1,
+        closingSignatures: {
+          for (final e
+              in (json['firmasCierre'] as Map<String, dynamic>? ?? {}).entries)
+            if (ClosingSigner.parse(e.key) case final who?)
+              who: Signature.fromJson(e.value as Map<String, dynamic>),
+        },
       );
 
   Map<String, Object> toJson() => {
@@ -819,5 +880,9 @@ class MatchSheet {
         if (report.isNotEmpty) 'informe': report,
         'historial': [for (final h in history) h.toJson()],
         'siguienteHecho': nextFactId,
+        if (closingSignatures.isNotEmpty)
+          'firmasCierre': {
+            for (final e in closingSignatures.entries) e.key.code: e.value.toJson(),
+          },
       };
 }

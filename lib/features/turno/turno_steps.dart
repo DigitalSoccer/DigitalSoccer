@@ -214,3 +214,49 @@ class StepFooter extends StatelessWidget {
     );
   }
 }
+
+/// Nombre de un equipo junto a un marcador (Partido, Cierre): corta entre palabras, nunca a mitad de
+/// una. Si la palabra más larga no cabe, achica la letra lo justo.
+class TeamName extends StatelessWidget {
+  final String name;
+  final TextStyle style;
+  final TextAlign align;
+
+  const TeamName(
+    this.name, {
+    super.key,
+    required this.style,
+    this.align = TextAlign.start,
+  });
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final style = DefaultTextStyle.of(context).style.merge(this.style);
+      final scaler = MediaQuery.textScalerOf(context);
+      var widest = 0.0;
+      for (final word in name.split(' ')) {
+        final painter = TextPainter(
+          text: TextSpan(text: word, style: style),
+          textDirection: Directionality.of(context),
+          textScaler: scaler,
+          maxLines: 1,
+        )..layout();
+        if (painter.width > widest) widest = painter.width;
+        painter.dispose();
+      }
+      final fits = widest <= constraints.maxWidth || widest == 0;
+      final size = style.fontSize!;
+      return Text(
+        name,
+        textAlign: align,
+        maxLines: 3,
+        style: fits
+            ? style
+            : style.copyWith(
+                fontSize: size * constraints.maxWidth / widest * 0.98,
+              ),
+      );
+    },
+  );
+}

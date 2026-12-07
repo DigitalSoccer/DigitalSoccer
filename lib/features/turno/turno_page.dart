@@ -162,6 +162,9 @@ class _TurnoPageState extends State<TurnoPage> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final data = LeagueScope.of(context);
+    // Etapa 6.6: las papeletas que quedaron guardadas sin señal se mandan
+    // solas al abrir (y al cambiar los datos).
+    if (!identical(data, _source)) sendQueuedSheets(context);
     if (_serieId == null) {
       final serie = TurnoPage.initialSerie(data);
       if (serie == null) return;
@@ -380,11 +383,13 @@ class _TurnoPageState extends State<TurnoPage> {
 }
 
 /// El botón de la tarjeta abre la nueva papeleta en su paso si aún no
-/// empieza, va en titulares/firmas o el partido está en juego (etapa 6.5).
+/// empieza, va en titulares/firmas, el partido está en juego (etapa 6.5) o
+/// falta enviarla (etapa 6.6).
 bool _opensLineup(MatchSheet? sheet) =>
     sheet == null ||
     sheet.status == SheetStatus.draft ||
-    sheet.status == SheetStatus.inPlay;
+    sheet.status == SheetStatus.inPlay ||
+    sheet.status == SheetStatus.closed;
 
 /// Centra el contenido con un ancho máximo (pantallas anchas).
 class _Constrained extends StatelessWidget {

@@ -50,7 +50,9 @@ negro.
    partido, cierre), según la maqueta "nuevas pantallas del turno" y el
    "Plan de etapas: nueva papeleta del turno". Etapas 6.1 (base), 6.2
    (Partidos de la fecha), 6.3 (Titulares y suplentes), 6.4 (Firmas) y
-   6.5 (Partido) hechas; falta 6.6 (cierre y envío).
+   6.5 (Partido) y 6.6 (Cierre y envío) hechas. Queda para una etapa 7
+   lo que depende de la asociación (formato oficial y PDF, envío real,
+   devolución para corregir).
 
 ## Datos
 
@@ -864,7 +866,7 @@ negro.
 - Con menos de 11 titulares, bajo los contadores: "Faltan 3 titulares en
   A. Prat. Puedes seguir igual." (con menos de 7: "… el partido no se puede
   jugar."). Deja seguir. TODO(asociación): mínimo del reglamento y
-  "Partido no jugado" (etapa 6.6).
+  "Partido no jugado" (no está en la maqueta; queda para la etapa 7).
 - Suspendidos (`LeagueData.suspendedForMatch`): fila con borde rojo y
   "Suspendido en esta fecha". Se pueden marcar igual. TODO(asociación): si
   se bloquea o se pide un motivo.
@@ -940,8 +942,7 @@ negro.
   o **Quitar** (sin confirmación, según CLAUDE.md; el plan proponía una
   breve). Los hechos que quedaron imposibles tras una corrección se marcan
   "Revisar: no estaba en cancha" y el botón lo cuenta ("· 1 por revisar").
-- "Terminó el partido: cerrar" por ahora vuelve a Partidos de la fecha.
-  TODO(etapa 6.6): abrir Cierre.
+- "Terminó el partido: cerrar" cierra el partido y abre Cierre (etapa 6.6).
 - Sin minuto en los hechos: TODO(decisión). Reingreso de un jugador que
   salió: TODO(asociación).
 - Rutas en `turno_route.dart` (`openMatch`, `openFactLog`). `StepHeader`
@@ -949,6 +950,53 @@ negro.
 - Tokens nuevos: `AppText.partido*`; `AppSizes` `numberButton*`,
   `bookingMark*`, `actionButton`, `undoButton`, `toastIcon`.
 - Pruebas: `test/partido_nuevo_test.dart`.
+
+## Nueva papeleta: Cierre y envío (etapa 6.6)
+
+- Paso 4 de 4 de la maqueta (`CierrePage`, `turno/cierre_page.dart`).
+  "Terminó el partido: cerrar" cierra el partido (`MatchSheet.close`) y lo
+  abre; con la papeleta cerrada, "Continuar" lo abre directo (sobre los
+  otros pasos). "‹ Partido" vuelve al partido para corregir
+  (`MatchSheet.reopen`); al volver a cerrar, el resumen se actualiza.
+- "RESULTADO FINAL" con el marcador y el resumen ("Goles: N° 9 Rodrigo
+  Ortiz R. (2) · N° 10 …", "Tarjetas: 1 amarilla, sin rojas", "Firmaron:
+  22 de 24 jugadores"). Los goles en contra no cuentan como del jugador;
+  los sin jugador salen como "Sin saber quién (1)".
+- "Informe del partido": se guarda a cada letra (`withReport`).
+- "Firmas de cierre": turno ("Turno · nombre de la cuenta") y árbitro,
+  con la misma pantalla de firmar de lado (`FirmarPage.closing`, sin
+  número de camiseta). Tocar una firma deja anularla. Se guardan en
+  `MatchSheet.closingSignatures` (`signClosing`, `clearClosing`).
+  TODO(asociación): qué firmas son obligatorias y si firman los
+  delegados (la maqueta muestra turno y árbitro).
+- Sobre "Enviar papeleta", el aviso de lo que falta ("Faltan 2 firmas de
+  jugadores y la firma del árbitro. Puedes enviar igual."); no bloquea.
+- "Enviar papeleta" pide confirmar en el mismo pie (maqueta): "¿Enviar la
+  papeleta a la asociación? Después ya no se puede cambiar.", con
+  "Revisar" y "Sí, enviar". Es la única confirmación de la papeleta (la
+  acción irreversible, CLAUDE.md).
+- Al enviar: se revisa con `checkScoresheet`, queda en el teléfono como
+  enviada y en solo lectura (`markSent`) y se manda con el envío de la
+  etapa 4 (`submitScoresheet` con `toScoresheet`): llega al Panel de la
+  liga "por validar" como hoy. El pie muestra "Enviando…", "Papeleta
+  enviada" o, si el envío no salió, "Papeleta guardada. Sin señal: se
+  enviará sola cuando vuelva." y "Volver" (a Partidos de la fecha).
+- Cola sin señal (simulada): Partidos de la fecha manda solas las
+  papeletas enviadas en el teléfono cuyo partido sigue pendiente
+  (`sendQueuedSheets`); mientras tanto la tarjeta dice "Se enviará cuando
+  haya señal".
+- "Ver como papel" (`PapelPage`): la papeleta como hoja, con un formato
+  provisional propio (jugadores con número, T/S, goles, tarjetas y firma;
+  informe; firmas de cierre). TODO(asociación): formato oficial y PDF en
+  la etapa 7.
+- `TeamName` (en `turno_steps.dart`): nombre de equipo junto al
+  marcador, que corta entre palabras (Partido y Cierre).
+- Tokens nuevos: `AppText.cierre*`, `AppText.papel*`; `AppSizes`
+  `sendButton`, `confirmButton`, `reportField`.
+- Tocar la tarjeta de un pendiente sigue abriendo la Papeleta digital de
+  la etapa 4: por ahora conviven. TODO(decisión): si la nueva la
+  reemplaza.
+- Pruebas: `test/cierre_test.dart`.
 
 ## Agentes del proyecto
 
