@@ -111,6 +111,19 @@ class AppColors extends ThemeExtension<AppColors> {
   /// el afiche de tono oscuro (`#111111`) se confundiría con el fondo.
   final Color newsCardBorder;
 
+  /// Verde de "listo" (etapa 6.3: "Titulares 11 de 11" completo): borde
+  /// [ok] sobre el fondo [okSoft] (maqueta del turno, `#2E7D32`/`#E5F4E4`).
+  final Color ok;
+  final Color okSoft;
+
+  /// Firma dibujada (etapa 6.4): el recuadro y el campo del número son
+  /// blancos como el papel en ambos modos ([signPaper]), con tinta azul
+  /// ([signInk]); la miniatura en la lista usa [signThumbInk], que se lee
+  /// también sobre las tarjetas oscuras.
+  final Color signPaper;
+  final Color signInk;
+  final Color signThumbInk;
+
   const AppColors({
     required this.brand,
     required this.onBrand,
@@ -150,6 +163,11 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.raisedBorder,
     required this.lockedBox,
     required this.newsCardBorder,
+    required this.ok,
+    required this.okSoft,
+    required this.signPaper,
+    required this.signInk,
+    required this.signThumbInk,
   });
 
   static const light = AppColors(
@@ -191,6 +209,11 @@ class AppColors extends ThemeExtension<AppColors> {
     raisedBorder: Color(0x00000000),
     lockedBox: Color(0xFF7A776F),
     newsCardBorder: Color(0xFFE8E6DF),
+    ok: Color(0xFF2E7D32),
+    okSoft: Color(0xFFE5F4E4),
+    signPaper: Color(0xFFFFFFFF),
+    signInk: Color(0xFF1B2A7A),
+    signThumbInk: Color(0xFF1B2A7A),
   );
 
   static const dark = AppColors(
@@ -232,6 +255,11 @@ class AppColors extends ThemeExtension<AppColors> {
     raisedBorder: Color(0xFF6B675E),
     lockedBox: Color(0xFF8E8A80),
     newsCardBorder: Color(0xFF6B675E),
+    ok: Color(0xFF66BB6A),
+    okSoft: Color(0xFF1B3A1D),
+    signPaper: Color(0xFFFFFFFF),
+    signInk: Color(0xFF1B2A7A),
+    signThumbInk: Color(0xFFA9B8FF),
   );
 
   static AppColors of(BuildContext context) =>
@@ -283,6 +311,11 @@ class AppColors extends ThemeExtension<AppColors> {
       raisedBorder: l(raisedBorder, other.raisedBorder),
       lockedBox: l(lockedBox, other.lockedBox),
       newsCardBorder: l(newsCardBorder, other.newsCardBorder),
+      ok: l(ok, other.ok),
+      okSoft: l(okSoft, other.okSoft),
+      signPaper: l(signPaper, other.signPaper),
+      signInk: l(signInk, other.signInk),
+      signThumbInk: l(signThumbInk, other.signThumbInk),
     );
   }
 }
@@ -538,6 +571,61 @@ abstract final class AppSizes {
 
   /// Borde de 1 px de las tarjetas (`border: 1px solid`).
   static const double cardBorder = 1;
+
+  /// Borde amarillo de la tarjeta de un partido con papeleta en curso
+  /// (Partidos de la fecha, etapa 6.2).
+  static const double turnoActiveBorder = 2;
+
+  /// Titulares y suplentes (etapa 6.3, maqueta del turno): botones
+  /// "Titular"/"Suplente" de 48 de alto (82 de ancho mínimo), borde de 2
+  /// en las filas, el contador y los botones, y "Siguiente" de 60.
+  static const double lineupRoleButton = 48;
+  static const double lineupRoleMinWidth = 82;
+  static const double lineupBorder = 2;
+  static const double lineupNextButton = 60;
+  static const double lineupStepBar = 6;
+
+  /// Firmas (etapa 6.4): botón "Firmar" (104×52), cuadro del número de
+  /// camiseta (44), miniatura de la firma (72×32), barra de avance (12).
+  static const double signButtonMinWidth = 104;
+  static const double signButton = 52;
+  static const double shirtBox = 44;
+  static const double signatureThumbWidth = 72;
+  static const double signatureThumbHeight = 32;
+  static const double signaturesBar = 12;
+
+  /// Firmar (etapa 6.4, de lado): columna izquierda de 250, campo del número
+  /// de camiseta (120×64, borde 3), recuadro de firma (240 de alto),
+  /// botones Borrar / Listo (58) y trazo de la firma (4 en el recuadro, 2
+  /// en la miniatura).
+  static const double signSidePanel = 250;
+  static const double shirtFieldWidth = 120;
+  static const double shirtFieldHeight = 64;
+  static const double shirtFieldBorder = 3;
+  static const double signPad = 240;
+  static const double signPadButton = 58;
+  static const double signStroke = 4;
+  static const double signThumbStroke = 2;
+  static const double signBaseline = 2;
+  static const double signBaselineDash = 8;
+  static const double signBaselineGap = 6;
+
+  /// Partido (etapa 6.5): números como botones (56 de alto, borde 3), la
+  /// tarjeta dibujada al lado del número (10×14), botones Gol / Amarilla /
+  /// Roja / Cambio (58) y "Deshacer" (48).
+  static const double numberButton = 56;
+  static const double numberButtonBorder = 3;
+  static const double bookingMarkWidth = 10;
+  static const double bookingMarkHeight = 14;
+  static const double actionButton = 58;
+  static const double undoButton = 48;
+  static const double toastIcon = 28;
+
+  /// Cierre y envío (etapa 6.6): alto de "Enviar papeleta" (60) y de
+  /// "Revisar" / "Sí, enviar" (56), y alto mínimo del informe (76).
+  static const double sendButton = 60;
+  static const double confirmButton = 56;
+  static const double reportField = 76;
 
   /// Círculo del ícono de un aviso vacío y el ícono.
   static const double emptyCircle = 56;
@@ -1215,6 +1303,164 @@ abstract final class AppText {
   static TextStyle scoresheetTeam(BuildContext context,
           {double size = scoresheetTeamSize}) =>
       strong(context, size: size).copyWith(height: normalLineHeight);
+
+  /// En qué paso va la papeleta, bajo los clubes de su tarjeta (etapa 6.2;
+  /// 14/600, secundario): "Sin empezar", "Paso 2 de 4: faltan 4 firmas".
+  static TextStyle turnoStep(BuildContext context) =>
+      strong(context, size: 14, color: context.colors.textSoft)
+          .copyWith(fontWeight: FontWeight.w600, height: 1.35);
+
+  /// Aviso "Lista para usar sin señal" de Partidos de la fecha (etapa 6.2):
+  /// título 16/700 y detalle 14/500.
+  static TextStyle turnoReadyTitle(BuildContext context) =>
+      strong(context, size: 16).copyWith(height: 1.3);
+  static TextStyle turnoReadyBody(BuildContext context) =>
+      body(context, size: 14, color: context.colors.textSoft)
+          .copyWith(height: 1.4);
+
+  /// Titulares y suplentes (etapa 6.3, letra grande para adultos mayores):
+  /// "PASO 1 DE 4 · …" (14/700), título (26/800), indicación (17/500),
+  /// contadores (16/700), nombre del jugador (18/700), "Suspendido en esta
+  /// fecha" (15/700, rojo), botones Titular/Suplente (15/700), aviso (15/600)
+  /// y "Siguiente: Firmas" (19/800). Las pestañas de equipo usan
+  /// [segmentedOption], como la papeleta.
+  static TextStyle titularesEyebrow(BuildContext context) =>
+      strong(context, size: 14, color: context.colors.brand)
+          .copyWith(letterSpacing: 1, height: 1.3);
+  static TextStyle titularesTitle(BuildContext context) =>
+      heavy(context, size: 26, color: context.colors.onHeader)
+          .copyWith(height: 1.15);
+  static TextStyle titularesIntro(BuildContext context) =>
+      body(context, size: 17, color: context.colors.textSoft)
+          .copyWith(height: 1.35);
+  static TextStyle titularesCount(BuildContext context) =>
+      strong(context, size: 16).copyWith(height: 1.3);
+  static TextStyle titularesName(BuildContext context) =>
+      strong(context, size: 18).copyWith(height: 1.2);
+  static TextStyle titularesSuspended(BuildContext context) =>
+      strong(context, size: 15, color: context.colors.danger)
+          .copyWith(height: 1.3);
+  static TextStyle titularesRole(BuildContext context, {required Color color}) =>
+      strong(context, size: 15, color: color);
+  static TextStyle titularesNotice(BuildContext context) =>
+      strong(context, size: 15, color: context.colors.textSoft)
+          .copyWith(fontWeight: FontWeight.w600, height: 1.35);
+  /// Aviso sobre el botón "Siguiente" de un paso ("Faltan 4 firmas. …";
+  /// 15/500).
+  static TextStyle stepFooterNotice(BuildContext context) =>
+      body(context, size: 15, color: context.colors.textSoft)
+          .copyWith(height: 1.35);
+
+  /// Firmas (etapa 6.4): avance "18 de 22 jugadores firmaron" (18/700),
+  /// estado bajo el nombre ("Titular · falta firmar", 15/600 apagado;
+  /// "Firmó 15:38", 15/700 verde), nombre de quien firmó (17/700), número
+  /// de camiseta en su cuadro negro (20/800, amarillo) y "Firmar" (18/800).
+  static TextStyle firmasProgress(BuildContext context) =>
+      strong(context, size: 18).copyWith(height: 1.3);
+  static TextStyle firmasPending(BuildContext context) =>
+      strong(context, size: 15, color: context.colors.textMuted)
+          .copyWith(fontWeight: FontWeight.w600, height: 1.3);
+  static TextStyle firmasSigned(BuildContext context) =>
+      strong(context, size: 15, color: context.colors.ok).copyWith(height: 1.3);
+  static TextStyle firmasName(BuildContext context) =>
+      strong(context, size: 17).copyWith(height: 1.2);
+  static TextStyle firmasShirt(BuildContext context) =>
+      heavy(context, size: 20, color: context.colors.brand);
+  static TextStyle firmasSign(BuildContext context) =>
+      heavy(context, size: 18, color: context.colors.onBrand);
+
+  /// Firmar (etapa 6.4, fondo negro): nombre (28/800), "Número de
+  /// camiseta" (17/600), el número (34/800), la indicación (15/500),
+  /// "Firme aquí" (16/600), "Borrar" (19/700) y "Listo, firmé" (20/800).
+  static TextStyle firmarName(BuildContext context) =>
+      heavy(context, size: 28, color: context.colors.onHeader)
+          .copyWith(height: 1.15);
+  static TextStyle firmarLabel(BuildContext context) =>
+      strong(context, size: 17, color: context.colors.onHeaderMuted)
+          .copyWith(fontWeight: FontWeight.w600);
+  static TextStyle firmarShirt(BuildContext context) =>
+      heavy(context, size: 34, color: context.colors.onBrand);
+  static TextStyle firmarHint(BuildContext context) =>
+      body(context, size: 15, color: context.colors.onHeaderMuted)
+          .copyWith(height: 1.35);
+  static TextStyle firmarPadHint(BuildContext context) =>
+      strong(context, size: 16, color: context.colors.textFaint)
+          .copyWith(fontWeight: FontWeight.w600);
+  static TextStyle firmarClear(BuildContext context) =>
+      strong(context, size: 19, color: context.colors.onHeader);
+  static TextStyle firmarDone(BuildContext context) =>
+      heavy(context, size: 20, color: context.colors.onBrand);
+
+  /// Partido (etapa 6.5): clubes sobre la cabecera (18/700), marcador
+  /// (36/800, amarillo), número del jugador (24/800), goles "+1" (13/800,
+  /// verde), "N° 9 · Nombre" (18/700), botones de acción (19/800), aviso
+  /// tras anotar (18/700), indicación (18/600) y "Deshacer" (17/700).
+  static TextStyle partidoTeam(BuildContext context) =>
+      strong(context, size: 18, color: context.colors.onHeader)
+          .copyWith(height: 1.2);
+  static TextStyle partidoScore(BuildContext context) =>
+      heavy(context, size: 36, color: context.colors.brand)
+          .copyWith(fontFeatures: tabular, height: 1.15);
+  static TextStyle partidoNumber(BuildContext context) =>
+      heavy(context, size: 24).copyWith(fontFeatures: tabular);
+  static TextStyle partidoGoals(BuildContext context) =>
+      heavy(context, size: 13, color: context.colors.ok);
+  static TextStyle partidoSelected(BuildContext context) =>
+      strong(context, size: 18).copyWith(height: 1.25);
+  static TextStyle partidoAction(BuildContext context,
+          {required Color color}) =>
+      heavy(context, size: 19, color: color);
+  static TextStyle partidoToast(BuildContext context) =>
+      strong(context, size: 18).copyWith(height: 1.3);
+  static TextStyle partidoHint(BuildContext context) =>
+      strong(context, size: 18, color: context.colors.textSoft)
+          .copyWith(fontWeight: FontWeight.w600, height: 1.35);
+  static TextStyle partidoUndo(BuildContext context) =>
+      strong(context, size: 17);
+
+  /// Cierre y envío (etapa 6.6): "RESULTADO FINAL" (15/700 apagado),
+  /// equipos (18/700), marcador (34/800), resumen (16/500), títulos de
+  /// sección (18/700), texto del informe (17/500), la pregunta de envío
+  /// (17/600), "Papeleta enviada" (18/800 amarillo) y su detalle (15/500).
+  static TextStyle cierreEyebrow(BuildContext context) =>
+      strong(context, size: 15, color: context.colors.textSoft);
+  static TextStyle cierreTeam(BuildContext context) =>
+      strong(context, size: 18).copyWith(height: 1.2);
+  static TextStyle cierreScore(BuildContext context) =>
+      heavy(context, size: 34).copyWith(fontFeatures: tabular, height: 1.15);
+  static TextStyle cierreSummary(BuildContext context) =>
+      body(context, size: 16, color: context.colors.textSoft)
+          .copyWith(height: 1.45);
+  static TextStyle cierreSection(BuildContext context) =>
+      strong(context, size: 18);
+  static TextStyle cierreReport(BuildContext context) =>
+      body(context, size: 17, color: context.colors.text);
+  static TextStyle cierreQuestion(BuildContext context) =>
+      strong(context, size: 17).copyWith(fontWeight: FontWeight.w600, height: 1.35);
+  static TextStyle cierreSentTitle(BuildContext context) =>
+      heavy(context, size: 18, color: context.colors.brand);
+  static TextStyle cierreSentBody(BuildContext context) =>
+      body(context, size: 15, color: context.colors.onHeader)
+          .copyWith(height: 1.3);
+  static TextStyle cierreLink(BuildContext context, {Color? color}) =>
+      strong(context, size: 16, color: color).copyWith(
+        decoration: TextDecoration.underline,
+        decorationColor: color ?? context.colors.text,
+      );
+
+  /// "Ver como papel" (etapa 6.6): títulos (16/800), filas (14/500) y
+  /// notas (13/500).
+  static TextStyle papelTitle(BuildContext context) =>
+      heavy(context, size: 16, color: context.colors.signInk);
+  static TextStyle papelRow(BuildContext context) =>
+      body(context, size: 14, color: context.colors.signInk)
+          .copyWith(height: 1.3);
+  static TextStyle papelNote(BuildContext context) =>
+      body(context, size: 13, color: context.colors.textSoft)
+          .copyWith(height: 1.3);
+
+  static TextStyle titularesNext(BuildContext context) =>
+      heavy(context, size: 19, color: context.colors.onBrand);
 
   /// Etiqueta de estado de una papeleta (11/800): "Enviada", "Pendiente",
   /// "Suspendido". [color] según el estado.

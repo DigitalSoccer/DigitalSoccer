@@ -6,6 +6,7 @@ import '../../core/session.dart';
 import '../../core/theme.dart';
 import '../../data/league_data.dart';
 import '../../data/league_scope.dart';
+import '../../data/match_sheet_store.dart';
 import '../../shared/club_picker.dart';
 import '../../shared/segmented.dart';
 import '../../shared/striped_header.dart';
@@ -409,12 +410,17 @@ class _ResetDemoButtonState extends State<_ResetDemoButton> {
 
     final repository = LeagueScope.repositoryOf(context);
     final session = SessionScope.of(context);
+    final sheets = MatchSheetScope.maybeOf(context);
     final messenger = ScaffoldMessenger.maybeOf(context);
     setState(() => _resetting = true);
     var done = false;
     try {
       await repository.resetDemo();
       session.discardDrafts();
+      // Las nuevas papeletas a medio llenar (etapa 6) también.
+      if (sheets != null && !await sheets.clear()) {
+        throw StateError('No se pudieron borrar las papeletas nuevas.');
+      }
       done = true;
     } catch (_) {
       done = false;

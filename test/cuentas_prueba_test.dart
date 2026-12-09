@@ -44,10 +44,7 @@ void main() {
     final repo = SampleLeagueRepository(DiskBundle());
     await tester.runAsync(() async {
       await tester.pumpWidget(LigaSurApp(repository: repo));
-      for (var i = 0; i < 20; i++) {
-        await Future<void>.delayed(const Duration(milliseconds: 50));
-        await tester.pump();
-      }
+      await waitForApp(tester);
     });
     await tester.pumpAndSettle();
     return repo;

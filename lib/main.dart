@@ -5,6 +5,7 @@ import 'core/session.dart';
 import 'core/theme.dart';
 import 'data/league_repository.dart';
 import 'data/league_scope.dart';
+import 'data/match_sheet_store.dart';
 import 'features/ingreso/ingreso_page.dart';
 import 'features/shell/main_shell.dart';
 import 'shared/sample_data_badge.dart';
@@ -28,16 +29,22 @@ class _LigaSurAppState extends State<LigaSurApp> {
   final _appearance = AppearanceController();
   final _session = SessionController();
 
+  /// Nuevas papeletas del turno a medio llenar, guardadas en el teléfono
+  /// (etapa 6).
+  final _sheets = MatchSheetStore();
+
   @override
   void initState() {
     super.initState();
     _appearance.load();
+    _sheets.load();
   }
 
   @override
   void dispose() {
     _appearance.dispose();
     _session.dispose();
+    _sheets.dispose();
     super.dispose();
   }
 
@@ -57,7 +64,10 @@ class _LigaSurAppState extends State<LigaSurApp> {
           controller: _appearance,
           child: SessionScope(
             controller: _session,
-            child: SampleDataBadge(child: child ?? const SizedBox.shrink()),
+            child: MatchSheetScope(
+              store: _sheets,
+              child: SampleDataBadge(child: child ?? const SizedBox.shrink()),
+            ),
           ),
         ),
         home: LeagueLoader(

@@ -4,6 +4,8 @@ import '../../core/session.dart';
 import '../../core/theme.dart';
 import '../../data/league_data.dart';
 import '../../data/league_scope.dart';
+import '../../data/match_sheet_store.dart';
+import '../../data/models/match_sheet.dart';
 import '../../shared/empty_notice.dart';
 import '../../shared/error_notice.dart';
 import '../../shared/fitted_name.dart';
@@ -40,6 +42,45 @@ class TurnoPage extends StatefulWidget {
   static const String offlineNotice =
       'Puedes cargar sin señal; la papeleta se envía sola cuando vuelva la '
       'conexión. La directiva valida cada papeleta.';
+
+  /// Aviso de que la fecha se puede llenar sin señal (etapa 6.2, maqueta
+  /// "nuevas pantallas del turno"). Con los datos de muestra todo está en el
+  /// teléfono desde el inicio.
+  /// TODO(asociación): con la API real, la fecha se descarga antes con
+  /// "Preparar la fecha" y aquí se muestra la hora de la descarga.
+  static const String readyTitle = 'Lista para usar sin señal';
+  static const String readyBody =
+      'Los partidos y planteles de la fecha ya están en este teléfono.';
+
+  /// Botón de la tarjeta de un partido pendiente (etapa 6.2).
+  static const String startLabel = 'Empezar papeleta';
+  static const String continueLabel = 'Continuar';
+
+  /// En qué paso va la papeleta nueva de un partido, en palabras (etapa
+  /// 6.2). `null`: aún no se empieza.
+  static String stepLabel(MatchSheet? sheet) {
+    if (sheet == null) return 'Sin empezar';
+    switch (sheet.status) {
+      case SheetStatus.draft:
+        final missingStarters = Side.values
+            .any((side) => sheet.startersOf(side) < MatchSheet.maxStarters);
+        if (missingStarters) return 'Paso 1 de 4: faltan titulares';
+        final missing = sheet.lineup.length - sheet.signedCount;
+        if (missing == 0) return 'Paso 2 de 4: firmas listas';
+        return 'Paso 2 de 4: falta${missing == 1 ? '' : 'n'} $missing '
+            'firma${missing == 1 ? '' : 's'}';
+      case SheetStatus.inPlay:
+        return 'Paso 3 de 4: partido en juego';
+      case SheetStatus.closed:
+        return 'Paso 4 de 4: falta enviar';
+      case SheetStatus.returned:
+        return 'Devuelta para corregir';
+      case SheetStatus.sent:
+        return 'Se enviará cuando haya señal';
+      case SheetStatus.validated:
+        return 'Validada';
+    }
+  }
 
   /// Error al pedir el fixture.
   /// TODO(decisión): el mockup no dibuja el error; texto mínimo.
@@ -121,6 +162,9 @@ class _TurnoPageState extends State<TurnoPage> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final data = LeagueScope.of(context);
+    // Etapa 6.6: las papeletas que quedaron guardadas sin señal se mandan
+    // solas al abrir (y al cambiar los datos).
+    if (!identical(data, _source)) sendQueuedSheets(context);
     if (_serieId == null) {
       final serie = TurnoPage.initialSerie(data);
       if (serie == null) return;
@@ -217,6 +261,16 @@ class _TurnoPageState extends State<TurnoPage> {
                 ),
               ),
             ),
+          if (access.canEdit)
+            section(
+              const _OfflineReady(key: ValueKey('turno-sin-senal')),
+              const EdgeInsets.fromLTRB(
+                AppSpacing.screen,
+                AppSpacing.card,
+                AppSpacing.screen,
+                0,
+              ),
+            ),
           if (access.outOfTurn)
             section(
               InfoNotice(
@@ -297,6 +351,7 @@ class _TurnoPageState extends State<TurnoPage> {
             top: 0,
           );
         }
+        final sheets = MatchSheetScope.maybeOf(context);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -307,8 +362,17 @@ class _TurnoPageState extends State<TurnoPage> {
                 match: _matches[i],
                 home: data.club(_matches[i].homeId),
                 away: data.club(_matches[i].awayId),
+                sheet: sheets?.sheetOf(_matches[i].id),
+                canFill: access.canFill(data, _matches[i]),
                 onTap: access.canOpen(data, _matches[i])
                     ? () => openScoresheet(context, _matches[i].id)
+                    : null,
+                // Etapa 6.3: el botón abre la nueva papeleta mientras se
+                // arman titulares y firmas; tocar la tarjeta sigue abriendo
+                // la papeleta de la etapa 4 hasta que lleguen los pasos
+                // Partido y Cierre (etapas 6.5 y 6.6).
+                onStart: _opensLineup(sheets?.sheetOf(_matches[i].id))
+                    ? () => openLineup(context, _matches[i].id)
                     : null,
               ),
             ],
@@ -317,6 +381,15 @@ class _TurnoPageState extends State<TurnoPage> {
     }
   }
 }
+
+/// El botón de la tarjeta abre la nueva papeleta en su paso si aún no
+/// empieza, va en titulares/firmas, el partido está en juego (etapa 6.5) o
+/// falta enviarla (etapa 6.6).
+bool _opensLineup(MatchSheet? sheet) =>
+    sheet == null ||
+    sheet.status == SheetStatus.draft ||
+    sheet.status == SheetStatus.inPlay ||
+    sheet.status == SheetStatus.closed;
 
 /// Centra el contenido con un ancho máximo (pantallas anchas).
 class _Constrained extends StatelessWidget {
@@ -476,16 +549,30 @@ class _ScoresheetCard extends StatelessWidget {
   final Club? home;
   final Club? away;
 
+  /// Papeleta nueva empezada en este teléfono (etapa 6), o `null`.
+  final MatchSheet? sheet;
+
+  /// Quien mira puede llenarla: un partido pendiente lleva el paso en que
+  /// va y el botón "Empezar papeleta" o "Continuar" (etapa 6.2).
+  final bool canFill;
+
   /// `null` si la tarjeta no abre la papeleta (suspendido, o pendiente
   /// para quien no puede llenarla).
   final VoidCallback? onTap;
+
+  /// Botón "Empezar papeleta"/"Continuar" (etapa 6.3: abre la nueva
+  /// papeleta). `null` = el mismo [onTap].
+  final VoidCallback? onStart;
 
   const _ScoresheetCard({
     super.key,
     required this.match,
     required this.home,
     required this.away,
+    required this.sheet,
+    required this.canFill,
     required this.onTap,
+    this.onStart,
   });
 
   @override
@@ -499,11 +586,17 @@ class _ScoresheetCard extends StatelessWidget {
         match.status == MatchStatus.suspended ||
         match.status == MatchStatus.scheduled;
     final scaler = MediaQuery.textScalerOf(context);
+    // Etapa 6.2: el paso en palabras y el botón, solo en un pendiente que
+    // quien mira puede llenar.
+    final showStep = canFill && match.status == MatchStatus.pendingReport;
+    final step = showStep ? TurnoPage.stepLabel(sheet) : null;
+    final active = showStep && sheet != null;
 
     final label = [
       '${match.time}, ${match.saturday ? 'sábado' : 'domingo'}',
       '$homeName contra $awayName',
       status,
+      ?step,
       // TODO(decisión): el mockup no dice qué anuncia el lector de pantalla.
       if (noSheet) 'No lleva papeleta',
     ].join('. ');
@@ -559,6 +652,14 @@ class _ScoresheetCard extends StatelessWidget {
                         name(homeName),
                         const SizedBox(height: AppSpacing.hairline),
                         name(awayName),
+                        if (step != null) ...[
+                          const SizedBox(height: AppSpacing.tight),
+                          Text(
+                            step,
+                            key: const ValueKey('turno-paso'),
+                            style: AppText.turnoStep(context),
+                          ),
+                        ],
                       ],
                     );
                   },
@@ -581,6 +682,33 @@ class _ScoresheetCard extends StatelessWidget {
       ),
     );
 
+    final body = showStep && onTap != null
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              content,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.card + AppSizes.cardBorder,
+                  0,
+                  AppSpacing.card + AppSizes.cardBorder,
+                  AppSpacing.md,
+                ),
+                child: FilledButton(
+                  key: const ValueKey('turno-continuar'),
+                  onPressed: onStart ?? onTap,
+                  child: Text(
+                    sheet == null
+                        ? TurnoPage.startLabel
+                        : TurnoPage.continueLabel,
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ),
+            ],
+          )
+        : content;
+
     return Semantics(
       container: true,
       button: onTap != null,
@@ -593,9 +721,11 @@ class _ScoresheetCard extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
           borderRadius: radius,
-          side: BorderSide(color: c.border, width: AppSizes.cardBorder),
+          side: active
+              ? BorderSide(color: c.brand, width: AppSizes.turnoActiveBorder)
+              : BorderSide(color: c.border, width: AppSizes.cardBorder),
         ),
-        child: onTap == null ? content : InkWell(onTap: onTap, child: content),
+        child: onTap == null ? body : InkWell(onTap: onTap, child: body),
       ),
     );
   }
@@ -641,6 +771,61 @@ class _StatusTag extends StatelessWidget {
         label,
         maxLines: 1,
         style: AppText.statusTag(context, color: text),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// "Lista para usar sin señal" (etapa 6.2).
+
+class _OfflineReady extends StatelessWidget {
+  const _OfflineReady({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Semantics(
+      container: true,
+      label: '${TurnoPage.readyTitle}. ${TurnoPage.readyBody}',
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.card,
+          vertical: AppSpacing.md,
+        ),
+        decoration: BoxDecoration(
+          color: c.surface,
+          border: Border.all(color: c.border, width: AppSizes.cardBorder),
+          borderRadius: BorderRadius.circular(AppRadius.md),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              Icons.check_circle_outline_rounded,
+              size: AppSizes.infoNoticeIcon,
+              color: c.text,
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    TurnoPage.readyTitle,
+                    style: AppText.turnoReadyTitle(context),
+                  ),
+                  const SizedBox(height: AppSpacing.hairline),
+                  Text(
+                    TurnoPage.readyBody,
+                    style: AppText.turnoReadyBody(context),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

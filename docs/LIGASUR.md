@@ -45,6 +45,14 @@ negro.
 5. Administrador (hecha): **Panel de la liga**, con validación simulada de
    las papeletas (se guarda en el teléfono; al validar cuentan en la tabla
    y las estadísticas). Las 15 pantallas del mockup están construidas.
+6. Nueva papeleta del turno (en curso, pedida por Diego el 2026-12-06):
+   flujo del papel en pasos (titulares y suplentes, firmas dibujadas,
+   partido, cierre), según la maqueta "nuevas pantallas del turno" y el
+   "Plan de etapas: nueva papeleta del turno". Etapas 6.1 (base), 6.2
+   (Partidos de la fecha), 6.3 (Titulares y suplentes), 6.4 (Firmas) y
+   6.5 (Partido) y 6.6 (Cierre y envío) hechas. Queda para una etapa 7
+   lo que depende de la asociación (formato oficial y PDF, envío real,
+   devolución para corregir).
 
 ## Datos
 
@@ -759,6 +767,237 @@ negro.
   (`headerLine` para el borde de las cifras, `blackCard` y su borde en
   oscuro para "Validada").
 
+## Nueva papeleta: base (etapa 6.1)
+
+- Solo datos y reglas, sin pantallas: la Papeleta digital de la etapa 4
+  sigue igual hasta que las etapas 6.2 a 6.6 la reemplacen.
+- Modelo `MatchSheet` (`lib/data/models/match_sheet.dart`), inmutable: cada
+  operación devuelve una papeleta nueva o lanza `ScoresheetRejected` con un
+  mensaje para mostrar tal cual.
+  - **Alineación**: titular o suplente por jugador (máximo 11 titulares,
+    "Ya hay 11 titulares. Pasa uno a suplente primero."), número de
+    camiseta del día (1 a 99, sin repetir en el equipo) y firma. Antes del
+    pitazo se cambia libremente; después solo se agrega un suplente
+    (atrasado) y se usa Cambio. No se saca a un jugador que ya firmó sin
+    anular su firma.
+  - **Firma**: el trazo dibujado (`Signature`), en una grilla de 0 a 1000,
+    con la hora del teléfono; mínimo 8 puntos ("Falta la firma."). La que
+    se hace con el partido empezado queda "atrasada". Se puede anular y
+    firmar de nuevo.
+  - **Partido como lista de hechos** (`MatchFact`): gol, gol en contra
+    (suma al rival y no es gol del jugador), gol sin identificar (se asigna
+    después), amarilla, roja y cambio. El marcador, las tarjetas y quién
+    está en cancha se CALCULAN desde la lista: "Cambiar jugador" y "Quitar"
+    corrigen todo solo, y "Deshacer" quita el último hecho. La segunda
+    amarilla expulsa sola (no se anota una roja aparte; quitar una amarilla
+    lo devuelve a la cancha). No se anotan hechos a un expulsado ni a quien
+    salió; en un cambio entra solo un suplente firmado que no haya entrado.
+    Si al corregir un hecho queda alguno de un jugador que no estaba en
+    cancha (p. ej. se quitó su cambio), sale en `factsToReview`.
+  - **Estados**: borrador, en juego, cerrada, enviada, devuelta y validada.
+    Se edita hasta enviar; después solo si la asociación la devuelve.
+  - **Historial**: cada cambio queda con su hora (lo verá la asociación al
+    validar).
+  - `toScoresheet()` la convierte a la `Scoresheet` de la etapa 4 para
+    enviar y validar como hoy: presentes son los titulares y los suplentes
+    que entraron.
+- `MatchSheetStore` (`lib/data/match_sheet_store.dart`) la guarda en el
+  teléfono (SharedPreferences, `ligasur.papeletasNuevas`) a cada cambio y
+  la recupera al abrir la app. A diferencia de los borradores de la etapa
+  4, no se borra al cerrar sesión ni al cambiar de perfil; sí al enviarla
+  o al reiniciar la demostración (conectado en la etapa 6.2).
+- Aviso conocido: un gol en contra hace que `scoresheetGoalWarnings` avise
+  que los goles de los jugadores no suman el marcador (no bloquea).
+- Pruebas: `test/papeleta_nueva_test.dart`.
+
+## Nueva papeleta: Partidos de la fecha (etapa 6.2)
+
+- Sobre la lista "Papeletas de la fecha" de la etapa 4 (mismo título,
+  cabecera, avance y chips), según la pantalla "Partidos de la fecha" de la
+  maqueta. Para quien puede llenar (turno en turno):
+  - Bajo los chips, el aviso **"Lista para usar sin señal"** ("Los partidos
+    y planteles de la fecha ya están en este teléfono."): con los datos de
+    muestra todo está en el teléfono desde el inicio. TODO(asociación): con
+    la API real, "Preparar la fecha" la descarga antes y el aviso muestra la
+    hora de la descarga.
+  - Cada partido **pendiente** muestra bajo los clubes en qué paso va, en
+    palabras (`TurnoPage.stepLabel`): "Sin empezar", "Paso 1 de 4: faltan
+    titulares", "Paso 2 de 4: faltan 4 firmas" (o "falta 1 firma", "firmas
+    listas"), "Paso 3 de 4: partido en juego", "Paso 4 de 4: falta enviar" y
+    "Devuelta para corregir". Lleva un botón amarillo a lo ancho (56 de
+    alto): "Empezar papeleta" o, si ya hay una papeleta nueva empezada,
+    "Continuar"; esa tarjeta lleva además el borde amarillo. El lector de
+    pantalla anuncia también el paso.
+  - Las enviadas y suspendidas, el administrador y el turno fuera de turno
+    se ven como en la etapa 4. La etiqueta "Pendiente" se mantiene.
+- Mientras no estén los pasos 6.3 a 6.5, "Empezar papeleta" y "Continuar"
+  abren la Papeleta digital de la etapa 4 (que no crea papeletas nuevas):
+  por eso con el uso normal todos los pendientes dicen "Sin empezar".
+- `MatchSheetStore` ahora avisa al cambiar (`ChangeNotifier`) y la app lo
+  entrega con `MatchSheetScope` (en `main.dart`; lo carga al abrir). Sin
+  almacén (pantallas armadas solas en pruebas) se trata como sin papeletas.
+- "Reiniciar demostración" también borra las papeletas nuevas a medio
+  llenar.
+- Tokens nuevos: `AppText.turnoStep`, `AppText.turnoReadyTitle`,
+  `AppText.turnoReadyBody` y `AppSizes.turnoActiveBorder`.
+- Pruebas: `test/turno_pasos_test.dart`.
+
+## Nueva papeleta: Titulares y suplentes (etapa 6.3)
+
+- Paso 1 de 4 de la maqueta (`TitularesPage`, `turno/titulares_page.dart`).
+  Desde la etapa 6.3, el botón **"Empezar papeleta" / "Continuar"** de un
+  pendiente abre esta pantalla (`openLineup`) mientras la papeleta nueva
+  está sin empezar o en borrador. **Tocar la tarjeta** sigue abriendo la
+  Papeleta digital de la etapa 4, para poder cargar el resultado hasta que
+  lleguen los pasos Partido y Cierre (6.5 y 6.6).
+- Pantalla completa, sin barra inferior: cabecera negra con "Partidos"
+  (volver), "PASO 1 DE 4 · LOCAL – VISITA", el título y la barra de 4
+  pasos; la indicación "Con los carnets en la mano, …"; pestañas por equipo
+  (cada una muestra solo el plantel de ese club, así no se marca en el otro
+  equipo); contadores "Titulares N de 11" (verde con 11) y "Suplentes N";
+  buscador por nombre o número; una fila por jugador con su número,
+  nombre y los botones grandes "Titular" y "Suplente" (48 de alto).
+  Abajo, "Siguiente: Firmas" (amarillo, 60 de alto).
+- Tocar el botón marcado deja al jugador sin marcar ("marcó a quien no
+  vino"); tocar el otro lo cambia de rol. Cada toque se guarda al instante
+  en el teléfono. Las reglas son las de `MatchSheet.setRole` y los avisos
+  salen en frase completa (SnackBar): "Ya hay 11 titulares. Pasa uno a
+  suplente primero." y "Ese jugador ya firmó: anula su firma primero."
+- Con menos de 11 titulares, bajo los contadores: "Faltan 3 titulares en
+  A. Prat. Puedes seguir igual." (con menos de 7: "… el partido no se puede
+  jugar."). Deja seguir. TODO(asociación): mínimo del reglamento y
+  "Partido no jugado" (no está en la maqueta; queda para la etapa 7).
+- Suspendidos (`LeagueData.suspendedForMatch`): fila con borde rojo y
+  "Suspendido en esta fecha". Se pueden marcar igual. TODO(asociación): si
+  se bloquea o se pide un motivo.
+- "Siguiente: Firmas" abre Firmas (etapa 6.4).
+- En pantallas angostas (o con letra grande) los botones Titular/Suplente
+  bajan a una segunda línea bajo el nombre.
+- Tokens nuevos: colores `ok`/`okSoft` (verde de "listo"), `AppText.
+  titulares*` y `AppSizes.lineup*`.
+- Pruebas: `test/titulares_test.dart`.
+
+## Nueva papeleta: Firmas (etapa 6.4)
+
+- Paso 2 de 4 de la maqueta (`FirmasPage`, `turno/firmas_page.dart`). Se
+  abre con "Siguiente: Firmas" y, desde Partidos de la fecha, "Continuar"
+  lo abre directo (sobre Titulares, así "‹ Titulares" vuelve) si ya hay
+  firmas o ambos equipos tienen sus 11 titulares.
+- Pestañas por equipo con la cuenta ("A. Prat · 13 de 15", el texto se
+  achica si no cabe), avance "18 de 22 jugadores firmaron" con barra
+  verde. Arriba los que faltan (borde amarillo, "Titular · falta firmar" y
+  el botón "Firmar"); abajo los que firmaron, del último al primero, con
+  su número de camiseta, "Firmó 15:38" ("Firmó atrasado …" si firmó con el
+  partido en juego) y la miniatura de la firma.
+- Tocar a quien firmó muestra su firma en grande con "Anular firma" y
+  "Cerrar". Anular no pide confirmación (no es irreversible: vuelve a
+  firmar) y queda en el historial.
+- Abajo, el aviso "Faltan 4 firmas. Puedes seguir y hacer firmar a los
+  atrasados hasta el entretiempo." y "Siguiente: Partido", que por ahora
+  vuelve a Partidos de la fecha. Desde la etapa 6.5 abre Partido.
+  TODO(asociación): hasta cuándo firma un atrasado y qué firmas son
+  obligatorias.
+- Pantalla para firmar (`FirmarPage`, maqueta "Firmar"): fondo negro,
+  pide al teléfono ponerse de lado y lo devuelve al salir. Izquierda:
+  "Cancelar", "CLUB · TITULAR", el nombre, "Número de camiseta" (trae el
+  de su inscripción o el que tenía; se cambia) y la indicación. Derecha:
+  recuadro blanco con la línea punteada y "Firme aquí", "Borrar" y "Listo,
+  firmé". Si la pantalla queda vertical, el recuadro va debajo.
+- La firma se guarda como trazo (`Signature`, grilla de 0 a 1000) y se
+  dibuja con `SignaturePainter` (`turno/signature_view.dart`). El recuadro
+  gana el gesto al primer toque, así la pantalla no se mueve al firmar.
+- Reglas de `MatchSheet.sign`: sin número ("Escribe el número de
+  camiseta."), número repetido en el equipo ("El 10 ya lo tiene otro
+  jugador de este equipo.") o sin trazo suficiente ("Falta la firma.") no
+  deja firmar. Cancelar no guarda nada.
+- Piezas comunes de los pasos en `turno/turno_steps.dart` (`StepHeader`,
+  `StepFooter`); rutas en `turno_route.dart` (`openSignatures`,
+  `openSign`, `closeSheetSteps`).
+- Tokens nuevos: colores `signPaper`, `signInk`, `signThumbInk`;
+  `AppText.firmas*`, `AppText.firmar*`, `AppText.stepFooterNotice`;
+  `AppSizes` de firmas. `SegmentedChoice` suma `scaleDown`.
+- Pruebas: `test/firmas_test.dart` (también de lado, 844×390).
+
+## Nueva papeleta: Partido (etapa 6.5)
+
+- Paso 3 de 4 de la maqueta (`PartidoPage`, `turno/partido_page.dart`).
+  "Siguiente: Partido" en Firmas empieza el partido (la papeleta pasa a
+  "en juego") y abre esta pantalla. Con el partido en juego, "Continuar"
+  en Partidos de la fecha la abre directo, sobre Titulares y Firmas, así
+  "‹ Firmas" sigue sirviendo para hacer firmar a un atrasado.
+- Cabecera con el marcador grande ("U.L. Carrera 1 – 0 Chiguayante Sur").
+  Los nombres cortan entre palabras; si una palabra no cabe, la letra se
+  achica.
+- Pestañas por equipo y los números de camiseta de los que están en
+  cancha, 4 por fila, con la marca amarilla y "+1" por gol. Tocar un
+  número lo elige ("N° 9 · Rodrigo Ortiz R.") y muestra Gol, Amarilla,
+  Roja, Cambio y Gol en contra. Sin número elegido, el botón "Gol de
+  U.L. Carrera sin saber quién".
+- Cambio: elige quién entra entre los suplentes que no han jugado; si no
+  hay, lo dice. Segunda amarilla y roja sacan al jugador de la cancha.
+- Tras anotar, un aviso grande ("Gol del N° 9 anotado") con **Deshacer**,
+  que quita ese hecho. No hay confirmaciones: todo se corrige después.
+- "Registro del partido (N)" abre `RegistroPage`: la lista de hechos, del
+  último al primero. Tocar uno deja **Cambiar jugador** (no en cambios)
+  o **Quitar** (sin confirmación, según CLAUDE.md; el plan proponía una
+  breve). Los hechos que quedaron imposibles tras una corrección se marcan
+  "Revisar: no estaba en cancha" y el botón lo cuenta ("· 1 por revisar").
+- "Terminó el partido: cerrar" cierra el partido y abre Cierre (etapa 6.6).
+- Sin minuto en los hechos: TODO(decisión). Reingreso de un jugador que
+  salió: TODO(asociación).
+- Rutas en `turno_route.dart` (`openMatch`, `openFactLog`). `StepHeader`
+  acepta `titleWidget`.
+- Tokens nuevos: `AppText.partido*`; `AppSizes` `numberButton*`,
+  `bookingMark*`, `actionButton`, `undoButton`, `toastIcon`.
+- Pruebas: `test/partido_nuevo_test.dart`.
+
+## Nueva papeleta: Cierre y envío (etapa 6.6)
+
+- Paso 4 de 4 de la maqueta (`CierrePage`, `turno/cierre_page.dart`).
+  "Terminó el partido: cerrar" cierra el partido (`MatchSheet.close`) y lo
+  abre; con la papeleta cerrada, "Continuar" lo abre directo (sobre los
+  otros pasos). "‹ Partido" vuelve al partido para corregir
+  (`MatchSheet.reopen`); al volver a cerrar, el resumen se actualiza.
+- "RESULTADO FINAL" con el marcador y el resumen ("Goles: N° 9 Rodrigo
+  Ortiz R. (2) · N° 10 …", "Tarjetas: 1 amarilla, sin rojas", "Firmaron:
+  22 de 24 jugadores"). Los goles en contra no cuentan como del jugador;
+  los sin jugador salen como "Sin saber quién (1)".
+- "Informe del partido": se guarda a cada letra (`withReport`).
+- "Firmas de cierre": turno ("Turno · nombre de la cuenta") y árbitro,
+  con la misma pantalla de firmar de lado (`FirmarPage.closing`, sin
+  número de camiseta). Tocar una firma deja anularla. Se guardan en
+  `MatchSheet.closingSignatures` (`signClosing`, `clearClosing`).
+  TODO(asociación): qué firmas son obligatorias y si firman los
+  delegados (la maqueta muestra turno y árbitro).
+- Sobre "Enviar papeleta", el aviso de lo que falta ("Faltan 2 firmas de
+  jugadores y la firma del árbitro. Puedes enviar igual."); no bloquea.
+- "Enviar papeleta" pide confirmar en el mismo pie (maqueta): "¿Enviar la
+  papeleta a la asociación? Después ya no se puede cambiar.", con
+  "Revisar" y "Sí, enviar". Es la única confirmación de la papeleta (la
+  acción irreversible, CLAUDE.md).
+- Al enviar: se revisa con `checkScoresheet`, queda en el teléfono como
+  enviada y en solo lectura (`markSent`) y se manda con el envío de la
+  etapa 4 (`submitScoresheet` con `toScoresheet`): llega al Panel de la
+  liga "por validar" como hoy. El pie muestra "Enviando…", "Papeleta
+  enviada" o, si el envío no salió, "Papeleta guardada. Sin señal: se
+  enviará sola cuando vuelva." y "Volver" (a Partidos de la fecha).
+- Cola sin señal (simulada): Partidos de la fecha manda solas las
+  papeletas enviadas en el teléfono cuyo partido sigue pendiente
+  (`sendQueuedSheets`); mientras tanto la tarjeta dice "Se enviará cuando
+  haya señal".
+- "Ver como papel" (`PapelPage`): la papeleta como hoja, con un formato
+  provisional propio (jugadores con número, T/S, goles, tarjetas y firma;
+  informe; firmas de cierre). TODO(asociación): formato oficial y PDF en
+  la etapa 7.
+- `TeamName` (en `turno_steps.dart`): nombre de equipo junto al
+  marcador, que corta entre palabras (Partido y Cierre).
+- Tokens nuevos: `AppText.cierre*`, `AppText.papel*`; `AppSizes`
+  `sendButton`, `confirmButton`, `reportField`.
+- Tocar la tarjeta de un pendiente sigue abriendo la Papeleta digital de
+  la etapa 4: por ahora conviven. TODO(decisión): si la nueva la
+  reemplaza.
+- Pruebas: `test/cierre_test.dart`.
+
 ## Agentes del proyecto
 
 `CLAUDE.md` tiene las reglas y `.claude/agents/` cuatro agentes por rol:
@@ -844,6 +1083,10 @@ tabla cuando cambian los datos. Quedan anotados sin corregir (bajos):
 - Medio de pago real de la suscripción (hoy pago simulado, sin proveedor).
 - Documentos oficiales del reglamento (hoy URL de ejemplo).
 - Inscripciones de los clubes: estado real (hoy dato de ejemplo).
+- Nueva papeleta (etapa 6): mínimo de jugadores para jugar (hoy 7),
+  reingreso (hoy no), hasta cuándo firma un atrasado, si un suspendido se
+  bloquea, qué firmas son obligatorias para enviar y cómo se devuelve una
+  papeleta para corregir.
 
 ## Decisiones pendientes del equipo (TODO, con opción por defecto)
 
